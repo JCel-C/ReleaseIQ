@@ -64,3 +64,45 @@ test("PR without description is flagged as such", () => {
   assert.ok(a.explanations.some((e) => e.key === "risk.notes.missing" && e.label === "No PR description"));
   assert.ok(a.recommendation.conditions.includes("Add a PR description: what changes, why, and how it was tested.") || a.recommendation.decision === "Approve");
 });
+
+// ------------------------------------------------------------------ regression: JCel-C/ReleaseIQ PR #1
+// A one-file config PR was scored as touching auth (from a "Co-Authored-By:" trailer), API contracts
+// (from "GitHub API" in prose) and dependency upgrades (from "declare … dependencies" in the title).
+test("regression PR #1: trailers, 'authored' and passing prose mentions don't create risk", () => {
+  const a = assessPullRequest({
+    repository: { fullName: "JCel-C/ReleaseIQ", defaultBranch: "main" },
+    pr: {
+      number: 1,
+      title: "chore: declare ReleaseIQ's own dependencies",
+      body: "Adds `.releaseiq.yml` so the Dependency Graph Engine knows what ReleaseIQ itself depends on (GitHub API). This PR is also the first live test of the **ReleaseIQ review** workflow.\n\nTested: CI runs type check, 41 tests and the production build on this PR.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_01GDukievmrUwQpTGBFvgJs2",
+      draft: false,
+      user: { login: "jcel-c" },
+      labels: [],
+      head: { ref: "chore/releaseiq-self-declaration", sha: "c143f0e" },
+      base: { ref: "main" },
+      created_at: "2026-11-29T12:22:00Z",
+      updated_at: "2026-11-29T12:22:58Z",
+    },
+    commits: [commit("c143f0e", "chore: declare ReleaseIQ's own dependencies in .releaseiq.yml\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01GDukievmrUwQpTGBFvgJs2", "2026-11-29T12:21:00Z", "ReleaseIQ")],
+    latestRelease: null,
+    priorCommits: [commit("c3a1664", "ReleaseIQ MVP", "2026-11-29T12:19:00Z", "ReleaseIQ")],
+  });
+  const keys = a.explanations.map((e) => e.key);
+  for (const k of ["risk.change.auth", "risk.change.api", "risk.change.dependency"]) assert.ok(!keys.includes(k), `false positive: ${k}`);
+  assert.equal(a.risk.level, "Low");
+  assert.equal(a.recommendation.decision, "Approve");
+  assert.equal(a.businessImpact.level, "Low");
+  assert.ok(!a.narrative.deploymentStrategy.approvals.some((x) => x.role === "Change Advisory Board" || x.role === "Security"));
+});
+
+test("real signals still count: auth in a title, API in commits, an upgrade, repeated prose mentions", async () => {
+  const { CATEGORIES } = await import("../lib/engine/taxonomy");
+  const auth = CATEGORIES.find((c) => c.id === "auth")!.pattern;
+  for (const s of ["fix(auth): rotate session tokens", "Add OAuth login", "authorization middleware", "authn/authz split"]) assert.ok(auth.test(s), s);
+  for (const s of ["Co-authored work", "update author list", "authored by maya"]) assert.ok(!auth.test(s), s);
+  const dep = CATEGORIES.find((c) => c.id === "dependency")!.pattern;
+  for (const s of ["chore(deps): bump next from 15.0 to 15.1", "upgrade stripe-node 14 → 16", "update dependencies", "dependency update"]) assert.ok(dep.test(s), s);
+  assert.ok(!dep.test("declare ReleaseIQ's own dependencies"));
+  const a = assessPullRequest({ ...input, pr: { ...pr, title: "feat: new refunds endpoint", body: "Adds an API for refunds. The API is versioned and the API docs are updated." } });
+  assert.ok(a.explanations.some((e) => e.key === "risk.change.api")); // title + repeated mentions
+});

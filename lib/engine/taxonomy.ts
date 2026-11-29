@@ -45,7 +45,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "auth",
     label: "Authentication & access control",
-    pattern: /\b(auth\w*|oauth|sso|saml|oidc|login|logout|sessions?|(access|refresh|session|auth|api|bearer|id) tokens?|jwt|passwords?|passkeys?|webauthn|permissions?|rbac|iam|mfa|2fa|user roles?)\b/i,
+    pattern: /\b(auth|authn|authz|authenticat\w*|authori[sz]\w*|oauth\w*|sso|saml|oidc|login|logout|sessions?|(access|refresh|session|auth|api|bearer|id) tokens?|jwt|passwords?|passkeys?|webauthn|permissions?|rbac|iam|mfa|2fa|user roles?)\b/i,
     risk: { first: 8, each: 1, cap: 12 },
     business: 30,
     technical: 12,
@@ -93,7 +93,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "dependency",
     label: "Dependency upgrades",
-    pattern: /\b(bump(s|ed)?|upgrad\w*|dependenc\w*|deps|renovate|dependabot|package\.json|package-lock|go\.mod|requirements\.txt|pom\.xml|gradle|sdk version)\b/i,
+    pattern: /\b(bump(s|ed)?|upgrad\w*|downgrad\w*|deps|renovate|dependabot|package-lock|lockfile|go\.sum|sdk version|(update[sd]?|upgrade[sd]?|bump(s|ed)?|pin(s|ned)?) (the |all |npm |go |python )?dependenc\w*|dependenc\w* (update|upgrade|bump)\w*)\b/i,
     risk: { first: 3, each: 1, cap: 6 },
     business: 5,
     technical: 12,
@@ -177,6 +177,18 @@ const SCOPE = /^\s*(\w+)\(([\w\-./ ]+)\)!?:/;
 export function conventionalScope(text: string): string | null {
   const m = text.match(SCOPE);
   return m ? m[2].trim().toLowerCase() : null;
+}
+
+/** Commit trailers, bot footers and URLs carry no information about the change itself. */
+const TRAILER = /^\s*(co-authored-by|signed-off-by|reviewed-by|acked-by|tested-by|reported-by|helped-by|claude-session|change-id)\s*:.*$/gim;
+const FOOTER = /^.*\bgenerated with\b.*$/gim;
+export function cleanText(text: string): string {
+  return text.replace(TRAILER, "").replace(FOOTER, "").replace(/https?:\/\/\S+/g, "").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/** Occurrences of a category pattern in a text. */
+export function countMatches(pattern: RegExp, text: string): number {
+  return (text.match(new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : pattern.flags + "g")) ?? []).length;
 }
 
 export function matchCategories(text: string): string[] {

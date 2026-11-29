@@ -1,4 +1,4 @@
-import { CATEGORIES, conventionalScope, MARKERS } from "./taxonomy";
+import { CATEGORIES, cleanText, conventionalScope, countMatches, MARKERS } from "./taxonomy";
 import type { Evidence, ReleaseContext, SignalSnapshot } from "./types";
 
 /** A unit of change: a merged PR, or a commit that isn't part of an attributed PR. */
@@ -6,7 +6,12 @@ export interface ChangeUnit {
   kind: "pull" | "commit";
   ref: string;
   title: string;
+  /** Everything known about the change (cleaned of trailers / URLs). Used for markers. */
   text: string;
+  /** What the change *is*: title, labels, branch, commit messages. A match here counts. */
+  primary: string;
+  /** Free-text description. A category counts from here only when mentioned at least twice. */
+  body: string;
   author: string | null;
 }
 
@@ -57,15 +62,13 @@ export function extractSignals(ctx: ReleaseContext): Signals {
   const mergeShas = new Set(ctx.pulls.map((p) => p.mergeCommitSha).filter((s): s is string => !!s));
 
   const linked: string[] = [];
-  // Reviewing an open PR: its own commits describe the work too (e.g. "test: …"), so they join the PR's text.
-  const prCommitText = ctx.kind === "pull_request" ? ctx.commits.map((c) => c.message).join("\n").slice(0, 4000) : "";
-  const units: ChangeUnit[] = ctx.pulls.map((p) => ({
-    kind: "pull",
-    ref: `#${p.number}`,
-    title: p.title,
-    text: [p.title, (p.body ?? "").slice(0, 4000), p.labels.join(" "), p.headRef ?? "", prCommitText].join("\n"),
-    author: p.author,
-  }));
+  // Reviewing an open PR: its own commits describe the work too (e.g. "test: …"), so they join the PR's primary text.
+  const prCommitText = ctx.kind === "pull_request" ? cleanText(ctx.commits.map((c) => c.message).join("\n")).slice(0, 4000) : "";
+  const units: ChangeUnit[] = ctx.pulls.map((p) => {
+    const primary = [p.title, p.labels.join(" "), (p.headRef ?? "").replace(/[/_-]/g, " "), prCommitText].join("\n");
+    const body = cleanText((p.body ?? "").slice(0, 4000));
+    return { kind: "pull", ref: `#${p.number}`, title: p.title, text: `${primary}\n${body}`, primary, body, author: p.author };
+  });
 
   const unlinkedCommits: Evidence[] = [];
   for (const c of ctx.commits) {
@@ -77,7 +80,8 @@ export function extractSignals(ctx: ReleaseContext): Signals {
       linked.push(c.sha);
       continue;
     }
-    const u: ChangeUnit = { kind: "commit", ref: c.sha.slice(0, 7), title: subject, text: c.message.slice(0, 4000), author: c.author };
+    const msg = cleanText(c.message.slice(0, 4000));
+    const u: ChangeUnit = { kind: "commit", ref: c.sha.slice(0, 7), title: subject, text: msg, primary: msg, body: "", author: c.author };
     units.push(u);
     // Only count as "unreviewed" when the repo actually uses PRs in this window (or merge commits are absent).
     unlinkedCommits.push(ev(u));
@@ -88,7 +92,8 @@ export function extractSignals(ctx: ReleaseContext): Signals {
   // Docs/style-only changes mention topics but don't change behaviour, so they're excluded from risk categories.
   const codeUnits = units.filter((u) => !MARKERS.docsOnly.test(u.title));
   for (const cat of CATEGORIES) {
-    const hits = codeUnits.filter((u) => cat.pattern.test(u.text)).map(ev);
+    // A passing mention in a description ("…uses the GitHub API") isn't a change to that area; two or more is.
+    const hits = codeUnits.filter((u) => cat.pattern.test(u.primary) || countMatches(cat.pattern, u.body) >= 2).map(ev);
     if (hits.length) categoryHits[cat.id] = hits;
   }
 
@@ -114,7 +119,7 @@ export function extractSignals(ctx: ReleaseContext): Signals {
     reverts: units.filter((u) => MARKERS.revert.test(u.title)).map(ev),
     hotfixes: pick(MARKERS.hotfix),
     flagged: pick(MARKERS.flag),
-    tests: pick(MARKERS.test),
+    tests: units.filter((u) => MARKERS.test.test(u.primary)).map(ev), // "41 tests pass" in prose is a claim, not a test change
     destructive: pick(MARKERS.destructive),
     unlinkedCommits,
     fastMerged,
