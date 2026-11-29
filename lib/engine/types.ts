@@ -8,8 +8,9 @@
 import type { RiskNarrative } from "./narrative";
 
 // 1.1.0: adds Risk Explanation v2 (narrative). 1.2.0: pull-request mode; "expand/contract" no longer read as an API contract.
+// 1.3.0: commit trailers/URLs ignored; "author(ed)" no longer auth; descriptions count only on repeated mentions; tighter dependency rule.
 // Bumping re-assesses every release on the next run.
-export const ENGINE_VERSION = "1.2.0";
+export const ENGINE_VERSION = "1.3.0";
 
 export type Dimension = "risk" | "confidence" | "business_impact" | "technical_impact" | "blast_radius" | "rollback" | "recommendation";
 
