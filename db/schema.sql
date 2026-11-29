@@ -169,6 +169,17 @@ CREATE TABLE IF NOT EXISTS release_assessments (
 );
 CREATE INDEX IF NOT EXISTS idx_assessments_repo ON release_assessments(repository_id, risk_score DESC);
 
+-- The assessment as one canonical document: the source of truth for Assessment Delivery.
+-- PR comment, email, executive brief, CAB packet and evidence pack are all rendered from this row.
+CREATE TABLE IF NOT EXISTS assessment_documents (
+  assessment_id   INTEGER PRIMARY KEY REFERENCES release_assessments(id) ON DELETE CASCADE,
+  engine_version  TEXT    NOT NULL,
+  input_hash      TEXT    NOT NULL,
+  content_sha256  TEXT    NOT NULL,   -- sha256 of content: proves the document was not altered
+  content         TEXT    NOT NULL,   -- canonical JSON (sorted keys) of the full Assessment
+  created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
 -- One row per scoring rule that fired: the "why" behind every number.
 CREATE TABLE IF NOT EXISTS assessment_explanations (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,

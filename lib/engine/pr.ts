@@ -1,5 +1,5 @@
 import { assessRelease } from "./assess";
-import { renderMarkdown } from "./narrative";
+import { renderPrComment as renderPrCommentFromDelivery } from "../delivery/formats";
 import type { Assessment, ReleaseContext } from "./types";
 
 /**
@@ -75,33 +75,11 @@ export function buildPullRequestContext(input: {
   };
 }
 
-export const COMMENT_MARKER = "<!-- releaseiq-review -->";
+export { COMMENT_MARKER } from "../delivery/formats";
 
-/** The PR comment: a short verdict, then the full audit report collapsed. */
+/** Back-compat wrapper: the PR comment now lives in lib/delivery (one renderer per format). */
 export function renderPrComment(a: Assessment, repository: string, runUrl?: string): string {
-  const n = a.narrative;
-  const top = n.riskContributors.slice(0, 4);
-  const lines = [
-    COMMENT_MARKER,
-    `## ReleaseIQ review: **${a.recommendation.decision}**`,
-    "",
-    `> ${a.risk.summary} ${a.recommendation.summary}`,
-    "",
-    "| Risk | Confidence | Business impact | Blast radius | Rollback |",
-    "|---|---|---|---|---|",
-    `| **${a.risk.score}/100** ${a.risk.level} | ${a.confidence.score}/100 ${a.confidence.level} | ${a.businessImpact.level} | ${a.blastRadius.level} | ${a.rollback.level} |`,
-    "",
-  ];
-  if (top.length) {
-    lines.push("**Top risk contributors**", "", ...top.map((c) => `- **${c.factor}** (+${c.points}): ${c.why}${c.evidence.length ? ` _(${c.evidence.slice(0, 3).map((e) => e.ref).join(", ")})_` : ""}`), "");
-  }
-  if (n.mitigatingFactors.present.length) lines.push(`**Mitigations found:** ${n.mitigatingFactors.present.map((m) => `${m.factor} (${m.points})`).join(", ")}`, "");
-  if (a.recommendation.conditions.length) lines.push("**Before merging / deploying**", "", ...a.recommendation.conditions.map((c) => `- [ ] ${c}`), "");
-  const approvals = n.deploymentStrategy.approvals.map((x) => x.role).join(", ");
-  lines.push(`**Approvals suggested:** ${approvals}`, "");
-  lines.push("<details><summary>Full assessment: technical summary, rollback plan, controls and audit narrative</summary>", "", renderMarkdown(n, { repository, tag: a.tagName, engineVersion: a.engineVersion, inputHash: a.inputHash }).replace(/^# .*\n/, ""), "", "</details>", "");
-  lines.push(`<sub>ReleaseIQ Release Intelligence Engine v${a.engineVersion}: deterministic rules, every point explained. Input hash \`${a.inputHash.slice(0, 12)}\`${runUrl ? ` · [workflow run](${runUrl})` : ""}. Updated on every push to this PR.</sub>`);
-  return lines.join("\n");
+  return renderPrCommentFromDelivery({ assessment: a, repository, generatedAt: "1970-01-01T00:00:00.000Z", links: runUrl ? { run: runUrl } : undefined });
 }
 
 export function assessPullRequest(input: Parameters<typeof buildPullRequestContext>[0]) {

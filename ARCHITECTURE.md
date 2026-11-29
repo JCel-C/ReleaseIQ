@@ -49,6 +49,7 @@
 |---|---|---|
 | UI | ✅ Real (Next.js 15, TypeScript, Tailwind v4) | Same |
 | Risk engine (demo screens) | ✅ Real logic over mock data (`lib/risk.ts`) | Superseded by the Release Intelligence Engine |
+| **Assessment Delivery** | ✅ Real: PR comment, email (.eml), executive brief, CAB packet, audit evidence pack (ZIP + SHA-256 manifest), all rendered from the stored assessment document (`lib/delivery/`, `docs/DELIVERY.md`); API + PR workflow artifacts | Scheduled email sending, ServiceNow/Jira change sync |
 | **Release Memory** | ✅ Real: decision snapshots, outcomes (manual + inferred), incident linkage, Similar Releases (`lib/memory/`, `docs/MEMORY.md`); shown in Release Details | History factor in scoring |
 | **Dependency Graph Engine** | ✅ Real: impacted services, upstream/downstream from imported manifests + PRs (`lib/graph/`, `docs/GRAPH.md`); shown in Release Details | Service-mesh / tracing topology |
 | **Release Intelligence Engine** | ✅ Real: deterministic, explainable assessments of imported releases (`lib/engine/`, `docs/ENGINE.md`) | Weights calibrated on incident outcomes |
