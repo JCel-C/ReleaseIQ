@@ -1,0 +1,6 @@
+# ReleaseIQ's own service declaration (read by the Dependency Graph Engine, see docs/GRAPH.md)
+service: releaseiq
+criticality: medium
+audience: Release managers and auditors
+dependsOn:
+  - github (external): api
