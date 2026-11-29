@@ -7,7 +7,11 @@
  */
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { canonicalJson, COMMENT_MARKER, renderAll, renderPrComment, type DeliveryContext } from "../lib/delivery";
+// Import from the concrete modules: named imports through `export *` aren't visible to Node's ESM↔CJS interop.
+import type { DeliveryContext } from "../lib/delivery/common";
+import { canonicalJson } from "../lib/delivery/evidence";
+import { COMMENT_MARKER, renderPrComment } from "../lib/delivery/formats";
+import { renderAll } from "../lib/delivery/index";
 import { assessPullRequest, type CommitPayload, type PrPayload } from "../lib/engine/pr";
 import { GitHubClient, GitHubError } from "../lib/server/github";
 
