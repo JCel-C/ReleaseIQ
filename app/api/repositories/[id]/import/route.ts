@@ -1,0 +1,28 @@
+import { getDb } from "@/lib/db";
+import { getRepository, hasRunningSync } from "@/lib/db/queries";
+import { error, json, parseId, withUser } from "@/lib/server/http";
+import { importRepository } from "@/lib/server/importer";
+import { githubFor } from "@/lib/server/session";
+
+export const runtime = "nodejs";
+export const maxDuration = 300;
+type Ctx = { params: Promise<{ id: string }> };
+
+// POST /api/repositories/:id/import  { pulls?: boolean, commits?: boolean, releases?: boolean }
+export const POST = withUser(async (user, req: Request, { params }: Ctx) => {
+  const id = parseId((await params).id);
+  const db = getDb();
+  const repo = id && getRepository(db, user.id, id);
+  if (!repo) return error("Repository not found", 404);
+  if (hasRunningSync(db, repo.id)) return error("An import is already running for this repository", 409);
+
+  const body = (await req.json().catch(() => ({}))) as Partial<Record<"pulls" | "commits" | "releases" | "manifests", boolean>>;
+  const scope = { pulls: body.pulls !== false, commits: body.commits !== false, releases: body.releases !== false, manifests: body.manifests !== false };
+  if (!scope.pulls && !scope.commits && !scope.releases) return error("Select at least one of pulls, commits, releases");
+
+  const gh = githubFor(user.id);
+  if (!gh) return error("GitHub is not connected", 401);
+
+  const result = await importRepository(db, gh, repo, scope);
+  return json({ result, repository: getRepository(db, user.id, repo.id) }, result.status === "succeeded" ? 200 : 502);
+});

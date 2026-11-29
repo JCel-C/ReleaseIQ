@@ -1,0 +1,36 @@
+name: ReleaseIQ review
+
+# ReleaseIQ reviews its own pull requests: risk score, recommendation, conditions and the
+# full audit report, posted as one PR comment that's updated on every push.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+concurrency:
+  group: releaseiq-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write      # PR comments use the issues API
+
+jobs:
+  review:
+    name: Release risk review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm install --no-audit --no-fund
+      - name: Assess this pull request
+        run: npx tsx scripts/review-pr.mts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Set to "true" to make a "Block" recommendation fail this check (and, with branch protection, block the merge).
+          RELEASEIQ_FAIL_ON_BLOCK: "false"

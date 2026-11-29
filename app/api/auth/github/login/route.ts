@@ -1,0 +1,24 @@
+import { NextResponse } from "next/server";
+import { githubConfig } from "@/lib/server/config";
+import { randomToken } from "@/lib/server/crypto";
+import { oauthStateCookie } from "@/lib/server/session";
+
+export const runtime = "nodejs";
+
+// GET /api/auth/github/login → redirects to GitHub's consent screen
+export async function GET() {
+  const cfg = githubConfig();
+  if (!cfg.configured) return NextResponse.redirect(`${cfg.appUrl}/connect?error=not_configured`);
+
+  const state = randomToken(24);
+  const url = new URL("https://github.com/login/oauth/authorize");
+  url.searchParams.set("client_id", cfg.clientId);
+  url.searchParams.set("redirect_uri", cfg.redirectUri);
+  url.searchParams.set("scope", cfg.scopes);
+  url.searchParams.set("state", state);
+  url.searchParams.set("allow_signup", "false");
+
+  const res = NextResponse.redirect(url);
+  res.cookies.set(oauthStateCookie(state));
+  return res;
+}

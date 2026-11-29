@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+/* ReleaseIQ design tokens: Azure blue, navy and teal (see docs/VISION.md) */
+@theme {
+  --font-sans: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Code", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --color-azure-50: #eff6fc;
+  --color-azure-100: #deecf9;
+  --color-azure-200: #c7e0f4;
+  --color-azure-300: #a9d3f2;
+  --color-azure-400: #4aa0e6;
+  --color-azure-500: #2b88d8;
+  --color-azure-600: #0078d4;
+  --color-azure-700: #106ebe;
+  --color-azure-800: #005a9e;
+  --color-azure-900: #004578;
+
+  --color-navy-700: #1c3660;
+  --color-navy-800: #13294b;
+  --color-navy-900: #0b1f3a;
+  --color-navy-950: #071528;
+
+  /* "iq" = the AI accent (teal) */
+  --color-iq-50: #e6faf8;
+  --color-iq-100: #c2f2ed;
+  --color-iq-200: #8ae5dc;
+  --color-iq-300: #4dd5c8;
+  --color-iq-400: #1fc6b7;
+  --color-iq-500: #00b7a8;
+  --color-iq-600: #00968a;
+  --color-iq-700: #007a71;
+  --color-iq-800: #06625b;
+  --color-iq-900: #0a504b;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  @apply bg-[#f6f8fa] text-slate-900;
+  font-feature-settings: "cv11", "ss01";
+}
+
+/* AI surfaces get a subtle Security Copilot–style glow */
+.ai-surface {
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(0, 183, 168, 0.10), transparent 55%),
+    radial-gradient(120% 140% at 100% 0%, rgba(0, 120, 212, 0.10), transparent 55%),
+    #ffffff;
+}
+
+.ai-border {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(120deg, #00b7a8, #0078d4 60%, #6aa9ff) border-box;
+}
+
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg, #eef2f6 25%, #e2e8f0 37%, #eef2f6 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}

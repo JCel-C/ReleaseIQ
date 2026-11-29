@@ -1,0 +1,262 @@
+-- ReleaseIQ local database schema (SQLite)
+-- Applied automatically on first connection by lib/db/index.ts.
+-- Every statement is idempotent so it is safe to run on each start.
+
+PRAGMA foreign_keys = ON;
+
+-- People who sign in to ReleaseIQ (one row per GitHub identity)
+CREATE TABLE IF NOT EXISTS users (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  github_id       INTEGER NOT NULL UNIQUE,
+  login           TEXT    NOT NULL,
+  name            TEXT,
+  email           TEXT,
+  avatar_url      TEXT,
+  created_at      TEXT    NOT NULL DEFAULT (datetime('now')),
+  updated_at      TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+-- OAuth credentials. The access token is AES-256-GCM encrypted with SESSION_SECRET.
+CREATE TABLE IF NOT EXISTS github_accounts (
+  user_id           INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  access_token_enc  TEXT    NOT NULL,
+  token_type        TEXT    NOT NULL DEFAULT 'bearer',
+  scopes            TEXT    NOT NULL DEFAULT '',
+  connected_at      TEXT    NOT NULL DEFAULT (datetime('now')),
+  updated_at        TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Browser sessions (cookie value = id)
+CREATE TABLE IF NOT EXISTS sessions (
+  id          TEXT    PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+  expires_at  TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+
+-- Repositories a user has connected to ReleaseIQ
+CREATE TABLE IF NOT EXISTS repositories (
+  id                INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id           INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  github_id         INTEGER NOT NULL,
+  owner             TEXT    NOT NULL,
+  name              TEXT    NOT NULL,
+  full_name         TEXT    NOT NULL,
+  description       TEXT,
+  private           INTEGER NOT NULL DEFAULT 0,
+  default_branch    TEXT    NOT NULL DEFAULT 'main',
+  language          TEXT,
+  html_url          TEXT    NOT NULL,
+  pushed_at         TEXT,
+  connected_at      TEXT    NOT NULL DEFAULT (datetime('now')),
+  last_synced_at    TEXT,
+  UNIQUE (user_id, github_id)
+);
+
+CREATE TABLE IF NOT EXISTS pull_requests (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  repository_id   INTEGER NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
+  github_id       INTEGER NOT NULL,
+  number          INTEGER NOT NULL,
+  title           TEXT    NOT NULL,
+  body            TEXT,
+  state           TEXT    NOT NULL,            -- open | closed
+  draft           INTEGER NOT NULL DEFAULT 0,
+  merged          INTEGER NOT NULL DEFAULT 0,
+  author_login    TEXT,
+  head_ref        TEXT,
+  base_ref        TEXT,
+  merge_commit_sha TEXT,
+  labels          TEXT    NOT NULL DEFAULT '[]', -- JSON array of label names
+  html_url        TEXT    NOT NULL,
+  created_at      TEXT    NOT NULL,
+  updated_at      TEXT    NOT NULL,
+  closed_at       TEXT,
+  merged_at       TEXT,
+  imported_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (repository_id, number)
+);
+CREATE INDEX IF NOT EXISTS idx_prs_repo_updated ON pull_requests(repository_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS commits (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  repository_id   INTEGER NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
+  sha             TEXT    NOT NULL,
+  message         TEXT    NOT NULL,
+  author_name     TEXT,
+  author_email    TEXT,
+  author_login    TEXT,
+  committed_at    TEXT    NOT NULL,
+  parent_count    INTEGER NOT NULL DEFAULT 1,
+  html_url        TEXT    NOT NULL,
+  imported_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (repository_id, sha)
+);
+CREATE INDEX IF NOT EXISTS idx_commits_repo_date ON commits(repository_id, committed_at DESC);
+
+CREATE TABLE IF NOT EXISTS releases (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  repository_id   INTEGER NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
+  github_id       INTEGER NOT NULL,
+  tag_name        TEXT    NOT NULL,
+  name            TEXT,
+  body            TEXT,
+  draft           INTEGER NOT NULL DEFAULT 0,
+  prerelease      INTEGER NOT NULL DEFAULT 0,
+  target_commitish TEXT,
+  author_login    TEXT,
+  html_url        TEXT    NOT NULL,
+  created_at      TEXT    NOT NULL,
+  published_at    TEXT,
+  imported_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (repository_id, github_id)
+);
+CREATE INDEX IF NOT EXISTS idx_releases_repo_date ON releases(repository_id, published_at DESC);
+
+-- Audit trail of every import
+CREATE TABLE IF NOT EXISTS sync_runs (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  repository_id   INTEGER NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
+  status          TEXT    NOT NULL,            -- running | succeeded | failed
+  scope           TEXT    NOT NULL,            -- JSON: {"pulls":true,"commits":true,"releases":true}
+  pulls_imported    INTEGER NOT NULL DEFAULT 0,
+  commits_imported  INTEGER NOT NULL DEFAULT 0,
+  releases_imported INTEGER NOT NULL DEFAULT 0,
+  error           TEXT,
+  started_at      TEXT    NOT NULL DEFAULT (datetime('now')),
+  finished_at     TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_sync_runs_repo ON sync_runs(repository_id, started_at DESC);
+
+-- ---------------------------------------------------------------------------
+-- Release Intelligence Engine (lib/engine). One current assessment per release.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS release_assessments (
+  id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+  release_id              INTEGER NOT NULL UNIQUE REFERENCES releases(id) ON DELETE CASCADE,
+  repository_id           INTEGER NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
+  engine_version          TEXT    NOT NULL,
+  input_hash              TEXT    NOT NULL,   -- sha256 of all inputs: same hash ⇒ same result
+  risk_score              INTEGER NOT NULL,   -- 1-100
+  risk_level              TEXT    NOT NULL,   -- Low | Medium | High | Critical
+  confidence_score        INTEGER NOT NULL,   -- 5-100
+  confidence_level        TEXT    NOT NULL,   -- Low | Medium | High
+  business_impact_score   INTEGER NOT NULL,
+  business_impact_level   TEXT    NOT NULL,   -- Low | Moderate | High | Critical
+  business_impact_summary TEXT    NOT NULL,
+  technical_impact_score  INTEGER NOT NULL,
+  technical_impact_level  TEXT    NOT NULL,
+  technical_impact_summary TEXT   NOT NULL,
+  blast_radius_score      INTEGER NOT NULL,
+  blast_radius_level      TEXT    NOT NULL,   -- Contained | Moderate | Wide | Extensive
+  blast_radius_summary    TEXT    NOT NULL,
+  blast_radius_components TEXT    NOT NULL DEFAULT '[]',  -- JSON array
+  rollback_score          INTEGER NOT NULL,
+  rollback_level          TEXT    NOT NULL,   -- Low | Medium | High | Very high
+  rollback_summary        TEXT    NOT NULL,
+  rollback_strategy       TEXT    NOT NULL,
+  recommendation          TEXT    NOT NULL,   -- Approve | Approve with conditions | Delay | Block
+  recommendation_summary  TEXT    NOT NULL,
+  conditions              TEXT    NOT NULL DEFAULT '[]',  -- JSON array
+  risk_summary            TEXT    NOT NULL,
+  confidence_summary      TEXT    NOT NULL,
+  release_summary         TEXT    NOT NULL,
+  signals                 TEXT    NOT NULL,   -- JSON SignalSnapshot
+  attributed_pulls        TEXT    NOT NULL DEFAULT '[]',  -- JSON PR numbers in the release window
+  attributed_commits      TEXT    NOT NULL DEFAULT '[]',  -- JSON commit SHAs in the release window
+  assessed_at             TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_assessments_repo ON release_assessments(repository_id, risk_score DESC);
+
+-- One row per scoring rule that fired: the "why" behind every number.
+CREATE TABLE IF NOT EXISTS assessment_explanations (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  assessment_id   INTEGER NOT NULL REFERENCES release_assessments(id) ON DELETE CASCADE,
+  dimension       TEXT    NOT NULL,   -- risk | confidence | business_impact | technical_impact | blast_radius | rollback | recommendation
+  rule_key        TEXT    NOT NULL,   -- stable id, e.g. risk.change.migration
+  label           TEXT    NOT NULL,
+  points          REAL    NOT NULL,   -- contribution to the dimension score (negative reduces)
+  max_points      REAL,
+  rationale       TEXT    NOT NULL,
+  evidence        TEXT    NOT NULL DEFAULT '[]',  -- JSON [{kind, ref, title}]
+  position        INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_explanations_assessment ON assessment_explanations(assessment_id, dimension, position);
+
+-- Risk Explanation v2: audience-ready narrative per assessment (JSON, see lib/engine/narrative.ts)
+CREATE TABLE IF NOT EXISTS assessment_narratives (
+  assessment_id      INTEGER PRIMARY KEY REFERENCES release_assessments(id) ON DELETE CASCADE,
+  narrative_version  TEXT    NOT NULL,
+  content            TEXT    NOT NULL,   -- JSON RiskNarrative
+  created_at         TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Dependency graph inputs: manifest files fetched from each repository's default branch
+-- (.releaseiq.yml, catalog-info.yaml, package.json, go.mod, requirements.txt, pom.xml). See lib/graph.
+CREATE TABLE IF NOT EXISTS repository_manifests (
+  repository_id INTEGER NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
+  path          TEXT    NOT NULL,
+  sha           TEXT    NOT NULL,
+  content       TEXT    NOT NULL,
+  fetched_at    TEXT    NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (repository_id, path)
+);
+
+-- ---------------------------------------------------------------------------
+-- Release Memory (lib/memory): one permanent entry per assessed release
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS release_memory (
+  release_id            INTEGER PRIMARY KEY REFERENCES releases(id) ON DELETE CASCADE,
+  repository_id         INTEGER NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
+  service               TEXT    NOT NULL,
+  tag                   TEXT    NOT NULL,
+  published_at          TEXT    NOT NULL,
+  -- decision-time snapshot: frozen at first assessment, never overwritten
+  decision_risk_score   INTEGER NOT NULL,
+  decision_risk_level   TEXT    NOT NULL,
+  decision_confidence   INTEGER NOT NULL,
+  decision_recommendation TEXT  NOT NULL,
+  decision_engine_version TEXT  NOT NULL,
+  decision_input_hash   TEXT    NOT NULL,
+  decision_summary      TEXT    NOT NULL,
+  captured_at           TEXT    NOT NULL DEFAULT (datetime('now')),
+  -- fingerprint for similarity search: refreshed when the inputs change
+  features              TEXT    NOT NULL,  -- JSON ReleaseFeatures
+  updated_at            TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_memory_repo ON release_memory(repository_id, published_at DESC);
+
+CREATE TABLE IF NOT EXISTS release_outcomes (
+  release_id   INTEGER PRIMARY KEY REFERENCES releases(id) ON DELETE CASCADE,
+  status       TEXT    NOT NULL,   -- success | degraded | hotfixed | rolled_back | incident | not_deployed
+  source       TEXT    NOT NULL,   -- manual | inferred (manual is never overwritten by inference)
+  confidence   REAL    NOT NULL,
+  evidence     TEXT    NOT NULL DEFAULT '[]',
+  notes        TEXT,
+  deployed_at  TEXT,
+  recorded_by  INTEGER REFERENCES users(id),
+  recorded_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS incidents (
+  id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id                 INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  external_ref            TEXT    NOT NULL,   -- e.g. INC-1043 (ServiceNow / PagerDuty / Jira id)
+  title                   TEXT    NOT NULL,
+  severity                TEXT    NOT NULL,   -- SEV1 | SEV2 | SEV3 | SEV4
+  started_at              TEXT    NOT NULL,
+  resolved_at             TEXT,
+  customer_impact_minutes INTEGER,
+  summary                 TEXT,               -- root cause / lesson learned
+  created_at              TEXT    NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (user_id, external_ref)
+);
+
+CREATE TABLE IF NOT EXISTS incident_releases (
+  incident_id  INTEGER NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
+  release_id   INTEGER NOT NULL REFERENCES releases(id) ON DELETE CASCADE,
+  relation     TEXT    NOT NULL,   -- caused | contributed | related
+  PRIMARY KEY (incident_id, release_id)
+);
+CREATE INDEX IF NOT EXISTS idx_incident_releases_release ON incident_releases(release_id);

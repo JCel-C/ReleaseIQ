@@ -1,0 +1,40 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { getDb } from "@/lib/db";
+import { saveGithubToken, upsertUser } from "@/lib/db/queries";
+import { githubConfig } from "@/lib/server/config";
+import { encrypt } from "@/lib/server/crypto";
+import { exchangeCodeForToken, GitHubClient } from "@/lib/server/github";
+import { STATE_COOKIE, startSession } from "@/lib/server/session";
+
+export const runtime = "nodejs";
+
+// GET /api/auth/github/callback?code=…&state=… (GitHub redirects here)
+export async function GET(req: NextRequest) {
+  const cfg = githubConfig();
+  const back = (params: string) => {
+    const res = NextResponse.redirect(`${cfg.appUrl}/connect?${params}`);
+    res.cookies.delete(STATE_COOKIE);
+    return res;
+  };
+
+  const code = req.nextUrl.searchParams.get("code");
+  const state = req.nextUrl.searchParams.get("state");
+  const ghError = req.nextUrl.searchParams.get("error");
+  if (ghError) return back(`error=${encodeURIComponent(ghError === "access_denied" ? "access_denied" : ghError)}`);
+
+  const expected = req.cookies.get(STATE_COOKIE)?.value;
+  if (!code || !state || !expected || state !== expected) return back("error=invalid_state");
+
+  try {
+    const token = await exchangeCodeForToken({ clientId: cfg.clientId, clientSecret: cfg.clientSecret, code, redirectUri: cfg.redirectUri });
+    const ghUser = await new GitHubClient(token.accessToken).user();
+    const db = getDb();
+    const user = upsertUser(db, ghUser);
+    saveGithubToken(db, user.id, encrypt(token.accessToken), token.tokenType, token.scopes);
+    await startSession(user.id);
+    return back("connected=1");
+  } catch (e) {
+    console.error("[releaseiq] OAuth callback failed", e);
+    return back(`error=${encodeURIComponent(e instanceof Error ? e.message : "oauth_failed")}`);
+  }
+}

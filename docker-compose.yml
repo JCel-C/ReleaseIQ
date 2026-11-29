@@ -1,0 +1,19 @@
+# Run ReleaseIQ on your desktop:
+#   docker compose up -d              (builds from source)
+#   docker compose pull && docker compose up -d   (uses the image CI published to GHCR; set RELEASEIQ_IMAGE)
+services:
+  releaseiq:
+    image: ${RELEASEIQ_IMAGE:-releaseiq:local}
+    build: .
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.local          # GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, SESSION_SECRET, APP_URL
+    environment:
+      DATABASE_PATH: /data/releaseiq.db
+    volumes:
+      - releaseiq-data:/data   # SQLite database survives container rebuilds
+    restart: unless-stopped
+
+volumes:
+  releaseiq-data:
