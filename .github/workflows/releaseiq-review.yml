@@ -1,7 +1,8 @@
 name: ReleaseIQ review
 
 # ReleaseIQ reviews its own pull requests: risk score, recommendation, conditions and the
-# full audit report, posted as one PR comment that's updated on every push.
+# full audit report, posted as one PR comment that's updated on every push. The executive brief,
+# CAB packet, email summary and audit evidence pack are attached to the run as an artifact.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
@@ -34,3 +35,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Set to "true" to make a "Block" recommendation fail this check (and, with branch protection, block the merge).
           RELEASEIQ_FAIL_ON_BLOCK: "false"
+      - name: Upload assessment documents
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: releaseiq-assessment-pr-${{ github.event.pull_request.number }}
+          path: releaseiq-out/
+          if-no-files-found: ignore
+          retention-days: 90

@@ -4,6 +4,7 @@ import { assessRelease } from "./assess";
 import { renderMarkdown, type RiskNarrative } from "./narrative";
 import { captureMemory, inferRepositoryOutcomes } from "../memory/store";
 import { buildContext, listReleaseTimeline } from "./context";
+import { canonicalJson, sha256 } from "../delivery/evidence";
 import { ENGINE_VERSION, type Assessment, type Dimension, type Explanation } from "./types";
 
 /** Persist one assessment (replaces the previous one for that release, explanations included). */
@@ -38,6 +39,8 @@ export function saveAssessment(db: DatabaseSync, repositoryId: number, a: Assess
     );
     a.explanations.forEach((e, i) => ins.run(id, e.dimension, e.key, e.label, e.points, e.maxPoints, e.rationale, JSON.stringify(e.evidence), i));
     db.prepare(`INSERT INTO assessment_narratives (assessment_id, narrative_version, content) VALUES (?, ?, ?)`).run(id, a.narrative.version, JSON.stringify(a.narrative));
+    const doc = canonicalJson(a, 0);
+    db.prepare(`INSERT INTO assessment_documents (assessment_id, engine_version, input_hash, content_sha256, content) VALUES (?,?,?,?,?)`).run(id, a.engineVersion, a.inputHash, sha256(doc), doc);
     return id;
   });
 }
@@ -156,4 +159,37 @@ export function getAssessmentMarkdown(db: DatabaseSync, repositoryId: number, re
   if (!a?.narrative) return null;
   const repo = db.prepare(`SELECT full_name FROM repositories WHERE id = ?`).get(repositoryId) as unknown as { full_name: string };
   return renderMarkdown(a.narrative, { repository: repo.full_name, tag: a.tagName, engineVersion: a.engineVersion, inputHash: a.inputHash, assessedAt: `${a.assessedAt} UTC` });
+}
+
+export interface AssessmentDocument {
+  assessment: Assessment;
+  contentSha256: string;
+  createdAt: string;
+  repository: string;
+}
+
+/**
+ * Load the stored assessment document (the source of truth for every delivery format).
+ * If the release was never assessed, or was assessed before documents existed, assess it now.
+ * The stored content is checked against its hash before use.
+ */
+export function loadAssessmentDocument(db: DatabaseSync, repositoryId: number, releaseId: number): AssessmentDocument | null {
+  const read = () =>
+    db
+      .prepare(
+        `SELECT d.content, d.content_sha256, d.created_at, r.full_name FROM assessment_documents d
+         JOIN release_assessments a ON a.id = d.assessment_id JOIN repositories r ON r.id = a.repository_id
+         WHERE a.repository_id = ? AND a.release_id = ?`,
+      )
+      .get(repositoryId, releaseId) as unknown as { content: string; content_sha256: string; created_at: string; full_name: string } | undefined;
+  let row = read();
+  if (!row) {
+    const exists = db.prepare(`SELECT 1 FROM releases WHERE id = ? AND repository_id = ?`).get(releaseId, repositoryId);
+    if (!exists) return null;
+    saveAssessment(db, repositoryId, assessRelease(buildContext(db, repositoryId, releaseId, listReleaseTimeline(db, repositoryId))));
+    row = read();
+    if (!row) return null;
+  }
+  if (sha256(row.content) !== row.content_sha256) throw new Error(`Assessment document for release ${releaseId} failed its integrity check`);
+  return { assessment: JSON.parse(row.content) as Assessment, contentSha256: row.content_sha256, createdAt: row.created_at, repository: row.full_name };
 }
