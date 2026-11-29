@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "../ui/Icon";
+import { LivePill } from "../live/LiveProvider";
 import { Logo } from "./Logo";
 
 export function TopBar() {
@@ -20,6 +21,7 @@ export function TopBar() {
       </div>
 
       <div className="ml-auto flex items-center gap-1">
+        <LivePill />
         <button className="hidden h-8 items-center gap-1.5 rounded-md bg-iq-500/15 px-2.5 text-[12px] font-medium text-iq-200 ring-1 ring-inset ring-iq-400/30 hover:bg-iq-500/25 lg:flex">
           <Icon name="sparkles" className="h-3.5 w-3.5" />
           Ask ReleaseIQ

@@ -1,0 +1,52 @@
+import { getDb } from "@/lib/db";
+import { upsertPull } from "@/lib/db/queries";
+import { publish } from "@/lib/live/bus";
+import { reposByGithubId, syncRepository } from "@/lib/live/sync";
+import { markDelivery, verifySignature } from "@/lib/live/webhooks";
+import type { GhPull } from "@/lib/server/github";
+
+export const runtime = "nodejs";
+
+// POST /api/webhooks/github: GitHub repository webhook (push, pull_request, release).
+// Verified with WEBHOOK_SECRET. Answers within milliseconds; the sync runs in the background.
+export async function POST(req: Request) {
+  const raw = await req.text();
+  if (!verifySignature(raw, req.headers.get("x-hub-signature-256"))) return new Response("Invalid signature", { status: 401 });
+  const event = req.headers.get("x-github-event") ?? "";
+  if (event === "ping") return Response.json({ ok: true, pong: true });
+
+  let body: { action?: string; ref?: string; repository?: { id?: number; default_branch?: string }; pull_request?: GhPull & { number: number }; release?: { tag_name?: string } };
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return new Response("Bad JSON", { status: 400 });
+  }
+  const githubId = body.repository?.id;
+  if (!githubId) return Response.json({ ok: true, ignored: "no repository" });
+
+  const db = getDb();
+  const repos = reposByGithubId(db, githubId);
+  if (repos.length === 0) return Response.json({ ok: true, ignored: "repository not connected" });
+
+  let prNumbers: number[] | undefined;
+  let what = event;
+  if (event === "push") {
+    const branch = body.ref?.replace("refs/heads/", "");
+    what = `push to ${branch}`;
+  } else if (event === "pull_request" && body.pull_request) {
+    prNumbers = [body.pull_request.number];
+    what = `PR #${body.pull_request.number} ${body.action}`;
+  } else if (event === "release") {
+    what = `release ${body.release?.tag_name ?? ""} ${body.action}`.trim();
+  } else {
+    return Response.json({ ok: true, ignored: event });
+  }
+
+  for (const repo of repos) {
+    markDelivery(db, repo.id);
+    if (body.pull_request) upsertPull(db, repo.id, body.pull_request); // PR state is visible immediately
+    publish({ userId: repo.user_id, repositoryId: repo.id, repository: repo.full_name, type: "webhook.received", title: `GitHub: ${what}`, detail: repo.full_name });
+    void syncRepository(repo.id, { reason: "webhook", prNumbers, manifests: event === "push" });
+  }
+  return Response.json({ ok: true, accepted: repos.length }, { status: 202 });
+}

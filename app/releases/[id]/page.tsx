@@ -1,18 +1,47 @@
 import { notFound } from "next/navigation";
+import { LiveReleaseDetail } from "@/components/live/LiveReleaseDetail";
 import { ReleaseDetailView } from "@/components/views/ReleaseDetailView";
 import { getRelease, releases } from "@/lib/data";
+import { loadAssessmentDocument } from "@/lib/engine";
+import { liveContext } from "@/lib/live/page";
+import { liveDetail } from "@/lib/live/views";
+import { similarForRelease } from "@/lib/memory/store";
+
+export const dynamicParams = true;
 
 export function generateStaticParams() {
   return releases.map((r) => ({ id: r.id }));
 }
 
+const isLive = (id: string) => /^(live-\d+|pr-\d+-\d+)$/.test(id);
+
+async function resolve(id: string) {
+  const { db, user } = await liveContext();
+  if (!user) return null;
+  const d = liveDetail(db, user.id, id, (repoId, releaseId) => loadAssessmentDocument(db, repoId, releaseId));
+  if (!d) return null;
+  const similar = d.kind === "release" && d.releaseId ? similarForRelease(db, user.id, d.releaseId, 5) : null;
+  return { d, similar };
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-  const r = getRelease((await params).id);
+  const id = (await params).id;
+  if (isLive(id)) {
+    const r = await resolve(id);
+    return { title: r ? `${r.d.service} ${r.d.kind === "pr" ? `PR #${r.d.prNumber}` : r.d.assessment.tagName} · ReleaseIQ` : "Release · ReleaseIQ" };
+  }
+  const r = getRelease(id);
   return { title: r ? `${r.name} ${r.version} · ReleaseIQ` : "Release · ReleaseIQ" };
 }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  const release = getRelease((await params).id);
+  const id = (await params).id;
+  if (isLive(id)) {
+    const r = await resolve(id);
+    if (!r) notFound();
+    return <LiveReleaseDetail d={r.d} similar={r.similar} />;
+  }
+  const release = getRelease(id);
   if (!release) notFound();
   return <ReleaseDetailView release={release} />;
 }

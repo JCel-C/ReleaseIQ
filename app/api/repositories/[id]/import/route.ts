@@ -3,6 +3,8 @@ import { getRepository, hasRunningSync } from "@/lib/db/queries";
 import { error, json, parseId, withUser } from "@/lib/server/http";
 import { importRepository } from "@/lib/server/importer";
 import { githubFor } from "@/lib/server/session";
+import { publish } from "@/lib/live/bus";
+import { refreshPrCandidates } from "@/lib/live/sync";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -24,5 +26,12 @@ export const POST = withUser(async (user, req: Request, { params }: Ctx) => {
   if (!gh) return error("GitHub is not connected", 401);
 
   const result = await importRepository(db, gh, repo, scope);
+  if (result.status === "succeeded") {
+    // Score open PRs straight away and tell open dashboards
+    try {
+      const live = await refreshPrCandidates(db, gh, { ...repo, user_id: user.id }, new Set());
+      publish({ userId: user.id, repositoryId: repo.id, repository: repo.full_name, type: "sync.completed", title: `${repo.full_name} imported`, detail: `${result.releases} releases, ${result.pulls} PRs, ${result.commits} commits · ${live.assessed} open PRs scored` });
+    } catch {}
+  }
   return json({ result, repository: getRepository(db, user.id, repo.id) }, result.status === "succeeded" ? 200 : 502);
 });

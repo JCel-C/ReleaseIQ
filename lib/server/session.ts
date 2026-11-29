@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { isPublic } from "../live/publicUrl";
 import { getDb } from "../db";
 import { createSession, deleteSession, getGithubAccount, getSessionUser, type UserRow } from "../db/queries";
 import { decrypt, randomToken } from "./crypto";
@@ -8,7 +9,7 @@ export const SESSION_COOKIE = "riq_session";
 export const STATE_COOKIE = "riq_oauth_state";
 const SESSION_DAYS = 30;
 
-const secure = () => process.env.NODE_ENV === "production" && (process.env.APP_URL ?? "").startsWith("https://");
+const secure = () => process.env.NODE_ENV === "production" && isPublic();
 
 export async function startSession(userId: number) {
   const id = randomToken();

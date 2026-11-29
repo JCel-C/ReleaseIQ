@@ -271,3 +271,38 @@ CREATE TABLE IF NOT EXISTS incident_releases (
   PRIMARY KEY (incident_id, release_id)
 );
 CREATE INDEX IF NOT EXISTS idx_incident_releases_release ON incident_releases(release_id);
+
+-- ---------------------------------------------------------------------------
+-- Live ingestion (lib/live). Open pull requests scored as release candidates, and the
+-- GitHub webhook ReleaseIQ manages on each connected repository.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS pr_assessments (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  repository_id   INTEGER NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
+  number          INTEGER NOT NULL,
+  title           TEXT    NOT NULL,
+  author_login    TEXT,
+  html_url        TEXT    NOT NULL,
+  head_sha        TEXT,
+  state           TEXT    NOT NULL DEFAULT 'open',   -- open | closed | merged
+  pr_updated_at   TEXT    NOT NULL,                  -- re-assessed when the PR changes
+  engine_version  TEXT    NOT NULL,
+  input_hash      TEXT    NOT NULL,
+  risk_score      INTEGER NOT NULL,
+  risk_level      TEXT    NOT NULL,
+  decision        TEXT    NOT NULL,
+  content         TEXT    NOT NULL,                  -- canonical JSON of the Assessment
+  assessed_at     TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE (repository_id, number)
+);
+CREATE INDEX IF NOT EXISTS idx_pr_assessments_open ON pr_assessments(state, risk_score DESC);
+
+CREATE TABLE IF NOT EXISTS repository_webhooks (
+  repository_id    INTEGER PRIMARY KEY REFERENCES repositories(id) ON DELETE CASCADE,
+  hook_id          INTEGER,
+  url              TEXT,
+  status           TEXT    NOT NULL,   -- active | failed | skipped
+  last_error       TEXT,
+  last_delivery_at TEXT,
+  updated_at       TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);

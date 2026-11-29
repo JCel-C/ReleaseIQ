@@ -6,9 +6,14 @@ import { oauthStateCookie } from "@/lib/server/session";
 export const runtime = "nodejs";
 
 // GET /api/auth/github/login → redirects to GitHub's consent screen
-export async function GET() {
+export async function GET(req: Request) {
   const cfg = githubConfig();
   if (!cfg.configured) return NextResponse.redirect(`${cfg.appUrl}/connect?error=not_configured`);
+
+  // Sign-in must start on the public host: GitHub redirects back there, and the state cookie must match.
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  const publicHost = new URL(cfg.appUrl).host;
+  if (host && host !== publicHost && cfg.appUrl.startsWith("https://")) return NextResponse.redirect(`${cfg.appUrl}/api/auth/github/login`);
 
   const state = randomToken(24);
   const url = new URL("https://github.com/login/oauth/authorize");
