@@ -126,6 +126,7 @@ if ($Check) {
   try { $ph = Invoke-RestMethod "$url/api/health" -TimeoutSec 15; if ($ph.ok) { Write-Ok "Reachable through the tunnel" } else { throw } } catch { Write-Bad "Not reachable through the tunnel: $url"; $fail++ }
   if ($h.githubOAuthConfigured) { Write-Ok "GitHub OAuth configured (callback $($h.oauthCallback))" } else { Write-Bad "GitHub OAuth not configured (GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET in .env.local)"; $fail++ }
   if ($h.webhookSecretConfigured) { Write-Ok "Webhook secret configured" } else { Write-Bad "WEBHOOK_SECRET missing in .env.local"; $fail++ }
+  if ($h.assistantConfigured) { Write-Ok "Ask ReleaseIQ configured (Claude API key set)" } else { Write-Note "Ask ReleaseIQ is off: add ANTHROPIC_API_KEY to .env.local and re-run this script" }
   $secret = Get-EnvValue "WEBHOOK_SECRET"
   if ($secret -and $url -like "https://*") {
     $body = '{"zen":"ReleaseIQ end-to-end check","hook_id":0}'
@@ -159,6 +160,8 @@ if (-not (Test-Path $EnvFile)) {
     "# Optional: stable URL with your own Cloudflare tunnel (then PUBLIC_URL=https://releaseiq.yourdomain.com)",
     "TUNNEL_TOKEN=",
     "PUBLIC_URL=",
+    "# Ask ReleaseIQ assistant: Claude API key from platform.claude.com",
+    "ANTHROPIC_API_KEY=",
     "# Background safety-net sync interval (webhooks are instant)",
     "SYNC_INTERVAL_SECONDS=120"
   ) | Set-Content -Path $EnvFile -Encoding ascii
