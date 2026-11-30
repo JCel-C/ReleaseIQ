@@ -4,6 +4,8 @@ import type { LiveItem } from "@/lib/live/views";
 import { RiskBadge } from "../release/badges";
 import { Icon } from "../ui/Icon";
 import { Badge } from "../ui/primitives";
+import type { GateStatus } from "@/lib/governance/policies";
+import { GateBadge } from "../governance/parts";
 
 const DECISION: Record<string, string> = {
   Approve: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
@@ -39,7 +41,7 @@ export const ago = (iso: string, now = Date.now()) => {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 };
 
-export function LiveTable({ items, compact = false, empty }: { items: LiveItem[]; compact?: boolean; empty?: string }) {
+export function LiveTable({ items, compact = false, empty, gates }: { items: LiveItem[]; compact?: boolean; empty?: string; gates?: Record<string, GateStatus> }) {
   if (!items.length) return <p className="px-5 py-6 text-[13px] text-slate-500">{empty ?? "Nothing assessed yet."}</p>;
   return (
     <div className="overflow-x-auto">
@@ -50,6 +52,7 @@ export function LiveTable({ items, compact = false, empty }: { items: LiveItem[]
             <th className="px-3 py-2.5 font-medium">Status</th>
             <th className="px-3 py-2.5 font-medium">Risk</th>
             <th className="px-3 py-2.5 font-medium">Recommendation</th>
+            {gates && <th className="px-3 py-2.5 font-medium">Policy gate</th>}
             {!compact && <th className="px-3 py-2.5 font-medium">Top driver</th>}
             {!compact && <th className="px-3 py-2.5 font-medium">Author</th>}
             <th className="px-5 py-2.5 font-medium">Updated</th>
@@ -77,6 +80,7 @@ export function LiveTable({ items, compact = false, empty }: { items: LiveItem[]
                 </div>
               </td>
               <td className="px-3 py-3"><DecisionBadge decision={r.decision} />{r.conditions > 0 && <span className="ml-1.5 text-[11px] text-slate-400">{r.conditions} conditions</span>}</td>
+              {gates && <td className="px-3 py-3">{gates[r.key] ? <GateBadge status={gates[r.key]} /> : <span className="text-[11px] text-slate-400">Outside window</span>}</td>}
               {!compact && <td className="max-w-[220px] truncate px-3 py-3 text-slate-600">{r.driver ?? "None"}</td>}
               {!compact && <td className="px-3 py-3 font-mono text-[12px] text-slate-500">{r.author ?? "unknown"}</td>}
               <td className="whitespace-nowrap px-5 py-3 text-[12px] text-slate-500">{ago(r.at)}</td>

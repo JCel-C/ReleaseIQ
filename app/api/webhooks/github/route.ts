@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
 import { upsertPull } from "@/lib/db/queries";
+import { audit } from "@/lib/governance/audit";
 import { publish } from "@/lib/live/bus";
 import { reposByGithubId, syncRepository } from "@/lib/live/sync";
 import { markDelivery, verifySignature } from "@/lib/live/webhooks";
@@ -44,6 +45,7 @@ export async function POST(req: Request) {
 
   for (const repo of repos) {
     markDelivery(db, repo.id);
+    audit(db, { userId: repo.user_id, actor: "github", action: "webhook.received", repositoryId: repo.id, subject: repo.full_name, summary: `GitHub: ${what}`, details: { event, delivery: req.headers.get("x-github-delivery") } });
     if (body.pull_request) upsertPull(db, repo.id, body.pull_request); // PR state is visible immediately
     publish({ userId: repo.user_id, repositoryId: repo.id, repository: repo.full_name, type: "webhook.received", title: `GitHub: ${what}`, detail: repo.full_name });
     void syncRepository(repo.id, { reason: "webhook", prNumbers, manifests: event === "push" });

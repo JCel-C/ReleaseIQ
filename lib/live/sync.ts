@@ -7,6 +7,8 @@ import { ENGINE_VERSION, type Assessment } from "../engine/types";
 import { decrypt } from "../server/crypto";
 import { GitHubClient, GitHubError } from "../server/github";
 import { importRepository } from "../server/importer";
+import { audit } from "../governance/audit";
+import { syncApprovals } from "../governance/store";
 import { publish } from "./bus";
 import { ensureWebhook, saveWebhookStatus } from "./webhooks";
 
@@ -103,17 +105,22 @@ async function runSync(db: DatabaseSync, repositoryId: number, opts: SyncOptions
       if (prev && prev.input_hash === a.input_hash) continue;
       releasesChanged++;
       publish({ ...ev, type: "release.assessed", title: `${a.tag_name} ${prev ? "re-assessed" : "assessed"}: ${a.risk_score}/100 · ${a.recommendation}`, href: `/releases/live-${releaseId}`, riskScore: a.risk_score, decision: a.recommendation });
+      audit(db, { userId: repo.user_id, actor: "system", action: prev ? "assessment.release.changed" : "assessment.release.created", repositoryId, subject: `${repo.full_name} ${a.tag_name}`, summary: `${a.tag_name} ${prev ? "re-assessed" : "assessed"}: risk ${a.risk_score}/100, ${a.recommendation}${prev ? ` (was ${prev.risk_score}/100)` : ""}`, details: { releaseId, inputHash: a.input_hash, previousInputHash: prev?.input_hash ?? null } });
     }
 
     const prs = await refreshPrCandidates(db, gh, repo, new Set(opts.prNumbers ?? []));
+    const gov = syncApprovals(db, repo.user_id);
+    if (gov.requested || gov.superseded) publish({ ...ev, type: "governance.changed", title: `${gov.requested} approval${gov.requested === 1 ? "" : "s"} requested`, detail: gov.superseded ? `${gov.superseded} superseded after re-assessment` : repo.full_name, href: "/approvals" });
     const summary: SyncSummary = { ...base, status: "succeeded", releasesChanged, prsAssessed: prs.assessed, prsClosed: prs.closed, durationMs: Date.now() - t0 };
     if (opts.reason !== "schedule" || releasesChanged || prs.assessed || prs.closed) {
+      audit(db, { userId: repo.user_id, actor: opts.reason === "webhook" ? "github" : opts.reason === "manual" ? "user" : "system", action: "sync.completed", repositoryId, subject: repo.full_name, summary: `Synced (${opts.reason}): ${releasesChanged} release assessment(s) changed, ${prs.assessed} PR(s) scored, ${prs.closed} closed`, details: { reason: opts.reason, durationMs: Date.now() - t0 } });
       publish({ ...ev, type: "sync.completed", title: `${repo.full_name} synced`, detail: `${releasesChanged} release assessment${releasesChanged === 1 ? "" : "s"} changed, ${prs.assessed} PR${prs.assessed === 1 ? "" : "s"} scored (${opts.reason})` });
     }
     return summary;
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     publish({ ...ev, type: "sync.failed", title: `${repo.full_name} sync failed`, detail: error });
+    audit(db, { userId: repo.user_id, actor: "system", action: "sync.failed", repositoryId, subject: repo.full_name, summary: `Sync failed (${opts.reason}): ${error}` });
     return { ...base, status: "failed", error, durationMs: Date.now() - t0 };
   }
 }
@@ -152,6 +159,7 @@ export async function refreshPrCandidates(db: DatabaseSync, gh: GitHubClient, re
     db.prepare(`UPDATE pr_assessments SET state = ? WHERE repository_id = ? AND number = ?`).run(state, repo.id, number);
     closed++;
     publish({ userId: repo.user_id, repositoryId: repo.id, repository: repo.full_name, type: "pr.closed", title: `PR #${number} ${state}`, detail: row?.title });
+    audit(db, { userId: repo.user_id, actor: "github", action: `assessment.pr.${state}`, repositoryId: repo.id, subject: `${repo.full_name} PR #${number}`, summary: `PR #${number} ${state}${row?.title ? `: ${row.title}` : ""}` });
   }
   return { assessed, closed };
 }
@@ -184,7 +192,10 @@ export async function assessPrCandidate(db: DatabaseSync, gh: GitHubClient, repo
   );
 
   const a = assessPullRequest({ repository: { fullName: repo.full_name, defaultBranch: repo.default_branch }, pr, commits, latestRelease: latest ?? null, priorCommits: prior });
+  const before = db.prepare(`SELECT input_hash, risk_score FROM pr_assessments WHERE repository_id = ? AND number = ?`).get(repo.id, number) as unknown as { input_hash: string; risk_score: number } | undefined;
   savePrAssessment(db, repo.id, { number, title: pr.title, author: pr.user?.login ?? null, htmlUrl: pr.html_url, headSha: pr.head.sha, prUpdatedAt: pr.updated_at }, a);
+  if (before?.input_hash !== a.inputHash)
+    audit(db, { userId: repo.user_id, actor: "system", action: before ? "assessment.pr.changed" : "assessment.pr.created", repositoryId: repo.id, subject: `${repo.full_name} PR #${number}`, summary: `PR #${number} ${before ? "re-assessed" : "assessed"}: risk ${a.risk.score}/100, ${a.recommendation.decision}${before ? ` (was ${before.risk_score}/100)` : ""} · ${pr.title}`, details: { inputHash: a.inputHash, previousInputHash: before?.input_hash ?? null, headSha: pr.head.sha } });
   publish({
     userId: repo.user_id,
     repositoryId: repo.id,

@@ -35,7 +35,7 @@ type Session = { user: SessionUser | null; configured: boolean } | undefined;
 const Ctx = createContext<{ status: Status; events: LiveEventView[]; lastAt: string | null; session: Session }>({ status: "off", events: [], lastAt: null, session: undefined });
 export const useLive = () => useContext(Ctx);
 
-const REFRESHING = new Set(["release.assessed", "pr.assessed", "pr.closed", "sync.completed"]);
+const REFRESHING = new Set(["release.assessed", "pr.assessed", "pr.closed", "sync.completed", "governance.changed"]);
 
 export function LiveProvider({ children }: { children: ReactNode }) {
   const router = useRouter();

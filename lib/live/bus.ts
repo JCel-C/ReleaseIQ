@@ -13,7 +13,8 @@ export type LiveEventType =
   | "release.assessed"
   | "pr.assessed"
   | "pr.closed"
-  | "webhook.received";
+  | "webhook.received"
+  | "governance.changed";
 
 export interface LiveEvent {
   id: number;

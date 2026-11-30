@@ -293,6 +293,7 @@ export interface LiveDetail {
   at: string;
   status: string;
   assessedAt: string;
+  author: string | null;
 }
 
 /** Resolve a live slug: "live-<releaseId>" or "pr-<repositoryId>-<number>", scoped to the user. */
@@ -301,21 +302,21 @@ export function liveDetail(db: DatabaseSync, userId: number, slug: string, loadR
   if (m) {
     const releaseId = Number(m[1]);
     const row = db
-      .prepare(`SELECT r.repository_id, r.html_url, COALESCE(r.published_at, r.created_at) AS at, rp.full_name, rp.name, o.status AS outcome FROM releases r JOIN repositories rp ON rp.id = r.repository_id LEFT JOIN release_outcomes o ON o.release_id = r.id WHERE r.id = ? AND rp.user_id = ?`)
-      .get(releaseId, userId) as unknown as { repository_id: number; html_url: string; at: string; full_name: string; name: string; outcome: string | null } | undefined;
+      .prepare(`SELECT r.repository_id, r.html_url, r.author_login, COALESCE(r.published_at, r.created_at) AS at, rp.full_name, rp.name, o.status AS outcome FROM releases r JOIN repositories rp ON rp.id = r.repository_id LEFT JOIN release_outcomes o ON o.release_id = r.id WHERE r.id = ? AND rp.user_id = ?`)
+      .get(releaseId, userId) as unknown as { repository_id: number; html_url: string; author_login: string | null; at: string; full_name: string; name: string; outcome: string | null } | undefined;
     if (!row) return null;
     const doc = loadRelease(row.repository_id, releaseId);
     if (!doc) return null;
-    return { kind: "release", assessment: doc.assessment, repository: row.full_name, repositoryId: row.repository_id, service: row.name, releaseId, url: row.html_url, at: row.at, status: row.outcome ? OUTCOME_LABEL[row.outcome] ?? row.outcome : "Released", assessedAt: doc.createdAt };
+    return { kind: "release", assessment: doc.assessment, repository: row.full_name, repositoryId: row.repository_id, service: row.name, releaseId, url: row.html_url, at: row.at, status: row.outcome ? OUTCOME_LABEL[row.outcome] ?? row.outcome : "Released", assessedAt: doc.createdAt, author: row.author_login };
   }
   m = slug.match(/^pr-(\d+)-(\d+)$/);
   if (m) {
     const row = db
       .prepare(`SELECT p.*, rp.full_name, rp.name AS service FROM pr_assessments p JOIN repositories rp ON rp.id = p.repository_id WHERE p.repository_id = ? AND p.number = ? AND rp.user_id = ?`)
-      .get(Number(m[1]), Number(m[2]), userId) as unknown as { repository_id: number; number: number; html_url: string; pr_updated_at: string; state: string; content: string; full_name: string; service: string; assessed_at: string } | undefined;
+      .get(Number(m[1]), Number(m[2]), userId) as unknown as { repository_id: number; number: number; html_url: string; pr_updated_at: string; state: string; content: string; full_name: string; service: string; assessed_at: string; author_login: string | null } | undefined;
     const a = row && parseAssessment(row.content);
     if (!row || !a) return null;
-    return { kind: "pr", assessment: a, repository: row.full_name, repositoryId: row.repository_id, service: row.service, prNumber: row.number, url: row.html_url, at: row.pr_updated_at, status: row.state === "open" ? "Open PR" : row.state === "merged" ? "Merged" : "Closed", assessedAt: row.assessed_at };
+    return { kind: "pr", assessment: a, repository: row.full_name, repositoryId: row.repository_id, service: row.service, prNumber: row.number, url: row.html_url, at: row.pr_updated_at, status: row.state === "open" ? "Open PR" : row.state === "merged" ? "Merged" : "Closed", assessedAt: row.assessed_at, author: row.author_login };
   }
   return null;
 }

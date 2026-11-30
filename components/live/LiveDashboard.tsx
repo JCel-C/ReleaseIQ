@@ -10,8 +10,10 @@ import { Button, Card, CardHeader } from "../ui/primitives";
 import { SyncNowButton } from "./actions";
 import { LiveFeed, UpdatedAgo } from "./LiveProvider";
 import { DecisionBadge, LiveTable } from "./parts";
+import type { GovernanceSummary } from "@/lib/governance/store";
+import { GateBadge } from "../governance/parts";
 
-export function LiveDashboard({ data, repositoryIds, owner }: { data: Overview; repositoryIds: number[]; owner: string }) {
+export function LiveDashboard({ data, repositoryIds, owner, gov }: { data: Overview; repositoryIds: number[]; owner: string; gov: GovernanceSummary }) {
   const k = data.kpis;
   const riskiest = data.openPrs[0] ?? data.recentReleases[0];
   const blocked = data.pipeline.find((x) => x.decision === "Block");
@@ -21,7 +23,7 @@ export function LiveDashboard({ data, repositoryIds, owner }: { data: Overview; 
   const kpis: { label: string; value: string; hint: string; data: number[]; color: string; icon: IconName }[] = [
     { label: "Releases this week", value: String(k.releasesThisWeek), hint: `${k.releasesLastWeek} last week`, data: data.weekly.releases, color: "#0078d4", icon: "rocket" },
     { label: "Average open risk", value: k.avgOpenRisk === null ? "–" : String(k.avgOpenRisk), hint: data.openPrs.length ? `across ${data.openPrs.length} open PRs` : "latest releases", data: data.weekly.avgRisk, color: "#00b7a8", icon: "target" },
-    { label: "Awaiting decision", value: String(k.awaitingDecision), hint: "open PRs with conditions, delay or block", data: [], color: "#d97706", icon: "users" },
+    { label: "Pending approvals", value: String(gov.pendingApprovals), hint: `${gov.gates.Blocked} blocked · ${gov.gates["Needs action"]} need action · ${gov.gates.Compliant} compliant`, data: [], color: "#d97706", icon: "users" },
     { label: "Change failure rate", value: k.changeFailureRate === null ? "–" : `${k.changeFailureRate}%`, hint: k.outcomesRecorded ? `${k.outcomesRecorded} outcomes recorded` : "no outcomes recorded yet", data: [], color: "#059669", icon: "shield" },
   ];
 
@@ -51,7 +53,7 @@ export function LiveDashboard({ data, repositoryIds, owner }: { data: Overview; 
               <p className="mt-2.5 max-w-3xl text-[15px] leading-relaxed text-slate-800">
                 {riskiest ? (
                   <>
-                    <strong className="font-semibold">{k.awaitingDecision} open {k.awaitingDecision === 1 ? "change needs" : "changes need"} a decision.</strong>{" "}
+                    <strong className="font-semibold">{gov.pendingApprovals} approval{gov.pendingApprovals === 1 ? "" : "s"} pending{gov.gates.Blocked ? `, ${gov.gates.Blocked} change${gov.gates.Blocked === 1 ? "" : "s"} blocked by policy` : ""}.</strong>{" "}
                     <Link href={riskiest.href} className="font-medium text-azure-700 hover:underline">{riskiest.service} {riskiest.label}</Link> is the riskiest ({riskiest.risk}/100, {riskiest.decision.toLowerCase()}){riskiest.driver ? <>, driven by {riskiest.driver.toLowerCase()}</> : null}.
                     {blocked && blocked !== riskiest && <> <Link href={blocked.href} className="font-medium text-azure-700 hover:underline">{blocked.service} {blocked.label}</Link> is blocked.</>}
                   </>
@@ -60,9 +62,10 @@ export function LiveDashboard({ data, repositoryIds, owner }: { data: Overview; 
                 )}
               </p>
             </div>
-            {riskiest && (
-              <Link href={riskiest.href} className="shrink-0"><Button variant="ai" icon="sparkles">Review {riskiest.label}</Button></Link>
-            )}
+            <div className="flex shrink-0 gap-2">
+              {gov.pendingApprovals > 0 && <Link href="/approvals"><Button icon="users">Approvals ({gov.pendingApprovals})</Button></Link>}
+              {riskiest && <Link href={riskiest.href}><Button variant="ai" icon="sparkles">Review {riskiest.label}</Button></Link>}
+            </div>
           </div>
         </section>
 
@@ -85,11 +88,11 @@ export function LiveDashboard({ data, repositoryIds, owner }: { data: Overview; 
           <div className="space-y-5 xl:col-span-2">
             <Card>
               <CardHeader title="Open pull requests" description="Scored as release candidates on every push, before they merge." icon="git" action={<Link href="/releases" className="text-[12px] font-medium text-azure-700 hover:underline">View all</Link>} />
-              <LiveTable items={data.openPrs.slice(0, 10)} compact empty="No open pull requests right now. Open one on a connected repository and watch it appear." />
+              <LiveTable items={data.openPrs.slice(0, 10)} compact gates={gov.byKey} empty="No open pull requests right now. Open one on a connected repository and watch it appear." />
             </Card>
             <Card>
               <CardHeader title="Recent releases" description="Every GitHub release, assessed with explanations." icon="rocket" />
-              <LiveTable items={data.recentReleases.slice(0, 8)} compact empty="No releases imported yet." />
+              <LiveTable items={data.recentReleases.slice(0, 8)} compact gates={gov.byKey} empty="No releases imported yet." />
             </Card>
           </div>
           <div className="space-y-5">
@@ -111,7 +114,7 @@ export function LiveDashboard({ data, repositoryIds, owner }: { data: Overview; 
             <Card>
               <CardHeader title="Needs attention" icon="alert" />
               <ul className="divide-y divide-slate-100">
-                {data.pipeline.filter((x) => x.decision !== "Approve").slice(0, 4).map((x) => (
+                {data.pipeline.filter((x) => x.decision !== "Approve" || (gov.byKey[x.key] && gov.byKey[x.key] !== "Compliant")).slice(0, 4).map((x) => (
                   <li key={x.key}>
                     <Link href={x.href} className="block px-5 py-3 hover:bg-slate-50">
                       <div className="flex items-center justify-between gap-2">
@@ -119,11 +122,11 @@ export function LiveDashboard({ data, repositoryIds, owner }: { data: Overview; 
                         <RiskBadge level={x.level} score={x.risk} />
                       </div>
                       <p className="mt-1 line-clamp-2 text-[12px] text-slate-500">{x.title ?? x.repository}{x.driver ? ` · top driver: ${x.driver.toLowerCase()}` : ""}</p>
-                      <div className="mt-1.5"><DecisionBadge decision={x.decision} /></div>
+                      <div className="mt-1.5 flex gap-1.5"><DecisionBadge decision={x.decision} />{gov.byKey[x.key] && <GateBadge status={gov.byKey[x.key]} />}</div>
                     </Link>
                   </li>
                 ))}
-                {!data.pipeline.some((x) => x.decision !== "Approve") && <li className="px-5 py-4 text-[13px] text-slate-500">Nothing needs attention.</li>}
+                {!data.pipeline.some((x) => x.decision !== "Approve" || (gov.byKey[x.key] && gov.byKey[x.key] !== "Compliant")) && <li className="px-5 py-4 text-[13px] text-slate-500">Nothing needs attention.</li>}
               </ul>
             </Card>
           </div>

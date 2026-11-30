@@ -5,6 +5,7 @@ import { githubConfig } from "@/lib/server/config";
 import { encrypt } from "@/lib/server/crypto";
 import { exchangeCodeForToken, GitHubClient } from "@/lib/server/github";
 import { STATE_COOKIE, startSession } from "@/lib/server/session";
+import { audit } from "@/lib/governance/audit";
 
 export const runtime = "nodejs";
 
@@ -32,6 +33,7 @@ export async function GET(req: NextRequest) {
     const user = upsertUser(db, ghUser);
     saveGithubToken(db, user.id, encrypt(token.accessToken), token.tokenType, token.scopes);
     await startSession(user.id);
+    audit(db, { userId: user.id, actor: user.login, action: "auth.signin", summary: `${user.login} signed in with GitHub`, details: { githubId: user.github_id } });
     return back("connected=1");
   } catch (e) {
     console.error("[releaseiq] OAuth callback failed", e);

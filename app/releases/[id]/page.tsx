@@ -6,6 +6,7 @@ import { loadAssessmentDocument } from "@/lib/engine";
 import { liveContext } from "@/lib/live/page";
 import { liveDetail } from "@/lib/live/views";
 import { similarForRelease } from "@/lib/memory/store";
+import { governanceFor, syncApprovals } from "@/lib/governance/store";
 
 export const dynamicParams = true;
 
@@ -21,7 +22,9 @@ async function resolve(id: string) {
   const d = liveDetail(db, user.id, id, (repoId, releaseId) => loadAssessmentDocument(db, repoId, releaseId));
   if (!d) return null;
   const similar = d.kind === "release" && d.releaseId ? similarForRelease(db, user.id, d.releaseId, 5) : null;
-  return { d, similar };
+  syncApprovals(db, user.id);
+  const governance = governanceFor(db, user.id, { type: d.kind, repositoryId: d.repositoryId, ref: d.kind === "pr" ? d.prNumber! : d.releaseId!, author: d.author, assessment: d.assessment });
+  return { d, similar, governance, me: user.login };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -39,7 +42,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (isLive(id)) {
     const r = await resolve(id);
     if (!r) notFound();
-    return <LiveReleaseDetail d={r.d} similar={r.similar} />;
+    return <LiveReleaseDetail d={r.d} similar={r.similar} governance={r.governance} me={r.me} />;
   }
   const release = getRelease(id);
   if (!release) notFound();

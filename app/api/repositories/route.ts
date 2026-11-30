@@ -3,6 +3,7 @@ import { connectRepository, listRepositories } from "@/lib/db/queries";
 import { error, json, withUser } from "@/lib/server/http";
 import { githubFor } from "@/lib/server/session";
 import { ensureWebhook, saveWebhookStatus } from "@/lib/live/webhooks";
+import { audit } from "@/lib/governance/audit";
 
 export const runtime = "nodejs";
 
@@ -28,6 +29,7 @@ export const POST = withUser(async (user, req: Request) => {
     const s = await ensureWebhook(gh, r.full_name);
     saveWebhookStatus(db, r.id, s);
     webhooks.push({ repository: r.full_name, ...s });
+    audit(db, { userId: user.id, actor: user.login, action: "repository.connected", repositoryId: r.id, subject: r.full_name, summary: `Connected ${r.full_name} (webhook: ${s.status}${s.error ? `, ${s.error}` : ""})` });
   }
   return json({ connected, webhooks, repositories: listRepositories(db, user.id) }, 201);
 });

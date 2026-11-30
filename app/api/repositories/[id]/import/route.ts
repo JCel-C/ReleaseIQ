@@ -4,6 +4,8 @@ import { error, json, parseId, withUser } from "@/lib/server/http";
 import { importRepository } from "@/lib/server/importer";
 import { githubFor } from "@/lib/server/session";
 import { publish } from "@/lib/live/bus";
+import { audit } from "@/lib/governance/audit";
+import { syncApprovals } from "@/lib/governance/store";
 import { refreshPrCandidates } from "@/lib/live/sync";
 
 export const runtime = "nodejs";
@@ -26,10 +28,12 @@ export const POST = withUser(async (user, req: Request, { params }: Ctx) => {
   if (!gh) return error("GitHub is not connected", 401);
 
   const result = await importRepository(db, gh, repo, scope);
+  audit(db, { userId: user.id, actor: user.login, action: result.status === "succeeded" ? "sync.import" : "sync.failed", repositoryId: repo.id, subject: repo.full_name, summary: result.status === "succeeded" ? `Imported ${result.pulls} PRs, ${result.commits} commits, ${result.releases} releases (${result.assessments?.assessed ?? 0} assessed)` : `Import failed: ${result.error}` });
   if (result.status === "succeeded") {
     // Score open PRs straight away and tell open dashboards
     try {
       const live = await refreshPrCandidates(db, gh, { ...repo, user_id: user.id }, new Set());
+      syncApprovals(db, user.id);
       publish({ userId: user.id, repositoryId: repo.id, repository: repo.full_name, type: "sync.completed", title: `${repo.full_name} imported`, detail: `${result.releases} releases, ${result.pulls} PRs, ${result.commits} commits · ${live.assessed} open PRs scored` });
     } catch {}
   }

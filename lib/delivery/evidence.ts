@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { renderMarkdown } from "../engine/narrative";
 import type { Assessment } from "../engine/types";
 import { DELIVERY_VERSION, refId, sourceLine, subjectOf, type DeliveryContext } from "./common";
-import { renderCabPacket, renderEmail, renderExecutiveBrief, renderPrComment } from "./formats";
+import { gateOf, renderCabPacket, renderEmail, renderExecutiveBrief, renderPrComment } from "./formats";
 import { createZip } from "./zip";
 
 /** JSON with keys sorted at every level: stable bytes for hashing and diffing. */
@@ -50,6 +50,11 @@ export function attributedCsv(a: Assessment): string {
   return toCsv(["kind", "ref", "title"], rows);
 }
 
+export function policyCsv(ctx: DeliveryContext): string {
+  const { gate, source } = gateOf(ctx);
+  return toCsv(["policy_key", "policy", "category", "mode", "status", "outcome", "detail", "policy_source"], gate.results.map((r) => [r.key, r.name, r.category, r.mode, r.status, r.outcome, r.detail, source]));
+}
+
 export interface EvidencePack {
   fileName: string;
   zip: Uint8Array;
@@ -62,6 +67,7 @@ export interface Manifest {
   repository: string;
   tag: string;
   decision: string;
+  policyGate: string;
   riskScore: number;
   engineVersion: string;
   narrativeVersion: string;
@@ -92,6 +98,13 @@ export function buildEvidencePack(ctx: DeliveryContext): EvidencePack {
     { path: "cab-packet.html", content: cab.html, description: "CAB packet, printable" },
     { path: "email-summary.eml", content: email.eml, description: "Email summary (open in Outlook / Mail)" },
     { path: "pr-comment.md", content: renderPrComment(ctx) + "\n", description: "Pull request comment" },
+    { path: "policy-results.csv", content: policyCsv(ctx), description: `Policy gate (${gateOf(ctx).gate.status}) and the result of every policy` },
+    ...(ctx.governance
+      ? [
+          { path: "approvals.csv", content: toCsv(["role", "reason", "status", "decided_by", "decided_at", "comment"], ctx.governance.approvals.map((x) => [x.role, x.reason, x.status, x.decidedBy, x.decidedAt, x.comment])), description: "Approval requests and decisions for this assessment" },
+          { path: "governance.json", content: canonicalJson(ctx.governance), description: "Governance state at delivery: policy gate and approvals" },
+        ]
+      : []),
   ];
 
   const files = docs.map((d) => {
@@ -105,6 +118,7 @@ export function buildEvidencePack(ctx: DeliveryContext): EvidencePack {
     repository: ctx.repository,
     tag: a.tagName,
     decision: a.recommendation.decision,
+    policyGate: gateOf(ctx).gate.status,
     riskScore: a.risk.score,
     engineVersion: a.engineVersion,
     narrativeVersion: a.narrative.version,

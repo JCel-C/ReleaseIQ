@@ -10,6 +10,9 @@ import { Icon } from "../ui/Icon";
 import { Badge, Button, Card, CardHeader } from "../ui/primitives";
 import { DownloadMenu, SyncNowButton } from "./actions";
 import { ago, DecisionBadge, LiveStatus } from "./parts";
+import type { SubjectGovernance } from "@/lib/governance/store";
+import { ApprovalActions } from "../governance/actions";
+import { ApprovalPill, GateBadge, OutcomePill } from "../governance/parts";
 
 const CONTROL: Record<string, string> = {
   Satisfied: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
@@ -18,7 +21,7 @@ const CONTROL: Record<string, string> = {
   "Action required": "bg-red-50 text-red-700 ring-red-600/20",
 };
 
-export function LiveReleaseDetail({ d, similar }: { d: LiveDetail; similar: SimilarityResult | null }) {
+export function LiveReleaseDetail({ d, similar, governance, me }: { d: LiveDetail; similar: SimilarityResult | null; governance: SubjectGovernance; me: string }) {
   const a = d.assessment;
   const n = a.narrative;
   const label = d.kind === "pr" ? `PR #${d.prNumber}` : a.tagName;
@@ -44,7 +47,7 @@ export function LiveReleaseDetail({ d, similar }: { d: LiveDetail; similar: Simi
         icon={d.kind === "pr" ? "git" : "rocket"}
         title={<span className="flex items-center gap-2">{d.service} <span className="rounded bg-slate-100 px-1.5 py-px font-mono text-[13px] text-slate-600">{label}</span></span>}
         subtitle={<>{a.narrative.executiveSummary.headline} · assessed {ago(d.assessedAt)}</>}
-        meta={<span className="flex items-center gap-2"><LiveStatus status={d.status} /><DecisionBadge decision={a.recommendation.decision} /></span>}
+        meta={<span className="flex items-center gap-2"><LiveStatus status={d.status} /><DecisionBadge decision={a.recommendation.decision} /><GateBadge status={governance.gate.status} /></span>}
         actions={
           <>
             <a href={d.url} target="_blank" rel="noreferrer"><Button icon="external">GitHub</Button></a>
@@ -82,6 +85,45 @@ export function LiveReleaseDetail({ d, similar }: { d: LiveDetail; similar: Simi
               )) : <li className="text-slate-500">No conditions. Standard process applies.</li>}
             </ul>
             <div className="border-t border-slate-100 px-5 py-3 text-[12px] text-slate-500"><strong className="font-medium text-slate-700">Approvals:</strong> {n.deploymentStrategy.approvals.map((x) => x.role).join(", ")}</div>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+          <Card className="xl:col-span-2">
+            <CardHeader title="Policy gate" icon="shield" description={governance.gate.summary} action={<span className="flex items-center gap-2"><GateBadge status={governance.gate.status} /><Link href="/policies" className="text-[12px] font-medium text-azure-700 hover:underline">Policies</Link></span>} />
+            <ul className="divide-y divide-slate-100">
+              {governance.gate.results.filter((r) => r.outcome !== "off").map((r) => (
+                <li key={r.key} className="flex items-start gap-3 px-5 py-2.5">
+                  <div className="w-28 shrink-0 pt-0.5"><OutcomePill outcome={r.outcome} /></div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[13px] font-medium text-slate-900">{r.name} <span className="ml-1 text-[11px] font-normal uppercase text-slate-400">{r.mode}</span></div>
+                    <div className="text-[12px] text-slate-500">{r.detail}</div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card>
+            <CardHeader title="Approvals" icon="users" description={`${governance.current.filter((x) => x.status === "approved").length} of ${governance.current.length} given for this assessment`} action={<Link href="/approvals" className="text-[12px] font-medium text-azure-700 hover:underline">All approvals</Link>} />
+            <ul className="divide-y divide-slate-100">
+              {governance.approvals.filter((r) => r.input_hash === a.inputHash && r.status !== "superseded").map((r) => (
+                <li key={r.id} className="space-y-2 px-5 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-medium text-slate-900">{r.role}</span>
+                    <ApprovalPill status={r.status} />
+                  </div>
+                  {r.status === "pending" ? (
+                    d.kind === "pr" && d.status !== "Open PR" ? <p className="text-[12px] text-slate-500">PR is no longer open.</p> : <ApprovalActions id={r.id} role={r.role} selfApproval={!!d.author && d.author.toLowerCase() === me.toLowerCase()} />
+                  ) : (
+                    <p className="text-[12px] text-slate-500">{r.decided_by} · {r.decided_at ? ago(r.decided_at) : ""}{r.comment ? ` · "${r.comment}"` : ""}</p>
+                  )}
+                </li>
+              ))}
+              {governance.approvals.filter((r) => r.input_hash === a.inputHash && r.status !== "superseded").length === 0 && <li className="px-5 py-4 text-[13px] text-slate-500">No approvals required, or this change is outside the approval window.</li>}
+            </ul>
+            {governance.approvals.some((r) => r.status === "superseded") && (
+              <p className="border-t border-slate-100 px-5 py-2.5 text-[11px] text-slate-400">{governance.approvals.filter((r) => r.status === "superseded").length} earlier request(s) superseded after re-assessment. See the audit log.</p>
+            )}
           </Card>
         </div>
 
