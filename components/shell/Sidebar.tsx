@@ -29,7 +29,7 @@ const nav: { section: string; items: { href: string; label: string; icon: IconNa
     section: "Inventory",
     items: [
       { href: "/connect", label: "Connect repository", icon: "git" },
-      { href: "#", label: "Services", icon: "server", soon: true },
+      { href: "/services", label: "Services", icon: "server" },
     ],
   },
 ];

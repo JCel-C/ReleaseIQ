@@ -1,18 +1,17 @@
 import { notFound } from "next/navigation";
 import { LiveReleaseDetail } from "@/components/live/LiveReleaseDetail";
 import { ReleaseDetailView } from "@/components/views/ReleaseDetailView";
-import { getRelease, releases } from "@/lib/data";
+import { getRelease } from "@/lib/data";
 import { loadAssessmentDocument } from "@/lib/engine";
 import { liveContext } from "@/lib/live/page";
 import { liveDetail } from "@/lib/live/views";
 import { similarForRelease } from "@/lib/memory/store";
 import { governanceFor, syncApprovals } from "@/lib/governance/store";
 
-export const dynamicParams = true;
-
-export function generateStaticParams() {
-  return releases.map((r) => ({ id: r.id }));
-}
+// Live slugs read the session cookie, so this page renders per request like every other
+// signed-in page. (Pre-rendering the demo ids made the route static, and live ids then
+// failed with "Page changed from static to dynamic at runtime".)
+export const dynamic = "force-dynamic";
 
 const isLive = (id: string) => /^(live-\d+|pr-\d+-\d+)$/.test(id);
 

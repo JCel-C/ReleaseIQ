@@ -1,0 +1,211 @@
+/**
+ * Help & FAQ content. Keep answers in line with the docs they summarise
+ * (docs/ENGINE.md, docs/DEPLOY.md, docs/MEMORY.md, docs/GRAPH.md, docs/DELIVERY.md)
+ * and with lib/governance/policies.ts. Plain English, sentence case.
+ * Answers use a small markdown subset: paragraphs, "- " bullets, **bold**, `code`, [link](/path).
+ */
+
+export interface Faq {
+  id: string;
+  q: string;
+  a: string;
+}
+
+export interface FaqSection {
+  id: string;
+  title: string;
+  icon: "rocket" | "target" | "shield" | "history" | "file" | "server" | "bell";
+  items: Faq[];
+}
+
+export const FAQ: FaqSection[] = [
+  {
+    id: "start",
+    title: "Getting started",
+    icon: "rocket",
+    items: [
+      {
+        id: "what",
+        q: "What does ReleaseIQ do?",
+        a: "It scores every pull request and release for risk before it ships, checks it against your policies, collects the approvals it needs, and produces audit-ready documents. Every score comes with the evidence behind it, so you can see exactly why a change is risky.",
+      },
+      {
+        id: "demo",
+        q: "Why am I seeing Contoso Bank data?",
+        a: "That's demo data. You see it until you sign in with GitHub and connect a repository. After that, every screen shows your own releases and pull requests, and the blue **Demo data** banner disappears.\n\nIf the pill in the top bar still says **Demo** after you've signed in, you probably signed in on `localhost`. Use the public URL instead.",
+      },
+      {
+        id: "connect",
+        q: "How do I connect a repository?",
+        a: "Open [Connect repository](/connect), sign in with GitHub if you haven't, and pick a repository. ReleaseIQ imports its pull requests, commits and releases, scores them, and adds a webhook so new changes are scored as they happen. Adding the webhook needs admin rights on the repository.",
+      },
+      {
+        id: "fresh",
+        q: "How quickly do changes show up?",
+        a: "Within seconds when the repository webhook is in place: a push, a new PR or a published release is scored straight away and the screens refresh on their own. A background sync also runs every 2 minutes (`SYNC_INTERVAL_SECONDS`) as a safety net, and you can press **Sync now** at any time.",
+      },
+      {
+        id: "draft",
+        q: "Why didn't my pull request get a score?",
+        a: "Draft pull requests aren't scored. Mark the PR **Ready for review** and it's scored on the next webhook or sync. Closed PRs keep their last score.",
+      },
+    ],
+  },
+  {
+    id: "risk",
+    title: "Risk scores and recommendations",
+    icon: "target",
+    items: [
+      {
+        id: "how",
+        q: "How is the risk score worked out?",
+        a: "The Release Intelligence Engine adds up points from rules, and every point is listed with its evidence on the release page. The main drivers are:\n\n- **What changed**: migrations, payments, authentication, infrastructure, API contracts and other sensitive areas (all change categories together are capped at 40 points)\n- **Size**: number of commits and pull requests\n- **Breaking or destructive changes**, reverts and hotfixes\n- **Process**: commits without a PR, PRs merged very quickly, PRs without a description\n- **Timing**: Friday to Sunday, or outside 06:00–18:00 UTC\n- **Mitigations** lower the score: feature flags, test changes, small batches, docs-only releases\n\nThe full rule table is in `docs/ENGINE.md`.",
+      },
+      {
+        id: "levels",
+        q: "What do Low, Medium, High and Critical mean?",
+        a: "- **Low**: under 30\n- **Medium**: 30 to 54\n- **High**: 55 to 74\n- **Critical**: 75 and above",
+      },
+      {
+        id: "deterministic",
+        q: "Will the same change always get the same score?",
+        a: "Yes. The engine is deterministic: the same inputs always give the same result, and every assessment stores a fingerprint of its inputs (the input hash). That's what makes the scores defensible in an audit. A score only changes when the change itself changes: new commits, an edited description, new labels.",
+      },
+      {
+        id: "confidence",
+        q: "What does confidence mean?",
+        a: "How much evidence the score is based on, from 5 to 100. It drops when there's little to go on: a very small change, the first release in a repository, PRs without descriptions or labels, or vague commit messages like \"fix\". A low-confidence score isn't wrong, just less certain, and the default policies ask for at least 40.",
+      },
+      {
+        id: "recommendation",
+        q: "How is the recommendation chosen?",
+        a: "The first rule that matches wins:\n\n1. **Block** if risk is 80 or more, if a change is both destructive and breaking, or if rollback and business impact are both 75 or more\n2. **Delay** if risk is 55 or more and it was published Friday to Sunday or out of hours, or if it contains 2 or more reverts\n3. **Approve with conditions** if risk is 35 or more, confidence is under 50, or rollback or blast radius is 50 or more\n4. **Approve** otherwise\n\nConditions come from what changed. For example, migrations add \"Verify the down-migration in staging\".",
+      },
+    ],
+  },
+  {
+    id: "governance",
+    title: "Policies and approvals",
+    icon: "shield",
+    items: [
+      {
+        id: "gate",
+        q: "What is a policy gate?",
+        a: "Every open change is checked against your policies and gets one of three results:\n\n- **Compliant**: nothing outstanding\n- **Needs action**: something still has to happen, usually an approval\n- **Blocked**: a policy set to **block** has failed\n\nA hard gate beats the score: a Blocked change stays blocked however low its risk.",
+      },
+      {
+        id: "policies",
+        q: "Which policies are there, and can I change them?",
+        a: "Yes, on the [Policies](/policies) page. Each policy can be set to **block**, **warn** or **off**, and most have a threshold you can adjust. They are: risk within appetite (default maximum 70), the engine doesn't recommend Block or Delay, enough evidence to decide (minimum confidence 40), required approvals complete, segregation of duties, rollback plan signed off, breaking changes need a major version, every change peer-reviewed, changes documented, and released inside the change window (06:00–16:00 UTC by default). Every change to a policy is recorded in the audit log.",
+      },
+      {
+        id: "who",
+        q: "Who has to approve a change?",
+        a: "ReleaseIQ asks for the roles the assessment calls for, such as Engineering lead, Security, API owner or the Change Advisory Board for higher-risk changes. Open requests are listed on [Approvals](/approvals) and on each release's page.",
+      },
+      {
+        id: "superseded",
+        q: "Why did an approval disappear?",
+        a: "Approvals are tied to the exact assessment that was approved. If the change is re-scored (for example, new commits were pushed), the earlier approval is marked **superseded** and a new request is raised. Nobody can approve one version of a change and ship another.",
+      },
+      {
+        id: "self",
+        q: "Can I approve my own change?",
+        a: "You can, but the segregation of duties policy flags it and the audit log records it as a self-approval. Set that policy to **block** if your controls require a second person.",
+      },
+    ],
+  },
+  {
+    id: "history",
+    title: "Release history",
+    icon: "history",
+    items: [
+      {
+        id: "outcomes",
+        q: "How does ReleaseIQ know whether a release went well?",
+        a: "An outcome you record always wins. For now that's done through the API (`PUT /api/repositories/:id/releases/:releaseId/outcome`, see `docs/MEMORY.md`). Otherwise ReleaseIQ infers it carefully from what happened next:\n\n- The next release reverts its PRs: **rolled back**\n- A hotfix or patch release within 72 hours: **hotfixed**\n- No revert or hotfix within 7 days: **success**\n- Less than 7 days observed: too early to tell\n\nOutcomes feed the change failure rate and the similar-releases panel.",
+      },
+      {
+        id: "similar",
+        q: "What are similar releases?",
+        a: "Past releases with a similar shape: the same kinds of change, size, timing and risk. If similar releases often needed a hotfix or caused an incident, the panel says so and lists what went wrong, so you can act before it happens again.",
+      },
+    ],
+  },
+  {
+    id: "docs",
+    title: "Documents and audit",
+    icon: "file",
+    items: [
+      {
+        id: "documents",
+        q: "Which documents can I download?",
+        a: "From any release or PR page, using **Documents**: the PR comment, an email summary, an executive brief, a Change Advisory Board packet and an audit evidence pack (a ZIP with a SHA-256 manifest). They're all generated from the same stored assessment, so they always agree with each other.",
+      },
+      {
+        id: "audit",
+        q: "Can the audit log be changed?",
+        a: "No. Every event is chained to the one before it by a hash, so editing or deleting any entry breaks the chain from that point on, and the [Audit log](/audit) page shows whether the chain verifies.",
+      },
+    ],
+  },
+  {
+    id: "inventory",
+    title: "Services and notifications",
+    icon: "server",
+    items: [
+      {
+        id: "services",
+        q: "What's on the Services page?",
+        a: "One row per service (each connected repository) with its latest release and decision, open pull requests, average risk over 90 days, change failure rate and sync health. Open a service to see what it depends on and what depends on it.",
+      },
+      {
+        id: "dependencies",
+        q: "Where do the dependencies come from?",
+        a: "From each repository's `.releaseiq.yml` and `catalog-info.yaml`, its package manifests (`package.json`, `go.mod`, `requirements.txt`, `pom.xml`) and services named in pull requests. A `.releaseiq.yml` that declares them is the most accurate; see `docs/GRAPH.md`.",
+      },
+      {
+        id: "notifications",
+        q: "What do notifications show?",
+        a: "The bell lists what **needs your attention** (changes waiting for approval, changes blocked by policy, repositories whose sync is failing) and **recent activity** from the last 14 days (new scores, approvals and rejections, policy changes). **Mark all as read** clears the count; things that need attention stay listed until they're resolved.",
+      },
+    ],
+  },
+  {
+    id: "running",
+    title: "Running ReleaseIQ on your PC",
+    icon: "server",
+    items: [
+      {
+        id: "url",
+        q: "The public URL says \"can't reach this page\"",
+        a: "The free Cloudflare quick tunnel gives you a new random URL whenever the tunnel restarts (PC restart or sleep, Docker restart, `-Stop`). Sometimes the old address stops working while the tunnel container still looks healthy. Get a fresh one:\n\n- `.\\deploy\\start.ps1 -Stop`\n- `.\\deploy\\start.ps1`\n\nThen update your GitHub OAuth App with the new URL (next question). Webhooks are re-pointed automatically.",
+      },
+      {
+        id: "redirect",
+        q: "GitHub says \"redirect_uri is not associated with this application\"",
+        a: "The public URL changed. In GitHub go to Settings → Developer settings → OAuth Apps → your ReleaseIQ app and set:\n\n- **Homepage URL**: your new `https://….trycloudflare.com`\n- **Authorization callback URL**: the same URL followed by `/api/auth/github/callback`\n\n`start.ps1` prints both and copies the callback to your clipboard.",
+      },
+      {
+        id: "permanent",
+        q: "How do I get a URL that never changes?",
+        a: "Use a named Cloudflare tunnel on a domain you manage in Cloudflare: create a tunnel in Zero Trust → Networks → Tunnels, point a public hostname at `http://releaseiq:3000`, then add `TUNNEL_TOKEN=…` and `PUBLIC_URL=https://…` to `.env.local` and run `start.ps1` again.",
+      },
+      {
+        id: "check",
+        q: "How do I check everything is working?",
+        a: "Run `.\\deploy\\start.ps1 -Check`. It checks the app, the public URL, GitHub sign-in, webhook signatures, the live stream and the background sync, and says what to fix for anything that fails. `-Status` shows the containers and `-Logs` follows the app log.",
+      },
+      {
+        id: "pull",
+        q: "git pull says my local changes would be overwritten",
+        a: "If it's only `package-lock.json`, an `npm install` changed it. Discard it with `git checkout -- package-lock.json` and pull again. Use `npm ci` from then on: it installs exactly what the lockfile says and never edits it.",
+      },
+      {
+        id: "reset",
+        q: "How do I start again with an empty database?",
+        a: "`docker compose --profile quick down -v` deletes the data volume, then run `.\\deploy\\start.ps1`. This removes all imported data, approvals and the audit log, so only do it on a test setup.",
+      },
+    ],
+  },
+];

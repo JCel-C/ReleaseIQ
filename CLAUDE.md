@@ -24,9 +24,10 @@ Before any commit: `npm run typecheck && npm test && npm run build` must all pas
 - `lib/delivery/`: five documents from one assessment (PR comment, email/.eml, executive brief, CAB packet, evidence-pack ZIP with SHA-256 manifest). Renderers are pure functions of `DeliveryContext`.
 - `lib/governance/`: policies (`policies.ts`, pure), approvals and gate state (`store.ts`), hash-chained audit log (`audit.ts`). Approvals are tied to an assessment's `inputHash`.
 - `lib/live/`: real time. GitHub webhooks (`webhooks.ts`), incremental sync + open-PR scoring (`sync.ts`), background scheduler (`scheduler.ts`, started from `instrumentation.ts`), in-process event bus → SSE at `/api/live` (`bus.ts`), read models for the screens (`views.ts`), public-URL discovery from the Cloudflare tunnel (`publicUrl.ts`).
+- `lib/notifications.ts`: the bell's feed, derived (not stored) from pending approvals, blocked gates, failed syncs, new assessments and the audit log; only the read point is stored (`notification_reads`). `lib/services.ts`: the Services inventory (one row per connected repository, dependencies from `lib/graph`). Help & FAQ content: `components/help/faq.ts` (keep it in line with the docs).
 - `lib/graph/`: dependency graph. `lib/memory/`: release memory and similar releases.
 - `lib/server/`: config, crypto (tokens encrypted with SESSION_SECRET), session cookies, GitHub client, importer.
-- `app/`: pages (`/`, `/releases`, `/releases/[id]`, `/analytics`, `/analysis`, `/policies`, `/approvals`, `/audit`, `/connect`) and API routes under `app/api/`.
+- `app/`: pages (`/`, `/releases`, `/releases/[id]`, `/analytics`, `/analysis`, `/policies`, `/approvals`, `/audit`, `/connect`, `/services`, `/help`) and API routes under `app/api/`.
 - Live screens (`components/live/`, `components/governance/`) show real data for a signed-in user with a connected repo; otherwise the demo views in `components/views/` render `lib/data.ts` (Contoso Bank sample data) under a "Demo data" banner.
 - Release Details slugs: `live-<releaseId>` (release), `pr-<repositoryId>-<number>` (open PR); anything else is a demo release.
 

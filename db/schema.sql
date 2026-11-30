@@ -358,3 +358,11 @@ CREATE TABLE IF NOT EXISTS audit_events (
   hash            TEXT    NOT NULL UNIQUE
 );
 CREATE INDEX IF NOT EXISTS idx_audit_user_at ON audit_events(user_id, id DESC);
+
+-- ---------------------------------------------------------------------------
+-- Notifications (lib/notifications.ts). The feed itself is derived from approvals,
+-- gates, syncs, assessments and the audit log; only "read up to" is stored.
+CREATE TABLE IF NOT EXISTS notification_reads (
+  user_id       INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  last_read_at  TEXT    NOT NULL
+);
