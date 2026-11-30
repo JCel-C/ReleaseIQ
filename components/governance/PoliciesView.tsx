@@ -24,7 +24,7 @@ export function PoliciesView({ settings, summary, owner, editable }: { settings:
             {(["Compliant", "Needs action", "Blocked"] as const).map((g) => (
               <Card key={g} className="flex items-center justify-between p-4">
                 <div>
-                  <div className="text-[12px] font-medium text-slate-500">Changes {g.toLowerCase()}</div>
+                  <div className="text-[12px] font-medium text-slate-500">{g === "Compliant" ? "Changes compliant" : g === "Blocked" ? "Changes blocked" : "Changes that need action"}</div>
                   <div className="mt-1 text-[26px] font-semibold tabular-nums text-slate-900">{summary.gates[g]}</div>
                 </div>
                 <GateBadge status={g} />

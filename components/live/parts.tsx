@@ -67,7 +67,7 @@ export function LiveTable({ items, compact = false, empty, gates }: { items: Liv
                     <span className="whitespace-nowrap font-medium text-azure-700 group-hover:underline">{r.service}</span>
                     <span className="rounded bg-slate-100 px-1.5 py-px font-mono text-[11px] text-slate-600">{r.label}</span>
                   </div>
-                  <div className="mt-0.5 max-w-[420px] truncate text-[11px] text-slate-400">{r.title ?? r.repository}</div>
+                  <div className={cn("mt-0.5 truncate text-[11px] text-slate-400", compact ? "max-w-[260px]" : "max-w-[420px]")} title={r.title ?? r.repository}>{r.title ?? r.repository}</div>
                 </Link>
               </td>
               <td className="px-3 py-3"><LiveStatus status={r.status} /></td>

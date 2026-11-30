@@ -106,7 +106,7 @@ export const FAQ: FaqSection[] = [
       {
         id: "team",
         q: "How do I add my team and give people roles?",
-        a: "On the [Team](/team) page, add each person by their GitHub username and pick their roles (a person can hold several). Then send them the ReleaseIQ link: they sign in with their own GitHub account and see your workspace.\n\n- They see **Approve / Reject** only for the roles they hold, and \"Waiting for …\" for the rest\n- **Admins** can also connect repositories, change policies and manage the team\n- Every decision is recorded in the audit log under their own name\n- Removing someone ends their access straight away\n\nUntil you add anyone, you hold every role yourself.",
+        a: "On the [Team](/team) page, add each person by their GitHub username and pick their approval roles (a person can hold several). Then send them the ReleaseIQ link: they sign in with their own GitHub account and see your workspace.\n\n- They see **Approve / Reject** only for the roles they hold, and \"Waiting for …\" for the rest\n- **Admins** can also connect repositories, change policies and manage the team\n- Every decision is recorded in the audit log under their own name\n- Removing someone ends their access straight away\n\nUntil you add anyone, you hold every role yourself.",
       },
       {
         id: "count",
