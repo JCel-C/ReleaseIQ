@@ -24,6 +24,7 @@ Before any commit: `npm run typecheck && npm test && npm run build` must all pas
 - `lib/delivery/`: five documents from one assessment (PR comment, email/.eml, executive brief, CAB packet, evidence-pack ZIP with SHA-256 manifest). Renderers are pure functions of `DeliveryContext`.
 - `lib/governance/`: policies (`policies.ts`, pure), approvals and gate state (`store.ts`), hash-chained audit log (`audit.ts`). Approvals are tied to an assessment's `inputHash`.
 - `lib/live/`: real time. GitHub webhooks (`webhooks.ts`), incremental sync + open-PR scoring (`sync.ts`), background scheduler (`scheduler.ts`, started from `instrumentation.ts`), in-process event bus → SSE at `/api/live` (`bus.ts`), read models for the screens (`views.ts`), public-URL discovery from the Cloudflare tunnel (`publicUrl.ts`).
+- `lib/assistant/`: Ask ReleaseIQ (top-bar assistant). Claude API agent loop (`agent.ts`, model call injected for tests), read-only tools (`tools.ts`, inputs validated), data access for live and demo data (`data.ts`, every query scoped to `user.id`), SSE handler with quota and audit (`handler.ts`) behind `POST /api/assistant`. UI in `components/assistant/`. Never give it write tools.
 - `lib/graph/`: dependency graph. `lib/memory/`: release memory and similar releases.
 - `lib/server/`: config, crypto (tokens encrypted with SESSION_SECRET), session cookies, GitHub client, importer.
 - `app/`: pages (`/`, `/releases`, `/releases/[id]`, `/analytics`, `/analysis`, `/policies`, `/approvals`, `/audit`, `/connect`) and API routes under `app/api/`.
@@ -39,7 +40,7 @@ Before any commit: `npm run typecheck && npm test && npm run build` must all pas
 - UI copy: plain English, sentence case, no jargon. Design follows the Azure Portal / Stripe dashboard look already in `components/ui/primitives.tsx`.
 
 ## Environment (`.env.local`)
-`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` (GitHub OAuth App), `SESSION_SECRET`, `WEBHOOK_SECRET`, optional `PUBLIC_URL`, `TUNNEL_TOKEN`, `SYNC_INTERVAL_SECONDS`. `deploy/start.ps1` generates the secrets. Never commit `.env.local`.
+`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` (GitHub OAuth App), `SESSION_SECRET`, `WEBHOOK_SECRET`, optional `PUBLIC_URL`, `TUNNEL_TOKEN`, `SYNC_INTERVAL_SECONDS`, `ANTHROPIC_API_KEY` (enables Ask ReleaseIQ), `ASSISTANT_MODEL`, `ASSISTANT_MAX_QUESTIONS_PER_HOUR`. `deploy/start.ps1` generates the secrets. Never commit `.env.local`.
 
 ## Docs
 `docs/DEPLOY.md` (deployment, E2E test plan, demo runbook), `docs/ENGINE.md`, `docs/DELIVERY.md`, `docs/GRAPH.md`, `docs/MEMORY.md`, `docs/GITHUB_INTEGRATION.md`, `ARCHITECTURE.md`.
