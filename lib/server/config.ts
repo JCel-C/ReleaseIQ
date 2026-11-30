@@ -1,8 +1,10 @@
+import { publicUrl } from "../live/publicUrl";
+
 /** Server configuration from environment variables (see .env.example). */
 export function githubConfig() {
   const clientId = process.env.GITHUB_CLIENT_ID ?? "";
   const clientSecret = process.env.GITHUB_CLIENT_SECRET ?? "";
-  const appUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const appUrl = publicUrl(); // APP_URL / PUBLIC_URL, or discovered from the Cloudflare tunnel
   return {
     clientId,
     clientSecret,

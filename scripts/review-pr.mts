@@ -10,7 +10,7 @@ import { join } from "node:path";
 // Import from the concrete modules: named imports through `export *` aren't visible to Node's ESM↔CJS interop.
 import type { DeliveryContext } from "../lib/delivery/common";
 import { canonicalJson } from "../lib/delivery/evidence";
-import { COMMENT_MARKER, renderPrComment } from "../lib/delivery/formats";
+import { COMMENT_MARKER, gateOf, renderPrComment } from "../lib/delivery/formats";
 import { renderAll } from "../lib/delivery/index";
 import { assessPullRequest, type CommitPayload, type PrPayload } from "../lib/engine/pr";
 import { GitHubClient, GitHubError } from "../lib/server/github";
@@ -94,6 +94,12 @@ try {
   console.warn(`Could not post the PR comment (${e instanceof Error ? e.message : e}). See the job summary.`);
 }
 
+const gate = gateOf(delivery).gate;
+console.log(`ReleaseIQ policy gate: ${gate.status}. ${gate.summary}`);
+if (gate.status === "Blocked" && process.env.RELEASEIQ_FAIL_ON_GATE === "true") {
+  console.error("ReleaseIQ policy gate is Blocked. Failing the check (RELEASEIQ_FAIL_ON_GATE=true).");
+  process.exit(1);
+}
 if (assessment.recommendation.decision === "Block" && process.env.RELEASEIQ_FAIL_ON_BLOCK === "true") {
   console.error("ReleaseIQ recommends Block. Failing the check (RELEASEIQ_FAIL_ON_BLOCK=true).");
   process.exit(1);

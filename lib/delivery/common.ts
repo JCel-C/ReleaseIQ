@@ -1,4 +1,5 @@
 import type { Assessment } from "../engine/types";
+import type { GateResult } from "../governance/policies";
 
 /**
  * Assessment Delivery: shared helpers.
@@ -14,6 +15,15 @@ export interface DeliveryContext {
   generatedAt: string; // ISO time the documents were produced (passed in, keeps rendering deterministic)
   links?: { pr?: string; release?: string; run?: string; app?: string };
   recipients?: string[]; // for the email
+  /** Governance state at the time of delivery (policy gate + recorded approvals). Without it,
+   *  documents show the gate under the default policies and an empty sign-off table. */
+  governance?: DeliveryGovernance;
+}
+
+export interface DeliveryGovernance {
+  gate: GateResult;
+  approvals: { role: string; reason: string; status: string; decidedBy: string | null; decidedAt: string | null; comment: string | null }[];
+  policySource: "organisation" | "default";
 }
 
 export interface DeliveredFile {

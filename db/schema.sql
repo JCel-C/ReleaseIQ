@@ -271,3 +271,90 @@ CREATE TABLE IF NOT EXISTS incident_releases (
   PRIMARY KEY (incident_id, release_id)
 );
 CREATE INDEX IF NOT EXISTS idx_incident_releases_release ON incident_releases(release_id);
+
+-- ---------------------------------------------------------------------------
+-- Live ingestion (lib/live). Open pull requests scored as release candidates, and the
+-- GitHub webhook ReleaseIQ manages on each connected repository.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS pr_assessments (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  repository_id   INTEGER NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
+  number          INTEGER NOT NULL,
+  title           TEXT    NOT NULL,
+  author_login    TEXT,
+  html_url        TEXT    NOT NULL,
+  head_sha        TEXT,
+  state           TEXT    NOT NULL DEFAULT 'open',   -- open | closed | merged
+  pr_updated_at   TEXT    NOT NULL,                  -- re-assessed when the PR changes
+  engine_version  TEXT    NOT NULL,
+  input_hash      TEXT    NOT NULL,
+  risk_score      INTEGER NOT NULL,
+  risk_level      TEXT    NOT NULL,
+  decision        TEXT    NOT NULL,
+  content         TEXT    NOT NULL,                  -- canonical JSON of the Assessment
+  assessed_at     TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE (repository_id, number)
+);
+CREATE INDEX IF NOT EXISTS idx_pr_assessments_open ON pr_assessments(state, risk_score DESC);
+
+CREATE TABLE IF NOT EXISTS repository_webhooks (
+  repository_id    INTEGER PRIMARY KEY REFERENCES repositories(id) ON DELETE CASCADE,
+  hook_id          INTEGER,
+  url              TEXT,
+  status           TEXT    NOT NULL,   -- active | failed | skipped
+  last_error       TEXT,
+  last_delivery_at TEXT,
+  updated_at       TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+-- ---------------------------------------------------------------------------
+-- Governance (lib/governance): policies, approvals, tamper-evident audit log.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS policies (
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  key         TEXT    NOT NULL,              -- catalogue id, e.g. max-risk
+  mode        TEXT    NOT NULL,              -- block | warn | off
+  params      TEXT    NOT NULL DEFAULT '{}', -- JSON thresholds
+  updated_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_by  TEXT,
+  PRIMARY KEY (user_id, key)
+);
+
+-- One row per required role per change per assessment (input hash). A new assessment
+-- supersedes open requests, so approvals always refer to the code that was assessed.
+CREATE TABLE IF NOT EXISTS approvals (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  repository_id   INTEGER NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
+  subject_type    TEXT    NOT NULL,          -- release | pr
+  subject_ref     INTEGER NOT NULL,          -- release id or PR number
+  subject_label   TEXT    NOT NULL,          -- "v1.2.0" or "PR #12"
+  author_login    TEXT,
+  input_hash      TEXT    NOT NULL,
+  role            TEXT    NOT NULL,
+  reason          TEXT    NOT NULL,
+  status          TEXT    NOT NULL DEFAULT 'pending',   -- pending | approved | rejected | superseded
+  decided_by      TEXT,
+  decided_at      TEXT,
+  comment         TEXT,
+  created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE (repository_id, subject_type, subject_ref, input_hash, role)
+);
+CREATE INDEX IF NOT EXISTS idx_approvals_user_status ON approvals(user_id, status);
+
+-- Append-only, hash-chained: hash = sha256(prev_hash + canonical event). Editing or deleting
+-- any row breaks the chain from that point (verifyAuditChain).
+CREATE TABLE IF NOT EXISTS audit_events (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  at              TEXT    NOT NULL,
+  user_id         INTEGER,                   -- whose workspace (null = system)
+  actor           TEXT    NOT NULL,          -- login, "github" or "system"
+  action          TEXT    NOT NULL,          -- e.g. approval.approved
+  repository_id   INTEGER,
+  subject         TEXT,                      -- "contoso/payments PR #12"
+  summary         TEXT    NOT NULL,
+  details         TEXT    NOT NULL DEFAULT '{}',
+  prev_hash       TEXT    NOT NULL,
+  hash            TEXT    NOT NULL UNIQUE
+);
+CREATE INDEX IF NOT EXISTS idx_audit_user_at ON audit_events(user_id, id DESC);

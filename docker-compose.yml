@@ -1,18 +1,46 @@
-# Run ReleaseIQ on your desktop:
-#   docker compose up -d              (builds from source)
-#   docker compose pull && docker compose up -d   (uses the image CI published to GHCR; set RELEASEIQ_IMAGE)
+# ReleaseIQ on your desktop, reachable from the internet through a Cloudflare tunnel.
+#
+#   Windows:     .\deploy\start.ps1            (recommended: creates .env.local, starts, prints the URL)
+#   Manually:    docker compose --profile quick up -d --build
+#   Stop:        docker compose --profile quick --profile named down     (data is kept in the volume)
+#
+# Profiles:
+#   quick  Free Cloudflare quick tunnel (random https://*.trycloudflare.com URL, new on each tunnel restart).
+#          ReleaseIQ discovers the URL itself and re-points its GitHub webhooks at it.
+#   named  Your own Cloudflare tunnel (stable hostname). Set TUNNEL_TOKEN and PUBLIC_URL in .env.local.
 services:
   releaseiq:
     image: ${RELEASEIQ_IMAGE:-releaseiq:local}
     build: .
     ports:
-      - "3000:3000"
+      - "127.0.0.1:${RELEASEIQ_PORT:-3000}:3000"   # local access (start.ps1 picks a free port); the public route is the tunnel
     env_file:
-      - .env.local          # GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, SESSION_SECRET, APP_URL
+      - .env.local
     environment:
       DATABASE_PATH: /data/releaseiq.db
+      TUNNEL_METRICS_URL: http://tunnel:2000   # quick tunnel URL discovery (ignored when PUBLIC_URL is set)
     volumes:
-      - releaseiq-data:/data   # SQLite database survives container rebuilds
+      - releaseiq-data:/data   # SQLite database survives restarts and rebuilds
+    restart: unless-stopped
+
+  tunnel:
+    profiles: ["quick"]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 --url http://releaseiq:3000
+    ports:
+      - "127.0.0.1:${TUNNEL_METRICS_PORT:-2000}:2000"   # metrics + /quicktunnel (start.ps1 reads the URL here)
+    depends_on:
+      - releaseiq
+    restart: unless-stopped
+
+  tunnel-named:
+    profiles: ["named"]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    env_file:
+      - .env.local            # TUNNEL_TOKEN
+    depends_on:
+      - releaseiq
     restart: unless-stopped
 
 volumes:

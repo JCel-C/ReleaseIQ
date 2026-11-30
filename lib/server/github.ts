@@ -37,7 +37,7 @@ export interface GhPull {
   state: "open" | "closed";
   draft?: boolean;
   user: { login: string } | null;
-  head: { ref: string };
+  head: { ref: string; sha?: string };
   base: { ref: string };
   merge_commit_sha: string | null;
   labels: { name: string }[];
@@ -116,6 +116,25 @@ export class GitHubClient {
       throw new GitHubError(`GitHub API ${res.status}${detail ? `: ${detail}` : ""}`, res.status);
     }
     return res;
+  }
+
+  /** Write call (webhook management). Throws GitHubError on failure. */
+  async send<T>(method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
+    const res = await fetch(`${GITHUB_API}${path}`, {
+      method,
+      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${this.token}`, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "ReleaseIQ", "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      let detail = "";
+      try {
+        const j = (await res.json()) as { message?: string; errors?: { message?: string }[] };
+        detail = [j.message, ...(j.errors ?? []).map((e) => e.message)].filter(Boolean).join("; ");
+      } catch {}
+      throw new GitHubError(`GitHub API ${res.status}${detail ? `: ${detail}` : ""}`, res.status);
+    }
+    return (res.status === 204 ? undefined : await res.json()) as T;
   }
 
   async get<T>(path: string): Promise<T> {

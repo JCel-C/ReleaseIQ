@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useLive } from "../live/LiveProvider";
 import { cn } from "@/lib/format";
 import { Icon, type IconName } from "../ui/Icon";
 
@@ -18,9 +20,9 @@ const nav: { section: string; items: { href: string; label: string; icon: IconNa
   {
     section: "Governance",
     items: [
-      { href: "#", label: "Policies", icon: "shield", soon: true },
-      { href: "#", label: "Approvals", icon: "users", badge: "4", soon: true },
-      { href: "#", label: "Audit log", icon: "history", soon: true },
+      { href: "/policies", label: "Policies", icon: "shield" },
+      { href: "/approvals", label: "Approvals", icon: "users", badge: "4" },
+      { href: "/audit", label: "Audit log", icon: "history" },
     ],
   },
   {
@@ -32,8 +34,27 @@ const nav: { section: string; items: { href: string; label: string; icon: IconNa
   },
 ];
 
+/** Real counts for signed-in users (demo numbers otherwise), refreshed on every live event. */
+function useBadges(): Record<string, string | undefined> | null {
+  const { session, events } = useLive();
+  const [b, setB] = useState<Record<string, string | undefined> | null>(null);
+  const tick = events[0]?.id ?? 0;
+  useEffect(() => {
+    if (!session?.user) return;
+    fetch("/api/governance/summary", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { pendingApprovals: number; openChanges: number } | null) => {
+        if (d && d.openChanges + d.pendingApprovals > 0) setB({ Releases: d.openChanges ? String(d.openChanges) : undefined, Approvals: d.pendingApprovals ? String(d.pendingApprovals) : undefined });
+        else if (d) setB({ Releases: undefined, Approvals: undefined });
+      })
+      .catch(() => {});
+  }, [session?.user, tick]);
+  return session?.user ? b : null;
+}
+
 export function Sidebar() {
   const pathname = usePathname();
+  const badges = useBadges();
   const isActive = (href: string) => (href === "/" ? pathname === "/" : href !== "#" && pathname.startsWith(href.split("/").slice(0, 2).join("/")));
 
   return (
@@ -59,7 +80,7 @@ export function Sidebar() {
                       {active && <span className="absolute -left-3 top-1.5 h-5 w-[3px] rounded-r bg-azure-600" />}
                       <Icon name={item.icon} className={cn("h-4 w-4", active ? "text-azure-600" : "text-slate-400 group-hover:text-slate-600", item.icon === "sparkles" && !active && "text-iq-600")} />
                       <span className="flex-1">{item.label}</span>
-                      {item.badge && <span className="rounded bg-slate-100 px-1.5 text-[10px] font-semibold tabular-nums text-slate-500">{item.badge}</span>}
+                      {(badges && item.label in badges ? badges[item.label] : item.badge) && <span className="rounded bg-slate-100 px-1.5 text-[10px] font-semibold tabular-nums text-slate-500">{badges && item.label in badges ? badges[item.label] : item.badge}</span>}
                     </Link>
                   </li>
                 );
@@ -73,7 +94,7 @@ export function Sidebar() {
           <Icon name="sparkles" className="h-3.5 w-3.5 text-iq-600" />
           ReleaseIQ AI
         </div>
-        <p className="mt-1 text-[11px] leading-relaxed text-slate-500">690 releases analyzed in 12 weeks. 36 risky deploys stopped before production.</p>
+        <p className="mt-1 text-[11px] leading-relaxed text-slate-500">Every pull request and release scored, checked against your policies and approved by the right people.</p>
         <div className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-400">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
           GitHub connected via OAuth

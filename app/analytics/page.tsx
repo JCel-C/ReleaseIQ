@@ -1,7 +1,19 @@
+import { LiveAnalytics } from "@/components/live/LiveAnalytics";
+import { DemoBanner } from "@/components/live/parts";
 import { AnalyticsView } from "@/components/views/AnalyticsView";
+import { liveContext } from "@/lib/live/page";
+import { analytics, overview } from "@/lib/live/views";
 
 export const metadata = { title: "Analytics · ReleaseIQ" };
+export const dynamic = "force-dynamic";
 
-export default function Page() {
-  return <AnalyticsView />;
+export default async function Page() {
+  const { db, user, live, owner } = await liveContext();
+  if (user && live) return <LiveAnalytics data={analytics(db, user.id)} owner={owner} lastActivityAt={overview(db, user.id).lastActivityAt} />;
+  return (
+    <>
+      <DemoBanner signedIn={!!user} />
+      <AnalyticsView />
+    </>
+  );
 }

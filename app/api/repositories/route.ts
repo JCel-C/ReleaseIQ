@@ -2,6 +2,8 @@ import { getDb } from "@/lib/db";
 import { connectRepository, listRepositories } from "@/lib/db/queries";
 import { error, json, withUser } from "@/lib/server/http";
 import { githubFor } from "@/lib/server/session";
+import { ensureWebhook, saveWebhookStatus } from "@/lib/live/webhooks";
+import { audit } from "@/lib/governance/audit";
 
 export const runtime = "nodejs";
 
@@ -21,5 +23,13 @@ export const POST = withUser(async (user, req: Request) => {
   const db = getDb();
   const connected = [];
   for (const name of names) connected.push(connectRepository(db, user.id, await gh.repo(name))); // verifies access
-  return json({ connected, repositories: listRepositories(db, user.id) }, 201);
+  // Live updates: point a webhook at this server (best effort; the background sync covers repos without one)
+  const webhooks = [];
+  for (const r of connected) {
+    const s = await ensureWebhook(gh, r.full_name);
+    saveWebhookStatus(db, r.id, s);
+    webhooks.push({ repository: r.full_name, ...s });
+    audit(db, { userId: user.id, actor: user.login, action: "repository.connected", repositoryId: r.id, subject: r.full_name, summary: `Connected ${r.full_name} (webhook: ${s.status}${s.error ? `, ${s.error}` : ""})` });
+  }
+  return json({ connected, webhooks, repositories: listRepositories(db, user.id) }, 201);
 });

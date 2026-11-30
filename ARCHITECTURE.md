@@ -49,6 +49,8 @@
 |---|---|---|
 | UI | ✅ Real (Next.js 15, TypeScript, Tailwind v4) | Same |
 | Risk engine (demo screens) | ✅ Real logic over mock data (`lib/risk.ts`) | Superseded by the Release Intelligence Engine |
+| **Live mode** | ✅ Real: GitHub webhooks (auto-registered, HMAC-verified) + background sync → incremental import → re-assessment → open-PR scoring → SSE to the browser (`lib/live/`, `docs/DEPLOY.md`); Dashboard/Releases/Analytics/Release Details on real data | Multi-instance event bus (Redis), GitHub App instead of OAuth + repo hooks |
+| **Deployment** | ✅ Docker Compose + Cloudflare tunnel (quick or named) with `deploy/start.ps1` and end-to-end checks | Managed cloud (Azure Container Apps) |
 | **Assessment Delivery** | ✅ Real: PR comment, email (.eml), executive brief, CAB packet, audit evidence pack (ZIP + SHA-256 manifest), all rendered from the stored assessment document (`lib/delivery/`, `docs/DELIVERY.md`); API + PR workflow artifacts | Scheduled email sending, ServiceNow/Jira change sync |
 | **Release Memory** | ✅ Real: decision snapshots, outcomes (manual + inferred), incident linkage, Similar Releases (`lib/memory/`, `docs/MEMORY.md`); shown in Release Details | History factor in scoring |
 | **Dependency Graph Engine** | ✅ Real: impacted services, upstream/downstream from imported manifests + PRs (`lib/graph/`, `docs/GRAPH.md`); shown in Release Details | Service-mesh / tracing topology |

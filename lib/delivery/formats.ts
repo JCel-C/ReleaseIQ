@@ -1,5 +1,19 @@
 import { renderMarkdown } from "../engine/narrative";
+import { evaluatePolicies, type GateResult } from "../governance/policies";
 import { changeClass, DECISION_COLOR, escapeHtml, fmtDate, htmlPage, markdownToHtml, refId, sourceLine, subjectOf, type DeliveryContext } from "./common";
+
+// ===================================================================== governance (shared)
+const OUTCOME_LABEL: Record<string, string> = { pass: "Pass", blocked: "**Blocked**", warning: "Warning", action: "Action needed", na: "n/a", off: "Off" };
+
+/** Gate for the documents: the recorded one, or the default policies (e.g. in the PR Action). */
+export function gateOf(ctx: DeliveryContext): { gate: GateResult; source: "organisation" | "default" } {
+  if (ctx.governance) return { gate: ctx.governance.gate, source: ctx.governance.policySource };
+  return { gate: evaluatePolicies({ assessment: ctx.assessment, kind: ctx.assessment.tagName.startsWith("PR #") ? "pr" : "release" }), source: "default" };
+}
+
+function policyTable(gate: GateResult): string[] {
+  return ["| Policy | Mode | Result | Detail |", "|---|---|---|---|", ...gate.results.filter((r) => r.outcome !== "off").map((r) => `| ${r.name} | ${r.mode} | ${OUTCOME_LABEL[r.outcome]} | ${r.detail.replace(/\|/g, "/")} |`)];
+}
 
 // ===================================================================== 1. PR comment
 export const COMMENT_MARKER = "<!-- releaseiq-review -->";
@@ -20,6 +34,10 @@ export function renderPrComment(ctx: DeliveryContext): string {
     `| **${a.risk.score}/100** ${a.risk.level} | ${a.confidence.score}/100 ${a.confidence.level} | ${a.businessImpact.level} | ${a.blastRadius.level} | ${a.rollback.level} |`,
     "",
   ];
+  const { gate, source } = gateOf(ctx);
+  const flagged = gate.results.filter((r) => r.outcome === "blocked" || r.outcome === "warning" || r.outcome === "action");
+  lines.push(`**Policy gate: ${gate.status}** _(${source === "default" ? "default policies" : "organisation policies"})_${flagged.length ? "" : ". All enabled policies pass."}`, "");
+  if (flagged.length) lines.push(...flagged.map((r) => `- ${r.outcome === "blocked" ? "⛔" : r.outcome === "warning" ? "⚠️" : "⏳"} **${r.name}**: ${r.detail}`), "");
   if (top.length) lines.push("**Top risk contributors**", "", ...top.map((c) => `- **${c.factor}** (+${c.points}): ${c.why}${c.evidence.length ? ` _(${c.evidence.slice(0, 3).map((e) => e.ref).join(", ")})_` : ""}`), "");
   if (n.mitigatingFactors.present.length) lines.push(`**Mitigations found:** ${n.mitigatingFactors.present.map((m) => `${m.factor} (${m.points})`).join(", ")}`, "");
   if (a.recommendation.conditions.length) lines.push("**Before merging / deploying**", "", ...a.recommendation.conditions.map((c) => `- [ ] ${c}`), "");
@@ -51,6 +69,7 @@ export function renderEmail(ctx: DeliveryContext): EmailSummary {
     n.executiveSummary.bottomLine,
     "",
     `Risk ${a.risk.score}/100 (${a.risk.level}) · Confidence ${a.confidence.score}/100 · Business impact ${a.businessImpact.level} · Blast radius ${a.blastRadius.level} · Rollback ${a.rollback.level}`,
+    `Policy gate: ${gateOf(ctx).gate.status}. ${gateOf(ctx).gate.summary}`,
     "",
     drivers.length ? "Why:" : "",
     ...drivers.map((d) => `  - ${d.factor} (+${d.points}): ${d.why}`),
@@ -77,6 +96,7 @@ export function renderEmail(ctx: DeliveryContext): EmailSummary {
 <div style="font-size:13px;color:#64748b">${escapeHtml(subjectOf(ctx))} · ${refId(a)}</div>
 <div style="display:inline-block;margin:10px 0;padding:6px 12px;border-radius:6px;background:${c.bg};color:${c.fg};font-weight:700;font-size:16px">${escapeHtml(a.recommendation.decision)}</div>
 <p style="margin:6px 0 14px;line-height:1.5">${escapeHtml(n.executiveSummary.bottomLine)}</p>
+<p style="margin:0 0 14px;font-size:13px"><strong>Policy gate: ${escapeHtml(gateOf(ctx).gate.status)}.</strong> ${escapeHtml(gateOf(ctx).gate.summary)}</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%"><tr>${td("Risk", `${a.risk.score}/100 ${a.risk.level}`)}${td("Confidence", `${a.confidence.score}/100`)}${td("Business", a.businessImpact.level)}${td("Blast radius", a.blastRadius.level)}${td("Rollback", a.rollback.level)}</tr></table>
 ${drivers.length ? `<h3 style="font-size:14px;margin:18px 0 6px">Why</h3><ul style="margin:0 0 0 18px;padding:0">${drivers.map((d) => `<li style="margin:4px 0"><strong>${escapeHtml(d.factor)}</strong> (+${d.points}): ${escapeHtml(d.why)}</li>`).join("")}</ul>` : ""}
 ${a.recommendation.conditions.length ? `<h3 style="font-size:14px;margin:18px 0 6px">Before deploying</h3><ul style="margin:0 0 0 18px;padding:0">${a.recommendation.conditions.map((x) => `<li style="margin:4px 0">${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
@@ -131,6 +151,8 @@ export function renderExecutiveBrief(ctx: DeliveryContext): { markdown: string; 
     "",
     `> **Decision: ${a.recommendation.decision}.** ${n.executiveSummary.bottomLine}`,
     "",
+    `**Policy gate: ${gateOf(ctx).gate.status}.** ${gateOf(ctx).gate.summary}${ctx.governance ? ` Approvals: ${ctx.governance.approvals.filter((x) => x.status === "approved").length} of ${ctx.governance.approvals.length} given.` : ""}`,
+    "",
     "## What's shipping",
     "",
     `${s.pullCount} pull request${s.pullCount === 1 ? "" : "s"} and ${s.commitCount} commit${s.commitCount === 1 ? "" : "s"} from ${s.authorCount} author${s.authorCount === 1 ? "" : "s"}. ${a.technicalImpact.summary}`,
@@ -181,6 +203,7 @@ export function renderCabPacket(ctx: DeliveryContext): { markdown: string; html:
     `| Service / repository | ${ctx.repository} |`,
     `| Version / change | ${a.tagName} |`,
     `| Recommendation | **${a.recommendation.decision}** |`,
+    `| Policy gate | **${gateOf(ctx).gate.status}**: ${gateOf(ctx).gate.summary} |`,
     `| Proposed window | ${ds.window} |`,
     `| Prepared | ${fmtDate(ctx.generatedAt)} by ReleaseIQ (automated, deterministic) |`,
     ...(ctx.links?.pr ? [`| Pull request | ${ctx.links.pr} |`] : []),
@@ -255,9 +278,21 @@ export function renderCabPacket(ctx: DeliveryContext): { markdown: string; html:
     "",
     "## 8. Approvals",
     "",
-    "| Role | Why required | Name | Decision | Date |",
-    "|---|---|---|---|---|",
-    ...ds.approvals.map((x) => `| ${x.role} | ${x.reason} |  |  |  |`),
+    "| Role | Why required | Name | Decision | Date | Comment |",
+    "|---|---|---|---|---|---|",
+    ...ds.approvals.map((x) => {
+      const d = ctx.governance?.approvals.find((g) => g.role === x.role);
+      const decided = d && d.status !== "pending";
+      return `| ${x.role} | ${x.reason} | ${decided ? d!.decidedBy ?? "" : ""} | ${d ? (d.status === "approved" ? "Approved" : d.status === "rejected" ? "**Rejected**" : "Pending") : ""} | ${decided && d!.decidedAt ? fmtDate(d!.decidedAt) : ""} | ${decided ? (d!.comment ?? "").replace(/\|/g, "/") : ""} |`;
+    }),
+    "",
+    ctx.governance ? "_Decisions recorded in ReleaseIQ against this assessment's input hash; see the audit log._" : "_To be completed by the approvers._",
+    "",
+    `## 8a. Policy gate: ${gateOf(ctx).gate.status}`,
+    "",
+    `_${gateOf(ctx).source === "default" ? "Evaluated against ReleaseIQ's default policies." : "Evaluated against the organisation's policies in ReleaseIQ."}_`,
+    "",
+    ...policyTable(gateOf(ctx).gate),
     "",
     "## 9. Control observations",
     "",
