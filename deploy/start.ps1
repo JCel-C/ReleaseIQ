@@ -45,9 +45,11 @@ function Set-EnvValue([string]$Name, [string]$Value) {
   Set-Content -Path $EnvFile -Value $out -Encoding ascii
 }
 function Get-Profile { if (Get-EnvValue "TUNNEL_TOKEN") { "named" } else { "quick" } }
-function Invoke-Compose { param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest)
-  & docker compose --profile (Get-Profile) @Rest
-  if ($LASTEXITCODE -ne 0) { throw "docker compose $($Rest -join ' ') failed" }
+# Plain function on purpose: an advanced function would bind "-d" to its own -Debug switch.
+function Invoke-Compose {
+  $rest = @($args)
+  & docker compose --profile (Get-Profile) @rest
+  if ($LASTEXITCODE -ne 0) { throw "docker compose $($rest -join ' ') failed" }
 }
 function Test-PortFree([int]$Port) {
   try { $l = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $Port); $l.Start(); $l.Stop(); return $true } catch { return $false }
@@ -177,10 +179,10 @@ if ($Pull) {
   & docker pull $env:RELEASEIQ_IMAGE
   if ($LASTEXITCODE -ne 0) { Write-Host "Pull failed. The repo is private: run 'docker login ghcr.io' with a GitHub token that has read:packages, or run without -Pull to build locally." -ForegroundColor Yellow; exit 1 }
   Write-Step "Starting ReleaseIQ + Cloudflare tunnel ($(Get-Profile))"
-  Invoke-Compose up -d --no-build
+  Invoke-Compose up --detach --no-build
 } else {
   Write-Step "Building and starting ReleaseIQ + Cloudflare tunnel ($(Get-Profile)). The first build takes a few minutes."
-  Invoke-Compose up -d --build
+  Invoke-Compose up --detach --build
 }
 
 Write-Step "Waiting for the app"
@@ -208,7 +210,7 @@ if (-not (Get-EnvValue "GITHUB_CLIENT_ID") -or -not (Get-EnvValue "GITHUB_CLIENT
     Set-EnvValue "GITHUB_CLIENT_ID" $id.Trim()
     Set-EnvValue "GITHUB_CLIENT_SECRET" $sec.Trim()
     Write-Step "Restarting the app with your GitHub settings (the tunnel and its URL stay up)"
-    Invoke-Compose up -d --no-build --force-recreate releaseiq
+    Invoke-Compose up --detach --no-build --force-recreate releaseiq
     $null = Wait-Health
     $null = Wait-AppSeesUrl $url
   } else {
