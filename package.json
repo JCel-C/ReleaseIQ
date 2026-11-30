@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.mts"
+    "test": "tsx --test tests/*.test.mts",
+    "demo:record": "node scripts/demo/record.mjs",
+    "demo:seed": "tsx scripts/demo/seed.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

@@ -7,3 +7,4 @@ next-env.d.ts
 data/
 releaseiq-out/
 deploy/.last-url
+demo-out/
