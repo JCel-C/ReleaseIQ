@@ -17,7 +17,6 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 $EnvFile = Join-Path $Root ".env.local"
-$Local = "http://localhost:3000"
 
 function Write-Step($m) { Write-Host "==> $m" -ForegroundColor Cyan }
 function Write-Ok($m)   { Write-Host "  [PASS] $m" -ForegroundColor Green }
@@ -50,6 +49,30 @@ function Invoke-Compose { param([Parameter(ValueFromRemainingArguments = $true)]
   & docker compose --profile (Get-Profile) @Rest
   if ($LASTEXITCODE -ne 0) { throw "docker compose $($Rest -join ' ') failed" }
 }
+function Test-PortFree([int]$Port) {
+  try { $l = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $Port); $l.Start(); $l.Stop(); return $true } catch { return $false }
+}
+function Test-OurPort([string]$Service, [int]$Inner, [int]$Port) {
+  # Is one of our own running containers already publishing this port? (Windows PowerShell 5.1 turns
+  # native stderr into errors under -Stop, so relax it for this probe.)
+  $ErrorActionPreference = "Continue"
+  try { $p = (& docker compose --profile (Get-Profile) port $Service $Inner 2>$null) | Select-Object -First 1 } catch { $p = $null }
+  return [bool]($p -and $p -match ":$Port$")
+}
+# Keep the saved port if it's free or already ours; otherwise take the next free one and remember it.
+function Resolve-Port([string]$Name, [int]$Default, [string]$Service, [int]$Inner) {
+  $saved = Get-EnvValue $Name
+  $port = if ($saved) { [int]$saved } else { $Default }
+  if (-not (Test-PortFree $port) -and -not (Test-OurPort $Service $Inner $port)) {
+    $old = $port
+    $port = ($Default..($Default + 50) | Where-Object { Test-PortFree $_ } | Select-Object -First 1)
+    if (-not $port) { throw "No free port near $Default" }
+    Write-Host "  Port $old is in use by another program; using $port instead." -ForegroundColor Yellow
+  }
+  if ((Test-Path $EnvFile) -and $saved -ne "$port") { Set-EnvValue $Name "$port" }
+  Set-Item -Path "env:$Name" -Value "$port"
+  return $port
+}
 function Get-Health { try { Invoke-RestMethod "$Local/api/health" -TimeoutSec 5 } catch { $null } }
 function Wait-Health([int]$Seconds = 180) {
   $deadline = (Get-Date).AddSeconds($Seconds)
@@ -60,7 +83,7 @@ function Get-TunnelUrl([int]$Seconds = 90) {
   if ((Get-Profile) -eq "named") { return (Get-EnvValue "PUBLIC_URL") }
   $deadline = (Get-Date).AddSeconds($Seconds)
   while ((Get-Date) -lt $deadline) {
-    try { $q = Invoke-RestMethod "http://127.0.0.1:2000/quicktunnel" -TimeoutSec 3; if ($q.hostname) { return "https://$($q.hostname)" } } catch {}
+    try { $q = Invoke-RestMethod "http://127.0.0.1:$env:TUNNEL_METRICS_PORT/quicktunnel" -TimeoutSec 3; if ($q.hostname) { return "https://$($q.hostname)" } } catch {}
     Start-Sleep 2
   }
   throw "The Cloudflare tunnel did not report a URL. Run: docker compose --profile quick logs tunnel"
@@ -74,6 +97,12 @@ function Wait-AppSeesUrl([string]$Url, [int]$Seconds = 45) {
 # --------------------------------------------------------------------------- docker available?
 try { $null = & docker version --format "{{.Server.Version}}" 2>$null; if ($LASTEXITCODE -ne 0) { throw } }
 catch { Write-Host "Docker Desktop is not running. Start it, wait for 'Engine running', then re-run this script." -ForegroundColor Yellow; exit 1 }
+
+# Local ports (saved in .env.local once chosen)
+$AppPort = if (Get-EnvValue "RELEASEIQ_PORT") { [int](Get-EnvValue "RELEASEIQ_PORT") } else { 3000 }
+$env:RELEASEIQ_PORT = "$AppPort"
+$env:TUNNEL_METRICS_PORT = if (Get-EnvValue "TUNNEL_METRICS_PORT") { Get-EnvValue "TUNNEL_METRICS_PORT" } else { "2000" }
+$Local = "http://localhost:$AppPort"
 
 if ($Stop) { Write-Step "Stopping ReleaseIQ (data is kept)"; & docker compose --profile quick --profile named down; exit 0 }
 if ($Logs) { & docker compose logs -f releaseiq; exit 0 }
@@ -135,6 +164,11 @@ if (-not (Test-Path $EnvFile)) {
 if (-not (Get-EnvValue "SESSION_SECRET")) { Set-EnvValue "SESSION_SECRET" (New-Secret) }
 if (-not (Get-EnvValue "WEBHOOK_SECRET")) { Set-EnvValue "WEBHOOK_SECRET" (New-Secret) }
 if ((Get-EnvValue "APP_URL") -like "http://localhost*") { Set-EnvValue "APP_URL" "" }   # the tunnel URL is discovered
+
+# --------------------------------------------------------------------------- ports
+$AppPort = Resolve-Port "RELEASEIQ_PORT" 3000 "releaseiq" 3000
+$null = Resolve-Port "TUNNEL_METRICS_PORT" 2000 "tunnel" 2000
+$Local = "http://localhost:$AppPort"
 
 # --------------------------------------------------------------------------- start
 if ($Pull) {
