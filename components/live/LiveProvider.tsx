@@ -23,7 +23,16 @@ export interface LiveEventView {
   decision?: string;
 }
 type Status = "off" | "connecting" | "live" | "reconnecting";
-const Ctx = createContext<{ status: Status; events: LiveEventView[]; lastAt: string | null }>({ status: "off", events: [], lastAt: null });
+export interface SessionUser {
+  id: number;
+  login: string;
+  name: string | null;
+  email: string | null;
+  avatar_url: string | null;
+}
+/** undefined = still loading, null = signed out */
+type Session = { user: SessionUser | null; configured: boolean } | undefined;
+const Ctx = createContext<{ status: Status; events: LiveEventView[]; lastAt: string | null; session: Session }>({ status: "off", events: [], lastAt: null, session: undefined });
 export const useLive = () => useContext(Ctx);
 
 const REFRESHING = new Set(["release.assessed", "pr.assessed", "pr.closed", "sync.completed"]);
@@ -33,6 +42,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>("off");
   const [events, setEvents] = useState<LiveEventView[]>([]);
   const [toasts, setToasts] = useState<LiveEventView[]>([]);
+  const [session, setSession] = useState<Session>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -40,8 +50,10 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     let closed = false;
     fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((me: { user?: unknown } | null) => {
-        if (closed || !me?.user) return;
+      .then((me: { user?: SessionUser | null; configured?: boolean } | null) => {
+        if (closed) return;
+        setSession({ user: me?.user ?? null, configured: me?.configured ?? false });
+        if (!me?.user) return;
         setStatus("connecting");
         es = new EventSource("/api/live");
         es.onopen = () => setStatus("live");
@@ -58,7 +70,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
           }
         });
       })
-      .catch(() => {});
+      .catch(() => setSession({ user: null, configured: false }));
     return () => {
       closed = true;
       es?.close();
@@ -66,7 +78,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   }, [router]);
 
   return (
-    <Ctx.Provider value={{ status, events, lastAt: events[0]?.at ?? null }}>
+    <Ctx.Provider value={{ status, events, lastAt: events[0]?.at ?? null, session }}>
       {children}
       <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-[360px] flex-col gap-2">
         {toasts.map((t) => (

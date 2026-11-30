@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon } from "../ui/Icon";
 import { LivePill } from "../live/LiveProvider";
 import { Logo } from "./Logo";
+import { UserMenu } from "./UserMenu";
 
 export function TopBar() {
   return (
@@ -33,13 +34,7 @@ export function TopBar() {
         <button className="flex h-8 w-8 items-center justify-center rounded-md text-white/70 hover:bg-white/10" aria-label="Help">
           <Icon name="help" />
         </button>
-        <div className="ml-2 flex items-center gap-2 border-l border-white/10 pl-3">
-          <div className="hidden text-right leading-tight sm:block">
-            <div className="text-[12px] font-medium">Sofia García</div>
-            <div className="text-[10px] text-white/50">Contoso Bank · Release Mgmt</div>
-          </div>
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-azure-600 text-[11px] font-semibold">SG</span>
-        </div>
+        <UserMenu />
       </div>
     </header>
   );
