@@ -2,6 +2,7 @@ import { getDb } from "@/lib/db";
 import { publicUrl, publicUrlSource } from "@/lib/live/publicUrl";
 import { schedulerState } from "@/lib/live/scheduler";
 import { webhookSecret } from "@/lib/live/webhooks";
+import { assistantConfig } from "@/lib/assistant/client";
 import { githubConfig } from "@/lib/server/config";
 
 export const runtime = "nodejs";
@@ -25,6 +26,7 @@ export async function GET() {
       oauthCallback: `${publicUrl()}/api/auth/github/callback`,
       githubOAuthConfigured: githubConfig().configured,
       webhookSecretConfigured: Boolean(webhookSecret()),
+      assistantConfigured: assistantConfig().configured,
       scheduler: { started: s.started, intervalSeconds: s.interval, lastSyncAt: s.lastSyncAt },
       time: new Date().toISOString(),
     },
