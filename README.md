@@ -24,6 +24,10 @@ CI (types, tests, build), Docker image publishing to GHCR, and a **ReleaseIQ rev
 
 Imported data is stored locally in `data/releaseiq.db`. After every import, the **Release Intelligence Engine** scores each release (risk, confidence, impact, blast radius, rollback, recommendation) with stored explanations. See [docs/ENGINE.md](./docs/ENGINE.md). The **Dependency Graph Engine** works out what breaks if a release fails, from your repos' manifests and PRs, and shows it in Release Details. See [docs/GRAPH.md](./docs/GRAPH.md). **Release Memory** stores every decision, outcome and linked incident, and finds similar past releases. See [docs/MEMORY.md](./docs/MEMORY.md). **Live mode** keeps everything current: GitHub webhooks and a background sync feed the engine, and Dashboard, Releases, Analytics and Release Details update in real time. **Run it for demos and end-to-end testing on your desktop with Docker + a Cloudflare tunnel: [docs/DEPLOY.md](./docs/DEPLOY.md)** (`.\deploy\start.ps1`). **Assessment Delivery** renders the PR comment, email summary, executive brief, CAB packet and audit evidence pack from the one stored assessment. See [docs/DELIVERY.md](./docs/DELIVERY.md). Full details, schema and API: [docs/GITHUB_INTEGRATION.md](./docs/GITHUB_INTEGRATION.md).
 
+## Ask ReleaseIQ
+
+The **Ask ReleaseIQ** button in the top bar opens an assistant that answers questions about your releases, PRs, policy gates, approvals, incidents and trends, citing and linking the items it used. It runs on Claude with read-only tools over your own data (or the demo data if no repository is connected); it can't approve or change anything, and every question is written to the audit log. Set `ANTHROPIC_API_KEY` in `.env.local` to turn it on (signed-in users only, 60 questions per user per hour by default).
+
 ## Tests
 
 ```bash
