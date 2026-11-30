@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon } from "../ui/Icon";
 import { LivePill } from "../live/LiveProvider";
 import { Logo } from "./Logo";
+import { NotificationsMenu } from "./NotificationsMenu";
 import { UserMenu } from "./UserMenu";
 
 export function TopBar() {
@@ -27,13 +28,10 @@ export function TopBar() {
           <Icon name="sparkles" className="h-3.5 w-3.5" />
           Ask ReleaseIQ
         </button>
-        <button className="relative flex h-8 w-8 items-center justify-center rounded-md text-white/70 hover:bg-white/10" aria-label="Notifications">
-          <Icon name="bell" />
-          <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-iq-400" />
-        </button>
-        <button className="flex h-8 w-8 items-center justify-center rounded-md text-white/70 hover:bg-white/10" aria-label="Help">
+        <NotificationsMenu />
+        <Link href="/help" className="flex h-8 w-8 items-center justify-center rounded-md text-white/70 hover:bg-white/10" aria-label="Help and FAQ" title="Help and FAQ">
           <Icon name="help" />
-        </button>
+        </Link>
         <UserMenu />
       </div>
     </header>
