@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useLive } from "../live/LiveProvider";
 import { cn } from "@/lib/format";
 import { Icon, type IconName } from "../ui/Icon";
+import { GOVERNANCE_CHANGED } from "../governance/actions";
 
 const nav: { section: string; items: { href: string; label: string; icon: IconName; badge?: string; soon?: boolean }[] }[] = [
   {
@@ -23,6 +24,7 @@ const nav: { section: string; items: { href: string; label: string; icon: IconNa
       { href: "/policies", label: "Policies", icon: "shield" },
       { href: "/approvals", label: "Approvals", icon: "users", badge: "4" },
       { href: "/audit", label: "Audit log", icon: "history" },
+      { href: "/team", label: "Team", icon: "users" },
     ],
   },
   {
@@ -34,21 +36,47 @@ const nav: { section: string; items: { href: string; label: string; icon: IconNa
   },
 ];
 
-/** Real counts for signed-in users (demo numbers otherwise), refreshed on every live event. */
+/**
+ * Real counts for signed-in users (demo numbers otherwise). Approvals counts the requests
+ * waiting for *your* roles. Refreshed on every live event, right after you approve or change a
+ * policy, when you navigate, and when the tab regains focus, so it never depends on the live
+ * stream alone (tunnels can delay it).
+ */
 function useBadges(): Record<string, string | undefined> | null {
   const { session, events } = useLive();
+  const pathname = usePathname();
   const [b, setB] = useState<Record<string, string | undefined> | null>(null);
+  const [nudge, setNudge] = useState(0);
   const tick = events[0]?.id ?? 0;
   useEffect(() => {
+    const bump = () => setNudge((n) => n + 1);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") bump();
+    };
+    window.addEventListener(GOVERNANCE_CHANGED, bump);
+    window.addEventListener("focus", bump);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener(GOVERNANCE_CHANGED, bump);
+      window.removeEventListener("focus", bump);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+  useEffect(() => {
     if (!session?.user) return;
+    let stale = false;
     fetch("/api/governance/summary", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { pendingApprovals: number; openChanges: number } | null) => {
-        if (d && d.openChanges + d.pendingApprovals > 0) setB({ Releases: d.openChanges ? String(d.openChanges) : undefined, Approvals: d.pendingApprovals ? String(d.pendingApprovals) : undefined });
-        else if (d) setB({ Releases: undefined, Approvals: undefined });
+      .then((d: { pendingApprovals: number; pendingForMe?: number; openChanges: number } | null) => {
+        if (stale || !d) return;
+        const mine = d.pendingForMe ?? d.pendingApprovals;
+        setB({ Releases: d.openChanges ? String(d.openChanges) : undefined, Approvals: mine ? String(mine) : undefined });
       })
       .catch(() => {});
-  }, [session?.user, tick]);
+    return () => {
+      stale = true;
+    };
+  }, [session?.user, tick, nudge, pathname]);
   return session?.user ? b : null;
 }
 

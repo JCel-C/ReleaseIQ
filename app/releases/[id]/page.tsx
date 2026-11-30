@@ -7,6 +7,7 @@ import { liveContext } from "@/lib/live/page";
 import { liveDetail } from "@/lib/live/views";
 import { similarForRelease } from "@/lib/memory/store";
 import { governanceFor, syncApprovals } from "@/lib/governance/store";
+import { roleHolders } from "@/lib/team";
 
 // Live slugs read the session cookie, so this page renders per request like every other
 // signed-in page. (Pre-rendering the demo ids made the route static, and live ids then
@@ -23,7 +24,7 @@ async function resolve(id: string) {
   const similar = d.kind === "release" && d.releaseId ? similarForRelease(db, user.id, d.releaseId, 5) : null;
   syncApprovals(db, user.id);
   const governance = governanceFor(db, user.id, { type: d.kind, repositoryId: d.repositoryId, ref: d.kind === "pr" ? d.prNumber! : d.releaseId!, author: d.author, assessment: d.assessment });
-  return { d, similar, governance, me: user.login };
+  return { d, similar, governance, me: user.login, myRoles: user.roles, holders: roleHolders(db, user.id) };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -41,7 +42,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (isLive(id)) {
     const r = await resolve(id);
     if (!r) notFound();
-    return <LiveReleaseDetail d={r.d} similar={r.similar} governance={r.governance} me={r.me} />;
+    return <LiveReleaseDetail d={r.d} similar={r.similar} governance={r.governance} me={r.me} myRoles={r.myRoles} holders={r.holders} />;
   }
   const release = getRelease(id);
   if (!release) notFound();

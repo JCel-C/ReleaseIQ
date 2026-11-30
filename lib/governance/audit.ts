@@ -114,4 +114,5 @@ export const AUDIT_CATEGORIES: { prefix: string; label: string }[] = [
   { prefix: "approval", label: "Approvals" },
   { prefix: "policy", label: "Policies" },
   { prefix: "document", label: "Documents" },
+  { prefix: "team", label: "Team" },
 ];

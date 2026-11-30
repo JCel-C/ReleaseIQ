@@ -57,8 +57,13 @@ export function markAllRead(db: DatabaseSync, userId: number, at = new Date()): 
   return iso;
 }
 
-export function notificationsFor(db: DatabaseSync, userId: number, now = new Date()): NotificationFeed {
-  const readAt = lastReadAt(db, userId);
+/**
+ * `userId` is the workspace. With a team (lib/team.ts), pass the person reading (`readerId`,
+ * whose read point is used) and their roles: only approvals they can decide are listed as
+ * needing their attention.
+ */
+export function notificationsFor(db: DatabaseSync, userId: number, now = new Date(), opts: { readerId?: number; roles?: string[] } = {}): NotificationFeed {
+  const readAt = lastReadAt(db, opts.readerId ?? userId);
   const isUnread = (at: string) => !readAt || at > readAt;
   const since = new Date(now.getTime() - ACTIVITY_DAYS * 86400_000).toISOString();
 
@@ -78,15 +83,17 @@ export function notificationsFor(db: DatabaseSync, userId: number, now = new Dat
     const k = `${p.subject_type}:${p.repository_id}:${p.subject_ref}`;
     (bySubject.get(k) ?? bySubject.set(k, []).get(k)!).push(p);
   }
-  for (const [k, rows] of bySubject) {
+  for (const [k, all] of bySubject) {
+    const rows = opts.roles ? all.filter((r) => opts.roles!.includes(r.role)) : all;
+    if (!rows.length) continue;
     const p = rows[0];
     const roles = rows.map((r) => r.role);
     attention.push({
       id: `approval:${k}`,
       tone: "warning",
       icon: "users",
-      title: `${p.full_name} ${p.subject_label} is waiting for approval`,
-      detail: `${roles.length === 1 ? "Needed" : `${roles.length} needed`}: ${roles.join(", ")}`,
+      title: `${p.full_name} ${p.subject_label} is waiting for ${opts.roles ? "your approval" : "approval"}`,
+      detail: opts.roles ? `As ${roles.join(", ")}` : `${roles.length === 1 ? "Needed" : `${roles.length} needed`}: ${roles.join(", ")}`,
       at: toIso(rows.reduce((m, r) => (r.created_at > m ? r.created_at : m), p.created_at)),
       href: p.subject_type === "pr" ? `/releases/pr-${p.repository_id}-${p.subject_ref}` : `/releases/live-${p.subject_ref}`,
     });

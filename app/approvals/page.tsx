@@ -2,6 +2,7 @@ import { ApprovalsView, type ApprovalGroup } from "@/components/governance/Appro
 import { GovernanceSignIn } from "@/components/governance/SignInPrompt";
 import { type ApprovalRow, governanceFor, getPolicySettings, listSubjects, syncApprovals } from "@/lib/governance/store";
 import { liveContext } from "@/lib/live/page";
+import { roleHolders } from "@/lib/team";
 
 export const metadata = { title: "Approvals · ReleaseIQ" };
 export const dynamic = "force-dynamic";
@@ -35,5 +36,5 @@ export default async function Page() {
   const decided = db
     .prepare(`SELECT a.*, r.full_name AS repository FROM approvals a JOIN repositories r ON r.id = a.repository_id WHERE a.user_id = ? AND a.status <> 'pending' ORDER BY COALESCE(a.decided_at, a.created_at) DESC LIMIT 50`)
     .all(user.id) as unknown as (ApprovalRow & { repository: string })[];
-  return <ApprovalsView pending={groups} decided={decided} owner={owner} me={user.login} />;
+  return <ApprovalsView pending={groups} decided={decided} owner={owner} me={user.login} myRoles={user.roles} holders={roleHolders(db, user.id)} />;
 }

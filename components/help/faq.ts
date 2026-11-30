@@ -101,7 +101,17 @@ export const FAQ: FaqSection[] = [
       {
         id: "who",
         q: "Who has to approve a change?",
-        a: "ReleaseIQ asks for the roles the assessment calls for, such as Engineering lead, Security, API owner or the Change Advisory Board for higher-risk changes. Open requests are listed on [Approvals](/approvals) and on each release's page.",
+        a: "ReleaseIQ asks for the roles the assessment calls for, such as Engineering lead, Security, API owner or the Change Advisory Board for higher-risk changes. Each request can only be decided by someone who holds that role on the [Team](/team) page. Open requests are listed on [Approvals](/approvals) and on each release's page.",
+      },
+      {
+        id: "team",
+        q: "How do I add my team and give people roles?",
+        a: "On the [Team](/team) page, add each person by their GitHub username and pick their roles (a person can hold several). Then send them the ReleaseIQ link: they sign in with their own GitHub account and see your workspace.\n\n- They see **Approve / Reject** only for the roles they hold, and \"Waiting for …\" for the rest\n- **Admins** can also connect repositories, change policies and manage the team\n- Every decision is recorded in the audit log under their own name\n- Removing someone ends their access straight away\n\nUntil you add anyone, you hold every role yourself.",
+      },
+      {
+        id: "count",
+        q: "Why does the Approvals count not match what I see on a release?",
+        a: "The number next to **Approvals** in the sidebar counts every request waiting for **your** roles, across all open pull requests and recent releases, not just the one you're looking at. The [Approvals](/approvals) page lists them all.",
       },
       {
         id: "superseded",

@@ -40,3 +40,12 @@ const APPROVAL: Record<string, string> = {
 export function ApprovalPill({ status }: { status: string }) {
   return <span className={cn("inline-flex whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium capitalize", APPROVAL[status] ?? APPROVAL.pending)}>{status}</span>;
 }
+
+/** Shown instead of Approve / Reject when the viewer doesn't hold the role being asked for. */
+export function WaitingFor({ role, holders }: { role: string; holders?: string[] }) {
+  return (
+    <p className="text-[12px] text-slate-500">
+      {holders?.length ? <>Waiting for {holders.join(", ")} ({role})</> : <>Nobody on the team holds the {role} role yet. A workspace admin can assign it on the <a href="/team" className="font-medium text-azure-700 hover:underline">Team</a> page.</>}
+    </p>
+  );
+}

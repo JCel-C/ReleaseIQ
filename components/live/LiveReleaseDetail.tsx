@@ -12,7 +12,7 @@ import { DownloadMenu, SyncNowButton } from "./actions";
 import { ago, DecisionBadge, LiveStatus } from "./parts";
 import type { SubjectGovernance } from "@/lib/governance/store";
 import { ApprovalActions } from "../governance/actions";
-import { ApprovalPill, GateBadge, OutcomePill } from "../governance/parts";
+import { ApprovalPill, GateBadge, OutcomePill, WaitingFor } from "../governance/parts";
 
 const CONTROL: Record<string, string> = {
   Satisfied: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
@@ -21,7 +21,7 @@ const CONTROL: Record<string, string> = {
   "Action required": "bg-red-50 text-red-700 ring-red-600/20",
 };
 
-export function LiveReleaseDetail({ d, similar, governance, me }: { d: LiveDetail; similar: SimilarityResult | null; governance: SubjectGovernance; me: string }) {
+export function LiveReleaseDetail({ d, similar, governance, me, myRoles, holders }: { d: LiveDetail; similar: SimilarityResult | null; governance: SubjectGovernance; me: string; myRoles: string[]; holders: Record<string, string[]> }) {
   const a = d.assessment;
   const n = a.narrative;
   const label = d.kind === "pr" ? `PR #${d.prNumber}` : a.tagName;
@@ -113,7 +113,7 @@ export function LiveReleaseDetail({ d, similar, governance, me }: { d: LiveDetai
                     <ApprovalPill status={r.status} />
                   </div>
                   {r.status === "pending" ? (
-                    d.kind === "pr" && d.status !== "Open PR" ? <p className="text-[12px] text-slate-500">PR is no longer open.</p> : <ApprovalActions id={r.id} role={r.role} selfApproval={!!d.author && d.author.toLowerCase() === me.toLowerCase()} />
+                    d.kind === "pr" && d.status !== "Open PR" ? <p className="text-[12px] text-slate-500">PR is no longer open.</p> : myRoles.includes(r.role) ? <ApprovalActions id={r.id} role={r.role} selfApproval={!!d.author && d.author.toLowerCase() === me.toLowerCase()} /> : <WaitingFor role={r.role} holders={holders[r.role]} />
                   ) : (
                     <p className="text-[12px] text-slate-500">{r.decided_by} · {r.decided_at ? ago(r.decided_at) : ""}{r.comment ? ` · "${r.comment}"` : ""}</p>
                   )}

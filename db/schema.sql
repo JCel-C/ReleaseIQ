@@ -366,3 +366,20 @@ CREATE TABLE IF NOT EXISTS notification_reads (
   user_id       INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   last_read_at  TEXT    NOT NULL
 );
+
+-- ---------------------------------------------------------------------------
+-- Team (lib/team.ts). The person who connects repositories owns the workspace; members are
+-- added by GitHub username, see the owner's data when they sign in, and may only decide
+-- approvals for the roles they hold. A row for the owner's own login sets the owner's roles.
+CREATE TABLE IF NOT EXISTS team_members (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  login           TEXT    NOT NULL COLLATE NOCASE,   -- GitHub username
+  roles           TEXT    NOT NULL DEFAULT '[]',     -- JSON array of approval roles
+  is_admin        INTEGER NOT NULL DEFAULT 0,
+  user_id         INTEGER REFERENCES users(id) ON DELETE SET NULL,  -- set on first sign-in
+  added_by        TEXT    NOT NULL,
+  added_at        TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE (owner_user_id, login)
+);
+CREATE INDEX IF NOT EXISTS idx_team_members_login ON team_members(login);

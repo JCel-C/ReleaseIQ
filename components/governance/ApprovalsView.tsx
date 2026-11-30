@@ -6,7 +6,7 @@ import { PageHeader } from "../shell/PageHeader";
 import { Card, CardHeader } from "../ui/primitives";
 import { ago, DecisionBadge } from "../live/parts";
 import { ApprovalActions } from "./actions";
-import { ApprovalPill, GateBadge } from "./parts";
+import { ApprovalPill, GateBadge, WaitingFor } from "./parts";
 
 export interface ApprovalGroup {
   key: string;
@@ -23,11 +23,12 @@ export interface ApprovalGroup {
   rows: ApprovalRow[];
 }
 
-export function ApprovalsView({ pending, decided, owner, me }: { pending: ApprovalGroup[]; decided: (ApprovalRow & { repository: string })[]; owner: string; me: string }) {
+export function ApprovalsView({ pending, decided, owner, me, myRoles, holders }: { pending: ApprovalGroup[]; decided: (ApprovalRow & { repository: string })[]; owner: string; me: string; myRoles: string[]; holders: Record<string, string[]> }) {
   const count = pending.reduce((n, g) => n + g.rows.length, 0);
+  const mine = pending.reduce((n, g) => n + g.rows.filter((r) => myRoles.includes(r.role)).length, 0);
   return (
     <>
-      <PageHeader crumbs={[{ label: owner, href: "/" }, { label: "Governance" }, { label: "Approvals" }]} icon="users" title="Approvals" subtitle={`${count} pending across ${pending.length} change${pending.length === 1 ? "" : "s"} · requested automatically from each assessment · decisions are tied to the exact assessment you reviewed`} />
+      <PageHeader crumbs={[{ label: owner, href: "/" }, { label: "Governance" }, { label: "Approvals" }]} icon="users" title="Approvals" subtitle={`${count} pending across ${pending.length} change${pending.length === 1 ? "" : "s"}${mine !== count ? ` · ${mine} waiting for you` : ""} · requested automatically from each assessment · decisions are tied to the exact assessment you reviewed`} />
       <div className="mx-auto max-w-[1440px] space-y-5 px-6 py-5">
         {pending.length === 0 && (
           <Card className="p-8 text-center">
@@ -51,7 +52,7 @@ export function ApprovalsView({ pending, decided, owner, me }: { pending: Approv
                     <div className="text-[13px] font-medium text-slate-900">{r.role}</div>
                     <div className="text-[12px] text-slate-500">Required for {r.reason} · requested {ago(r.created_at)}</div>
                   </div>
-                  <ApprovalActions id={r.id} role={r.role} selfApproval={!!g.author && g.author.toLowerCase() === me.toLowerCase()} />
+                  {myRoles.includes(r.role) ? <ApprovalActions id={r.id} role={r.role} selfApproval={!!g.author && g.author.toLowerCase() === me.toLowerCase()} /> : <WaitingFor role={r.role} holders={holders[r.role]} />}
                 </li>
               ))}
             </ul>

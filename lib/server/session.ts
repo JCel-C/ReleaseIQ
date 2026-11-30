@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { isPublic } from "../live/publicUrl";
 import { getDb } from "../db";
 import { createSession, deleteSession, getGithubAccount, getSessionUser, type UserRow } from "../db/queries";
+import { resolveViewer, type Viewer } from "../team";
 import { decrypt, randomToken } from "./crypto";
 import { GitHubClient } from "./github";
 
@@ -22,6 +23,12 @@ export async function currentUser(): Promise<UserRow | null> {
   const id = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!id) return null;
   return getSessionUser(getDb(), id) ?? null;
+}
+
+/** The signed-in person resolved to their workspace (see lib/team.ts). `id` is the workspace. */
+export async function currentViewer(): Promise<Viewer | null> {
+  const person = await currentUser();
+  return person ? resolveViewer(getDb(), person) : null;
 }
 
 export async function endSession() {

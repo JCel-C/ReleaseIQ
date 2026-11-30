@@ -167,9 +167,14 @@ export class GovernanceError extends Error {
   }
 }
 
-export function decideApproval(db: DatabaseSync, userId: number, actor: string, id: number, decision: "approved" | "rejected", comment: string | null): ApprovalRow {
+/**
+ * Record a decision. With `opts.roles` (a team member's roles, lib/team.ts), only someone who
+ * holds the requested role may decide it.
+ */
+export function decideApproval(db: DatabaseSync, userId: number, actor: string, id: number, decision: "approved" | "rejected", comment: string | null, opts: { roles?: string[] } = {}): ApprovalRow {
   const row = db.prepare(`SELECT a.*, r.full_name FROM approvals a JOIN repositories r ON r.id = a.repository_id WHERE a.id = ? AND a.user_id = ?`).get(id, userId) as unknown as (ApprovalRow & { full_name: string }) | undefined;
   if (!row) throw new GovernanceError("Approval not found", 404);
+  if (opts.roles && !opts.roles.includes(row.role)) throw new GovernanceError(`Only someone with the ${row.role} role can decide this. Ask a workspace admin to give you the role, or ask whoever holds it.`, 403);
   if (row.status !== "pending") throw new GovernanceError(`This request is already ${row.status}`, 409);
   if (decision === "rejected" && !comment?.trim()) throw new GovernanceError("A reason is required to reject");
   const text = comment?.trim().slice(0, 2000) || null;
@@ -212,6 +217,8 @@ export function governanceFor(db: DatabaseSync, userId: number, s: Pick<Subject,
 
 export interface GovernanceSummary {
   pendingApprovals: number;
+  /** Pending approvals for the given roles (the viewer's), when roles were passed. */
+  pendingForMe: number;
   openChanges: number;
   gates: { Compliant: number; "Needs action": number; Blocked: number };
   byKey: Record<string, GateResult["status"]>;
@@ -219,7 +226,7 @@ export interface GovernanceSummary {
 }
 
 /** Gate for every open change, plus counts: feeds the sidebar badge, dashboard and Policies page. */
-export function governanceSummary(db: DatabaseSync, userId: number): GovernanceSummary {
+export function governanceSummary(db: DatabaseSync, userId: number, roles?: string[]): GovernanceSummary {
   syncApprovals(db, userId);
   const settings = getPolicySettings(db, userId);
   const subjects = listSubjects(db, userId);
@@ -236,8 +243,10 @@ export function governanceSummary(db: DatabaseSync, userId: number): GovernanceS
       v[r.outcome === "blocked" ? "blocked" : r.outcome === "warning" ? "warning" : "action"]++;
     }
   }
-  const pending = (db.prepare(`SELECT COUNT(*) AS n FROM approvals WHERE user_id = ? AND status = 'pending'`).get(userId) as unknown as { n: number }).n;
-  return { pendingApprovals: pending, openChanges: subjects.length, gates, byKey, violations };
+  const byRole = db.prepare(`SELECT role, COUNT(*) AS n FROM approvals WHERE user_id = ? AND status = 'pending' GROUP BY role`).all(userId) as unknown as { role: string; n: number }[];
+  const pending = byRole.reduce((s, r) => s + r.n, 0);
+  const pendingForMe = roles ? byRole.filter((r) => roles.includes(r.role)).reduce((s, r) => s + r.n, 0) : pending;
+  return { pendingApprovals: pending, pendingForMe, openChanges: subjects.length, gates, byKey, violations };
 }
 
 /** Governance block for Assessment Delivery documents (CAB packet, evidence pack…). */

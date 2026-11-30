@@ -1,12 +1,12 @@
 import { getDb } from "@/lib/db";
 import { connectedGithubIds } from "@/lib/db/queries";
-import { error, json, withUser } from "@/lib/server/http";
+import { error, json, withAdmin, withUser } from "@/lib/server/http";
 import { githubFor } from "@/lib/server/session";
 
 export const runtime = "nodejs";
 
 // GET /api/github/repos → repositories the user can access on GitHub, flagged if already connected
-export const GET = withUser(async (user) => {
+export const GET = withAdmin(async (user) => {
   const gh = githubFor(user.id);
   if (!gh) return error("GitHub is not connected", 401);
   const [repos, connected] = [await gh.repos(), connectedGithubIds(getDb(), user.id)];
