@@ -191,3 +191,36 @@ test("FAQ: unique ids, non-empty answers, and every link points at a real page",
   assert.match(text, /\*\*High\*\*: 55 to 74/);
   assert.match(text, /\*\*Critical\*\*: 75 and above/);
 });
+
+// ------------------------------------------------------------------ AI Analysis (live)
+test("AI Analysis: queue of open PRs and recent releases, riskiest first, with the selected assessment", async () => {
+  const { analysisFor } = await import("../lib/live/analysis");
+  const { queue, sel } = analysisFor(db, user.id);
+  assert.ok(queue.some((q) => q.kind === "pr") && queue.some((q) => q.kind === "release"));
+  for (let i = 1; i < queue.length; i++) assert.ok(queue[i - 1].risk >= queue[i].risk, "riskiest first");
+  assert.equal(sel?.slug, queue[0].href.replace("/releases/", ""), "defaults to the riskiest");
+  assert.ok(sel!.d.assessment.narrative.executiveSummary.headline.length > 0);
+  assert.ok(["Compliant", "Needs action", "Blocked"].includes(sel!.governance.gate.status));
+
+  const rel = analysisFor(db, user.id, "live-1");
+  assert.equal(rel.sel?.slug, "live-1");
+  assert.equal(rel.sel?.d.kind, "release");
+  assert.ok(rel.sel?.similar !== undefined);
+  assert.equal(analysisFor(db, user.id, "rel-2481").sel?.slug, sel!.slug, "unknown or demo ids fall back to the riskiest");
+  const theirs = analysisFor(db, other.id, "live-1");
+  assert.equal(theirs.queue.length, 0, "scoped to the user");
+  assert.equal(theirs.sel, null);
+});
+
+test("AI Analysis: a newly imported release shows up on the next render (no stale data)", async () => {
+  const { analysisFor } = await import("../lib/live/analysis");
+  const before = analysisFor(db, user.id).queue.length;
+  gh.releases.push({ id: 3, tag_name: "v1.2.0", name: "v1.2.0", body: "Adds payment reconciliation retries and a sessions table migration, tested in staging.", draft: false, prerelease: false, target_commitish: "main", author: { login: "sofia" }, html_url: "#", created_at: iso("2026-11-29T10:00:00"), published_at: iso("2026-11-29T10:00:00") });
+  const s = await live.syncRepository(repo.id, { reason: "webhook" }, db);
+  assert.equal(s.status, "succeeded", s.error);
+  const after = analysisFor(db, user.id);
+  assert.equal(after.queue.length, before + 1);
+  const added = after.queue.find((q) => q.label === "v1.2.0");
+  assert.ok(added, "the new release is in the queue");
+  assert.equal(analysisFor(db, user.id, added!.href.replace("/releases/", "")).sel?.d.assessment.tagName, "v1.2.0");
+});

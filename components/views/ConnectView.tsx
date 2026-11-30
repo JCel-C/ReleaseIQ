@@ -461,14 +461,21 @@ function ConnectedRow({ repo, busy, scope, onScope, onImport, onDisconnect, expa
 
 function ImportedData({ repoId, version }: { repoId: number; version: string }) {
   const [tab, setTab] = useState<"pulls" | "commits" | "releases" | "syncs">("pulls");
-  const [rows, setRows] = useState<unknown[] | null>(null);
+  // Rows are tagged with the tab they were loaded for. Switching tabs renders the new tab before its
+  // data arrives; without the tag the previous tab's rows were drawn with the new tab's layout
+  // (e.g. pull requests read as commits) and the page crashed.
+  const [loaded, setLoaded] = useState<{ tab: typeof tab; rows: unknown[] } | null>(null);
+  const rows = loaded && loaded.tab === tab ? loaded.rows : null;
 
   useEffect(() => {
-    setRows(null);
+    let current = true;
     const url = tab === "syncs" ? `/api/repositories/${repoId}` : `/api/repositories/${repoId}/${tab}?limit=8`;
     api<{ items?: unknown[]; syncRuns?: SyncRunRow[] }>(url)
-      .then((d) => setRows((tab === "syncs" ? d.syncRuns : d.items) ?? []))
-      .catch(() => setRows([]));
+      .then((d) => current && setLoaded({ tab, rows: (tab === "syncs" ? d.syncRuns : d.items) ?? [] }))
+      .catch(() => current && setLoaded({ tab, rows: [] }));
+    return () => {
+      current = false; // a slower response for a tab you've left must not overwrite the current one
+    };
   }, [tab, repoId, version]);
 
   return (
@@ -500,7 +507,7 @@ function ImportedData({ repoId, version }: { repoId: number; version: string }) 
             (rows as CommitRow[]).map((c) => (
               <li key={c.id} className="flex items-center gap-3 py-2">
                 <a href={c.html_url} target="_blank" rel="noreferrer" className="font-mono text-azure-700 hover:underline">{c.sha.slice(0, 7)}</a>
-                <span className="min-w-0 flex-1 truncate text-slate-800">{c.message.split("\n")[0]}</span>
+                <span className="min-w-0 flex-1 truncate text-slate-800">{(c.message ?? "").split("\n")[0]}</span>
                 <span className="w-24 truncate text-right text-slate-400">{c.author_login ?? c.author_name}</span>
                 <span className="w-16 text-right text-slate-400">{ago(c.committed_at)}</span>
               </li>
