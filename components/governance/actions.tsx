@@ -6,6 +6,9 @@ import { cn } from "@/lib/format";
 import type { PolicyMode } from "@/lib/governance/policies";
 import { Button } from "../ui/primitives";
 
+/** Browser event fired after an approval or policy change, so the sidebar and bell update at once. */
+export const GOVERNANCE_CHANGED = "releaseiq:governance-changed";
+
 /** Approve / Reject one approval request, with an optional (approve) or required (reject) comment. */
 export function ApprovalActions({ id, role, selfApproval }: { id: number; role: string; selfApproval?: boolean }) {
   const router = useRouter();
@@ -25,6 +28,7 @@ export function ApprovalActions({ id, role, selfApproval }: { id: number; role: 
     setMode("idle");
     setComment("");
     router.refresh();
+    window.dispatchEvent(new Event(GOVERNANCE_CHANGED));
   };
   if (mode === "idle")
     return (
@@ -60,6 +64,7 @@ export function PolicyEditor({ policyKey, mode, params, defs }: { policyKey: str
     setState(r?.ok ? "saved" : "error");
     if (r?.ok) {
       router.refresh();
+      window.dispatchEvent(new Event(GOVERNANCE_CHANGED));
       setTimeout(() => setState("idle"), 2000);
     }
   };

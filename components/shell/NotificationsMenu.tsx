@@ -6,6 +6,7 @@ import { cn } from "@/lib/format";
 import type { Notification, NotificationFeed, Tone } from "@/lib/notifications";
 import { ago } from "../live/parts";
 import { useLive } from "../live/LiveProvider";
+import { GOVERNANCE_CHANGED } from "../governance/actions";
 import { Icon } from "../ui/Icon";
 
 const TONE: Record<Tone, string> = {
@@ -43,6 +44,10 @@ export function NotificationsMenu() {
   useEffect(() => {
     if (open) load();
   }, [open, load]);
+  useEffect(() => {
+    window.addEventListener(GOVERNANCE_CHANGED, load);
+    return () => window.removeEventListener(GOVERNANCE_CHANGED, load);
+  }, [load]);
   useEffect(() => {
     const close = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);

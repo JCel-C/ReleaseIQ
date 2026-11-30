@@ -1,7 +1,7 @@
 import { getDb } from "@/lib/db";
 import { POLICIES, type PolicyMode } from "@/lib/governance/policies";
 import { getPolicySettings, governanceSummary, savePolicySetting } from "@/lib/governance/store";
-import { error, json, withUser } from "@/lib/server/http";
+import { error, json, withAdmin, withUser } from "@/lib/server/http";
 
 export const runtime = "nodejs";
 
@@ -17,7 +17,7 @@ export const GET = withUser(async (user) => {
 });
 
 // PUT /api/governance/policies  { key, mode: "block"|"warn"|"off", params?: { … } }
-export const PUT = withUser(async (user, req: Request) => {
+export const PUT = withAdmin(async (user, req: Request) => {
   const b = (await req.json().catch(() => ({}))) as { key?: string; mode?: string; params?: Record<string, unknown> };
   if (!b.key || !POLICIES.some((p) => p.key === b.key)) return error("Unknown policy");
   if (!b.mode || !["block", "warn", "off"].includes(b.mode)) return error("mode must be block, warn or off");

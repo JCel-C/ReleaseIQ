@@ -12,7 +12,7 @@ export const POST = withUser(async (user, req: Request, { params }: Ctx) => {
   const b = (await req.json().catch(() => ({}))) as { decision?: string; comment?: string };
   if (b.decision !== "approved" && b.decision !== "rejected") return error("decision must be approved or rejected");
   try {
-    return json({ approval: decideApproval(getDb(), user.id, user.login, id, b.decision, b.comment ?? null) });
+    return json({ approval: decideApproval(getDb(), user.id, user.login, id, b.decision, b.comment ?? null, { roles: user.roles }) });
   } catch (e) {
     if (e instanceof GovernanceError) return error(e.message, e.status);
     throw e;

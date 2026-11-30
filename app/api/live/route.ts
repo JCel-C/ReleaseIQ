@@ -1,6 +1,6 @@
 import { getDb } from "@/lib/db";
 import { recentEvents, subscribe, type LiveEvent } from "@/lib/live/bus";
-import { currentUser } from "@/lib/server/session";
+import { currentViewer } from "@/lib/server/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 // GET /api/live: Server-Sent Events stream of the signed-in user's live events.
 // Browsers reconnect automatically and resume from Last-Event-ID.
 export async function GET(req: Request) {
-  const user = await currentUser();
+  const user = await currentViewer();
   if (!user) return new Response("Not signed in", { status: 401 });
   const userId = user.id;
   void getDb();

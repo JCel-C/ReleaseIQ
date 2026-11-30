@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Page() {
   const { db, user, live, owner } = await liveContext();
-  if (user && live) return <PoliciesView settings={getPolicySettings(db, user.id)} summary={governanceSummary(db, user.id)} owner={owner} editable />;
+  if (user && live) return <PoliciesView settings={getPolicySettings(db, user.id)} summary={governanceSummary(db, user.id)} owner={owner} editable={user.admin} />;
   return (
     <>
       <DemoBanner signedIn={!!user} />

@@ -1,6 +1,6 @@
 import { getDb } from "@/lib/db";
 import { connectRepository, listRepositories } from "@/lib/db/queries";
-import { error, json, withUser } from "@/lib/server/http";
+import { error, json, withAdmin, withUser } from "@/lib/server/http";
 import { githubFor } from "@/lib/server/session";
 import { ensureWebhook, saveWebhookStatus } from "@/lib/live/webhooks";
 import { audit } from "@/lib/governance/audit";
@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 export const GET = withUser(async (user) => json({ repositories: listRepositories(getDb(), user.id) }));
 
 // POST /api/repositories  { fullNames: ["owner/repo", …] } → connect repositories
-export const POST = withUser(async (user, req: Request) => {
+export const POST = withAdmin(async (user, req: Request) => {
   const body = (await req.json().catch(() => ({}))) as { fullNames?: unknown };
   const names = Array.isArray(body.fullNames) ? body.fullNames.filter((n): n is string => typeof n === "string" && /^[\w.-]+\/[\w.-]+$/.test(n)) : [];
   if (names.length === 0) return error("Provide fullNames: [\"owner/repo\"]");

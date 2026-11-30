@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import type { UserRow } from "../db/queries";
 import { GitHubError } from "./github";
-import { currentUser } from "./session";
+import type { Viewer } from "../team";
+import { currentViewer } from "./session";
 
 export function json<T>(data: T, status = 200) {
   return NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -11,11 +11,15 @@ export function error(message: string, status = 400, extra?: Record<string, unkn
   return json({ error: message, ...extra }, status);
 }
 
-/** Wrap a route handler: requires a signed-in user and maps errors to JSON. */
-export function withUser<A extends unknown[]>(handler: (user: UserRow, ...args: A) => Promise<Response>) {
+/**
+ * Wrap a route handler: requires a signed-in user and maps errors to JSON.
+ * `user.id` is the workspace to scope queries to (the owner's id for team members);
+ * `user.login` is the person acting, for audit; `user.personId` is their own id.
+ */
+export function withUser<A extends unknown[]>(handler: (user: Viewer, ...args: A) => Promise<Response>) {
   return async (...args: A): Promise<Response> => {
     try {
-      const user = await currentUser();
+      const user = await currentViewer();
       if (!user) return error("Not signed in", 401);
       return await handler(user, ...args);
     } catch (e) {
@@ -24,6 +28,11 @@ export function withUser<A extends unknown[]>(handler: (user: UserRow, ...args: 
       return error(e instanceof Error ? e.message : "Unexpected error", 500);
     }
   };
+}
+
+/** Like withUser, for actions only workspace admins may take (repositories, policies, team). */
+export function withAdmin<A extends unknown[]>(handler: (user: Viewer, ...args: A) => Promise<Response>) {
+  return withUser<A>(async (user, ...args) => (user.admin ? handler(user, ...args) : error("Only a workspace admin can do this. Ask the owner or an admin.", 403)));
 }
 
 export function parseId(raw: string): number | null {
