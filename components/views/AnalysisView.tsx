@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { DowntimeCard, MethodologyCard } from "../insights/InsightCards";
+import { demoInsights } from "@/lib/demoInsights";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { analyze } from "@/lib/ai";
 import { releases } from "@/lib/data";
@@ -20,6 +22,7 @@ const queue = releases
 export function AnalysisView({ initialId }: { initialId?: string }) {
   const [id, setId] = useState(initialId && queue.some((q) => q.r.id === initialId) ? initialId : queue[0].r.id);
   const { r: release, a } = useMemo(() => queue.find((q) => q.r.id === id)!, [id]);
+  const insights = useMemo(() => demoInsights(release), [release]);
   const [applied, setApplied] = useState<Set<number>>(new Set());
   const [thinking, setThinking] = useState(false);
   const [chat, setChat] = useState<{ q: string; a: string; pending?: boolean }[]>([]);
@@ -226,6 +229,11 @@ export function AnalysisView({ initialId }: { initialId?: string }) {
               {a.mitigations.length === 0 && <li className="text-[13px] text-slate-500">No mitigations needed. Ship with the standard canary.</li>}
             </ul>
           </Card>
+
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+            <DowntimeCard estimate={insights.downtime} />
+            <MethodologyCard conformance={insights.methodology.conformance} source={insights.methodology.source} />
+          </div>
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             {/* Similar incidents */}

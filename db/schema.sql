@@ -383,3 +383,30 @@ CREATE TABLE IF NOT EXISTS team_members (
   UNIQUE (owner_user_id, login)
 );
 CREATE INDEX IF NOT EXISTS idx_team_members_login ON team_members(login);
+
+-- ---------------------------------------------------------------------------
+-- Workspace settings (lib/workspace.ts): delivery methodology per repository, downtime cost per
+-- service, currency and defaults. Keyed by the workspace owner's user id.
+CREATE TABLE IF NOT EXISTS workspace_settings (
+  user_id     INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  settings    TEXT    NOT NULL DEFAULT '{}',   -- JSON: { currency, defaultMethodology, costByCriticality }
+  updated_by  TEXT,
+  updated_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+CREATE TABLE IF NOT EXISTS repository_methodology (
+  repository_id INTEGER PRIMARY KEY REFERENCES repositories(id) ON DELETE CASCADE,
+  methodology   TEXT    NOT NULL,
+  set_by        TEXT    NOT NULL,
+  set_at        TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+-- Downtime cost per hour for a service in the dependency graph (graph node id), in the workspace currency.
+CREATE TABLE IF NOT EXISTS service_costs (
+  user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  service        TEXT    NOT NULL,
+  cost_per_hour  REAL    NOT NULL,
+  set_by         TEXT    NOT NULL,
+  set_at         TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (user_id, service)
+);

@@ -182,6 +182,38 @@ export const FAQ: FaqSection[] = [
     ],
   },
   {
+    id: "methodology",
+    title: "Methodologies and cost of failure",
+    icon: "target",
+    items: [
+      {
+        id: "what",
+        q: "What does a delivery methodology do in ReleaseIQ?",
+        a: "Each repository can follow a methodology: Agile (Scrum), Kanban, TDD, BDD, DevOps / continuous delivery, Trunk-based development, Waterfall / V-model or SAFe. ReleaseIQ checks every pull request and release against that methodology's practices (for example, TDD wants tests with every change; Waterfall wants sign-off and a planned window) and shows a **conformance** score on the release page and in AI Analysis.\n\nConformance sits next to the risk score and never changes it, so scores stay comparable between teams that work differently. See [Methodologies](/methodologies).",
+      },
+      {
+        id: "set",
+        q: "How do I set a repository's methodology?",
+        a: "Three ways, and the first one found wins:\n\n1. **In ReleaseIQ:** an admin picks it for the service on the [Services](/services) page\n2. **In the repository:** add `methodology: scrum` (or `kanban`, `tdd`, `bdd`, `devops`, `trunk`, `waterfall`, `safe`) to its `.releaseiq.yml`, then re-import\n3. **Workspace default:** set under \"Downtime costs and defaults\" on the Services page",
+      },
+      {
+        id: "preset",
+        q: "What does \"Apply policy preset\" do?",
+        a: "Each methodology has a matching set of policy settings. For example, Waterfall blocks releases outside the change window and without a signed-off rollback plan; DevOps turns the change window off and caps risk at 60. Applying a preset changes the workspace's [Policies](/policies), which are shared by every repository, and each change is recorded in the audit log. Only admins can apply one.",
+      },
+      {
+        id: "cost",
+        q: "How is the cost of failure worked out?",
+        a: "For every release and pull request, ReleaseIQ estimates what a failure would cost across its blast radius:\n\n- **If it fails:** outage time × (the service's cost per hour + each affected downstream service's cost per hour × how likely it is to be affected)\n- **Expected:** chance of failure × if it fails\n- **Worst case:** a longer outage with every downstream service down\n\nOutage time is the time to notice plus the engine's rollback estimate. The chance of failure comes from similar past releases once there are at least 3 with recorded outcomes; until then it's a default for the risk level (Low 1%, Medium 5%, High 18%, Critical 40%). Every assumption is listed under the figures.",
+      },
+      {
+        id: "costs",
+        q: "How do I set downtime costs?",
+        a: "On the [Services](/services) page, an admin opens a service and enters its cost per hour of downtime. Services without their own cost use a default by criticality (high, medium, low), which you set under **Downtime costs and defaults** on the same page, along with the currency (US dollars by default; rand, euro and pound are available). Changing the currency doesn't convert amounts.",
+      },
+    ],
+  },
+  {
     id: "running",
     title: "Running ReleaseIQ on your PC",
     icon: "server",

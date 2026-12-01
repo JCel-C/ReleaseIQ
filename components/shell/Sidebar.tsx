@@ -24,6 +24,7 @@ const nav: { section: string; items: { href: string; label: string; icon: IconNa
       { href: "/policies", label: "Policies", icon: "shield" },
       { href: "/approvals", label: "Approvals", icon: "users", badge: "4" },
       { href: "/audit", label: "Audit log", icon: "history" },
+      { href: "/methodologies", label: "Methodologies", icon: "layers" },
       { href: "/team", label: "Team", icon: "users" },
     ],
   },
