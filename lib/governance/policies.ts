@@ -27,6 +27,8 @@ export interface PolicyContext {
   author?: string | null;
   /** Current approvals for this assessment. Undefined where approvals aren't tracked (PR Action). */
   approvals?: ApprovalState[];
+  /** Pull requests that reference a Jira / Azure Boards work item (lib/workitems). Undefined where unknown. */
+  traceability?: { linked: number; total: number } | null;
 }
 
 export interface PolicyParam {
@@ -163,6 +165,19 @@ export const POLICIES: PolicyDef[] = [
     evaluate: ({ assessment: a }, p) => {
       const r = a.signals.undocumentedPullRatio;
       return r * 100 > p.maxUndocumented ? { status: "fail", detail: `${pct(r)} of PRs have no description.` } : { status: "pass", detail: control(a, "documentation")?.detail ?? "Changes are documented." };
+    },
+  },
+  {
+    key: "work-items-linked",
+    name: "Changes linked to work items",
+    description: "Pull requests reference the story, task or bug they deliver (a Jira key like PAY-123 or Azure Boards AB#123), so every change traces back to an approved requirement.",
+    category: "Change control",
+    defaultMode: "off",
+    params: [{ key: "minLinked", label: "PRs that must reference a work item", default: 80, min: 0, max: 100, unit: "%" }],
+    evaluate: ({ traceability: t }, p) => {
+      if (!t || t.total === 0) return { status: "na", detail: "No pull requests to check." };
+      const r = t.linked / t.total;
+      return r * 100 >= p.minLinked ? { status: "pass", detail: `${t.linked} of ${t.total} pull request${t.total === 1 ? " references" : "s reference"} a work item.` } : { status: "fail", detail: `${t.total - t.linked} of ${t.total} pull request${t.total === 1 ? " references" : "s reference"} no work item (needs ${p.minLinked}%).` };
     },
   },
   {

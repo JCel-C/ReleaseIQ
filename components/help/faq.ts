@@ -14,7 +14,7 @@ export interface Faq {
 export interface FaqSection {
   id: string;
   title: string;
-  icon: "rocket" | "target" | "shield" | "history" | "file" | "server" | "bell";
+  icon: "rocket" | "target" | "shield" | "history" | "file" | "server" | "bell" | "flag" | "layers";
   items: Faq[];
 }
 
@@ -194,7 +194,7 @@ export const FAQ: FaqSection[] = [
       {
         id: "set",
         q: "How do I set a repository's methodology?",
-        a: "Three ways, and the first one found wins:\n\n1. **In ReleaseIQ:** an admin picks it for the service on the [Services](/services) page\n2. **In the repository:** add `methodology: scrum` (or `kanban`, `tdd`, `bdd`, `devops`, `trunk`, `waterfall`, `safe`) to its `.releaseiq.yml`, then re-import\n3. **Workspace default:** set under \"Downtime costs and defaults\" on the Services page",
+        a: "Three ways, and the first one found wins:\n\n1. **In ReleaseIQ:** an admin picks it for the service on the [Services](/services) page\n2. **In the repository:** add `methodology: scrum` (or `kanban`, `tdd`, `bdd`, `devops`, `trunk`, `waterfall`, `safe`) to its `.releaseiq.yml`, then re-import\n3. **Workspace default:** set on the [Policies](/policies) page (Delivery methodology) or under \"Downtime costs and defaults\" on the Services page",
       },
       {
         id: "preset",
@@ -210,6 +210,28 @@ export const FAQ: FaqSection[] = [
         id: "costs",
         q: "How do I set downtime costs?",
         a: "On the [Services](/services) page, an admin opens a service and enters its cost per hour of downtime. Services without their own cost use a default by criticality (high, medium, low), which you set under **Downtime costs and defaults** on the same page, along with the currency (US dollars by default; rand, euro and pound are available). Changing the currency doesn't convert amounts.",
+      },
+    ],
+  },
+  {
+    id: "work",
+    title: "Jira and Azure DevOps",
+    icon: "flag",
+    items: [
+      {
+        id: "link",
+        q: "How does ReleaseIQ know which story or task a release delivers?",
+        a: "It reads work item keys from pull request titles, descriptions and branch names, and from commit messages: `PAY-123` for Jira, `AB#123` for Azure Boards, or a link to the item. A release covers all the pull requests in it, so the **Linked work** card on the release page shows every epic, feature, story, task and bug it touches, and how many of its pull requests reference one.\n\nThis works without a connector; connecting Jira or Azure DevOps adds each item's type, title, status and the feature and epic it belongs to.",
+      },
+      {
+        id: "connect",
+        q: "How do I connect Jira or Azure DevOps?",
+        a: "An admin opens [Connectors](/connectors):\n\n- **Jira Cloud:** your site URL (`https://your-company.atlassian.net`), your account email and an API token from id.atlassian.com\n- **Jira Data Center:** your Jira URL and a personal access token, with the email left empty\n- **Azure DevOps:** your organisation URL (`https://dev.azure.com/your-org`) and a personal access token with the Work Items (Read) scope\n\nReleaseIQ only reads work items. Tokens are encrypted and never shown again. Use **Test connection** to check, and work items are refreshed after every GitHub sync.",
+      },
+      {
+        id: "enforce",
+        q: "Can I require every change to be linked to a work item?",
+        a: "Yes: switch on the **Changes linked to work items** policy on [Policies](/policies) and set how many pull requests must reference a work item. The Scrum, BDD, Waterfall and SAFe presets switch it on for you, and those methodologies also check \"work traced to stories\" in their conformance score.",
       },
     ],
   },

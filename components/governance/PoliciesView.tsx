@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { POLICIES, type PolicySetting } from "@/lib/governance/policies";
 import type { GovernanceSummary } from "@/lib/governance/store";
 import { PageHeader } from "../shell/PageHeader";
@@ -8,7 +9,7 @@ import { GateBadge } from "./parts";
 const CATS = ["Risk", "Approvals", "Change control", "Operational"] as const;
 const MODE_BADGE: Record<string, string> = { block: "bg-red-50 text-red-700 ring-red-600/20", warn: "bg-amber-50 text-amber-800 ring-amber-600/20", off: "bg-slate-50 text-slate-500 ring-slate-300" };
 
-export function PoliciesView({ settings, summary, owner, editable }: { settings: PolicySetting[]; summary: GovernanceSummary | null; owner: string; editable: boolean }) {
+export function PoliciesView({ settings, summary, owner, editable, methodology }: { settings: PolicySetting[]; summary: GovernanceSummary | null; owner: string; editable: boolean; methodology?: ReactNode }) {
   const by = new Map(settings.map((s) => [s.key, s]));
   return (
     <>
@@ -32,6 +33,7 @@ export function PoliciesView({ settings, summary, owner, editable }: { settings:
             ))}
           </div>
         )}
+        {methodology}
         {CATS.map((cat) => (
           <Card key={cat}>
             <CardHeader title={cat} />

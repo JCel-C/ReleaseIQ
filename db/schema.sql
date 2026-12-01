@@ -410,3 +410,36 @@ CREATE TABLE IF NOT EXISTS service_costs (
   set_at         TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   PRIMARY KEY (user_id, service)
 );
+
+-- ---------------------------------------------------------------------------
+-- Work item connectors (lib/workitems/): Jira and Azure DevOps. Secrets are encrypted with
+-- SESSION_SECRET and never returned to the browser. Work items are a cache, refreshed after syncs.
+CREATE TABLE IF NOT EXISTS work_item_connectors (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind          TEXT    NOT NULL,                 -- jira | azure
+  base_url      TEXT    NOT NULL,                 -- https://acme.atlassian.net or https://dev.azure.com/acme
+  username      TEXT,                             -- Jira Cloud account email (null = bearer token)
+  secret_enc    TEXT    NOT NULL,                 -- encrypted API token / PAT
+  projects      TEXT    NOT NULL DEFAULT '[]',    -- JSON: Jira project keys to recognise (empty = any)
+  last_sync_at  TEXT,
+  last_error    TEXT,
+  created_by    TEXT    NOT NULL,
+  created_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE (user_id, kind)
+);
+
+CREATE TABLE IF NOT EXISTS work_items (
+  connector_id  INTEGER NOT NULL REFERENCES work_item_connectors(id) ON DELETE CASCADE,
+  key           TEXT    NOT NULL,                 -- PAY-1182 or 1234
+  type          TEXT    NOT NULL,                 -- as named by the tracker: Epic, Story, User Story, Task…
+  level         TEXT    NOT NULL,                 -- epic | feature | story | task | bug | other
+  title         TEXT    NOT NULL,
+  status        TEXT    NOT NULL,
+  status_category TEXT  NOT NULL DEFAULT 'todo',  -- todo | doing | done
+  parent_key    TEXT,
+  url           TEXT    NOT NULL,
+  fetched_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  missing       INTEGER NOT NULL DEFAULT 0,       -- referenced but not found (404 / no access)
+  PRIMARY KEY (connector_id, key)
+);

@@ -33,6 +33,7 @@ const nav: { section: string; items: { href: string; label: string; icon: IconNa
     items: [
       { href: "/connect", label: "Connect repository", icon: "git" },
       { href: "/services", label: "Services", icon: "server" },
+      { href: "/connectors", label: "Connectors", icon: "database" },
     ],
   },
 ];

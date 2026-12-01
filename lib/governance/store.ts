@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { traceabilityOf } from "../workitems/links";
 import type { Assessment } from "../engine/types";
 import { publish } from "../live/bus";
 import { audit } from "./audit";
@@ -206,13 +207,16 @@ export function decideApproval(db: DatabaseSync, userId: number, actor: string, 
 export interface SubjectGovernance {
   approvals: ApprovalRow[];
   current: ApprovalState[];
+  /** Pull requests referencing a work item (Jira / Azure Boards). */
+  traceability: { linked: number; total: number };
   gate: GateResult;
 }
 
 export function governanceFor(db: DatabaseSync, userId: number, s: Pick<Subject, "type" | "repositoryId" | "ref" | "author" | "assessment">, settings = getPolicySettings(db, userId)): SubjectGovernance {
   const approvals = approvalsForSubject(db, userId, s.type, s.repositoryId, s.ref);
   const current = currentApprovals(approvals, s.assessment.inputHash);
-  return { approvals, current, gate: evaluatePolicies({ assessment: s.assessment, kind: s.type, author: s.author, approvals: current }, settings) };
+  const traceability = traceabilityOf(db, userId, s);
+  return { approvals, current, traceability, gate: evaluatePolicies({ assessment: s.assessment, kind: s.type, author: s.author, approvals: current, traceability }, settings) };
 }
 
 export interface GovernanceSummary {

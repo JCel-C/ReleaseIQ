@@ -17,6 +17,8 @@ export interface ConformanceContext {
   signals: SignalSnapshot;
   /** All required approvals given for this assessment; null when unknown. */
   approvalsComplete?: boolean | null;
+  /** Pull requests referencing a Jira / Azure Boards work item; undefined when unknown. */
+  traceability?: { linked: number; total: number } | null;
 }
 
 export interface PracticeResult {
@@ -191,6 +193,19 @@ const approvals: Practice = {
   check: (c) => (c.approvalsComplete == null ? { status: "na", detail: "No approval data." } : c.approvalsComplete ? { status: "met", detail: "All required approvals given." } : { status: "missed", detail: "Required approvals still outstanding." }),
 };
 
+const traced = (min: number): Practice => ({
+  id: "traced",
+  name: min >= 1 ? "Every change traced to a work item" : "Work traced to stories",
+  why: "Each pull request names the story, task or bug it delivers, so scope and approvals can be traced.",
+  check: (c) => {
+    const t = c.traceability;
+    if (!t || t.total === 0) return { status: "na", detail: "No pull requests to check." };
+    const r = t.linked / t.total;
+    const what = `${t.linked} of ${t.total} pull request${t.total === 1 ? " references" : "s reference"} a work item.`;
+    return r >= min ? { status: "met", detail: what } : r >= min / 2 ? { status: "partial", detail: what } : { status: "missed", detail: `Only ${what}` };
+  },
+});
+
 // ------------------------------------------------------------------ methodologies
 
 export const METHODOLOGIES: Methodology[] = [
@@ -199,8 +214,9 @@ export const METHODOLOGIES: Methodology[] = [
     name: "Agile (Scrum)",
     short: "Scrum",
     summary: "Fixed-length sprints of about two weeks, each ending in a potentially shippable increment.",
-    practices: [cadence(14, "two weeks (a sprint)"), smallBatch(15), peerReview, documented(0.3), tests(false), stability],
+    practices: [cadence(14, "two weeks (a sprint)"), smallBatch(15), peerReview, documented(0.3), traced(0.8), tests(false), stability],
     preset: [
+      { key: "work-items-linked", mode: "warn", params: { minLinked: 80 } },
       { key: "approvals-complete", mode: "block" },
       { key: "peer-review", mode: "warn", params: { maxUnlinked: 10 } },
       { key: "documented", mode: "warn", params: { maxUndocumented: 30 } },
@@ -235,8 +251,9 @@ export const METHODOLOGIES: Methodology[] = [
     name: "Behaviour-driven development (BDD)",
     short: "BDD",
     summary: "Behaviour is agreed as examples and acceptance criteria before building, then automated as tests.",
-    practices: [documented(0.1, "Acceptance criteria in every pull request"), tests(true), peerReview],
+    practices: [documented(0.1, "Acceptance criteria in every pull request"), traced(1), tests(true), peerReview],
     preset: [
+      { key: "work-items-linked", mode: "warn", params: { minLinked: 100 } },
       { key: "documented", mode: "block", params: { maxUndocumented: 10 } },
       { key: "peer-review", mode: "warn", params: { maxUnlinked: 0 } },
     ],
@@ -271,8 +288,9 @@ export const METHODOLOGIES: Methodology[] = [
     name: "Waterfall / V-model",
     short: "Waterfall",
     summary: "Sequential phases with formal sign-off at each gate, planned release windows and full documentation.",
-    practices: [approvals, changeWindow, documented(0.1, "Every change documented"), semver, noRushedMerges, tests(false)],
+    practices: [approvals, changeWindow, documented(0.1, "Every change documented"), traced(1), semver, noRushedMerges, tests(false)],
     preset: [
+      { key: "work-items-linked", mode: "block", params: { minLinked: 100 } },
       { key: "approvals-complete", mode: "block" },
       { key: "rollback-plan", mode: "block" },
       { key: "deploy-window", mode: "block", params: { startHour: 6, endHour: 16 } },
@@ -286,8 +304,9 @@ export const METHODOLOGIES: Methodology[] = [
     name: "SAFe (Scaled Agile)",
     short: "SAFe",
     summary: "Agile teams aligned on a shared release train, with program-level planning and governance.",
-    practices: [cadence(14, "two weeks (a release train iteration)"), smallBatch(20), approvals, documented(0.3), stability],
+    practices: [cadence(14, "two weeks (a release train iteration)"), smallBatch(20), approvals, documented(0.3), traced(0.9), stability],
     preset: [
+      { key: "work-items-linked", mode: "block", params: { minLinked: 90 } },
       { key: "approvals-complete", mode: "block" },
       { key: "documented", mode: "warn", params: { maxUndocumented: 30 } },
       { key: "deploy-window", mode: "warn" },
