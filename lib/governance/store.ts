@@ -65,7 +65,7 @@ const safeJson = (s: string) => {
 };
 
 /** Open PRs (and closed PRs that still have history) plus recent releases, with their assessments. */
-export function listSubjects(db: DatabaseSync, userId: number, opts: { includeClosed?: boolean } = {}): Subject[] {
+export function listSubjects(db: DatabaseSync, userId: number, opts: { includeClosed?: boolean; repos?: number[] | null } = {}): Subject[] {
   const prs = db
     .prepare(
       `SELECT p.repository_id, p.number, p.author_login, p.state, p.pr_updated_at, p.content, r.full_name, r.name FROM pr_assessments p JOIN repositories r ON r.id = p.repository_id
@@ -83,7 +83,7 @@ export function listSubjects(db: DatabaseSync, userId: number, opts: { includeCl
   return [
     ...prs.map((p) => ({ type: "pr" as const, repositoryId: p.repository_id, repository: p.full_name, service: p.name, ref: p.number, label: `PR #${p.number}`, author: p.author_login, href: `/releases/pr-${p.repository_id}-${p.number}`, at: p.pr_updated_at, open: p.state === "open", assessment: safeJson(p.content) as Assessment })),
     ...rels.map((r) => ({ type: "release" as const, repositoryId: r.repository_id, repository: r.full_name, service: r.name, ref: r.release_id, label: r.tag_name, author: r.author_login, href: `/releases/live-${r.release_id}`, at: r.at, open: r.at >= since, assessment: safeJson(r.content) as Assessment })),
-  ].filter((s) => s.assessment?.inputHash);
+  ].filter((s) => s.assessment?.inputHash && (!opts.repos || opts.repos.includes(s.repositoryId)));
 }
 
 // ------------------------------------------------------------------ approvals
@@ -234,10 +234,10 @@ export interface GovernanceSummary {
 }
 
 /** Gate for every open change, plus counts: feeds the sidebar badge, dashboard and Policies page. */
-export function governanceSummary(db: DatabaseSync, userId: number, roles?: string[]): GovernanceSummary {
+export function governanceSummary(db: DatabaseSync, userId: number, roles?: string[], repos?: number[] | null): GovernanceSummary {
   syncApprovals(db, userId);
   const settings = getPolicySettings(db, userId);
-  const subjects = listSubjects(db, userId);
+  const subjects = listSubjects(db, userId, { repos });
   const gates = { Compliant: 0, "Needs action": 0, Blocked: 0 };
   const byKey: Record<string, GateResult["status"]> = {};
   const violations: GovernanceSummary["violations"] = {};
@@ -251,7 +251,8 @@ export function governanceSummary(db: DatabaseSync, userId: number, roles?: stri
       v[r.outcome === "blocked" ? "blocked" : r.outcome === "warning" ? "warning" : "action"]++;
     }
   }
-  const byRole = db.prepare(`SELECT role, COUNT(*) AS n FROM approvals WHERE user_id = ? AND status = 'pending' GROUP BY role`).all(userId) as unknown as { role: string; n: number }[];
+  const inRepos = repos ? ` AND repository_id IN (${repos.map(() => "?").join(",") || "NULL"})` : "";
+  const byRole = db.prepare(`SELECT role, COUNT(*) AS n FROM approvals WHERE user_id = ? AND status = 'pending'${inRepos} GROUP BY role`).all(userId, ...(repos ?? [])) as unknown as { role: string; n: number }[];
   const pending = byRole.reduce((s, r) => s + r.n, 0);
   const pendingForMe = roles ? byRole.filter((r) => roles.includes(r.role)).reduce((s, r) => s + r.n, 0) : pending;
   return { pendingApprovals: pending, pendingForMe, openChanges: subjects.length, gates, byKey, violations };

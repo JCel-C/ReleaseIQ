@@ -8,8 +8,8 @@ import { governanceSummary } from "@/lib/governance/store";
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
-  const { db, user, live, owner, repositoryIds } = await liveContext();
-  if (user && live) return <LiveDashboard data={overview(db, user.id)} repositoryIds={repositoryIds} owner={owner} gov={governanceSummary(db, user.id)} />;
+  const { db, user, live, owner, repositoryIds, scope } = await liveContext();
+  if (user && live) return <LiveDashboard data={overview(db, user.id, new Date(), scope)} repositoryIds={repositoryIds} owner={owner} gov={governanceSummary(db, user.id, undefined, scope)} />;
   return (
     <>
       <DemoBanner signedIn={!!user} />

@@ -8,8 +8,8 @@ export const metadata = { title: "Services · ReleaseIQ" };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
-  const { db, user, live, owner } = await liveContext();
-  const inventory = user && live ? serviceInventory(db, user.id) : demoInventory();
+  const { db, user, live, owner, scope } = await liveContext();
+  const inventory = user && live ? serviceInventory(db, user.id, new Date(), scope) : demoInventory();
   return (
     <>
       {inventory.mode === "demo" && <DemoBanner signedIn={!!user} />}

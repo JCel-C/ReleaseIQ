@@ -32,6 +32,7 @@ Before any commit: `npm run typecheck && npm test && npm run build` must all pas
 - `lib/graph/`: dependency graph. `lib/memory/`: release memory and similar releases.
 - `lib/server/`: config, crypto (tokens encrypted with SESSION_SECRET), session cookies, GitHub client, importer.
 - `app/`: pages (`/`, `/releases`, `/releases/[id]`, `/analytics`, `/analysis`, `/policies`, `/approvals`, `/audit`, `/connect`, `/services`, `/help`, `/team`, `/methodologies`, `/connectors`) and API routes under `app/api/`.
+- Repository picker (top bar, `components/shell/RepoPicker.tsx`): the `riq_repos` cookie (`lib/live/repoScope.ts`, `/api/repo-scope`) narrows the screens. `liveContext()` returns `scope` (`number[] | null`, null = all); pass it to `releaseItems`/`prItems`/`overview`/`analytics`/`analysisFor`/`listSubjects({ repos })`/`governanceSummary`/`serviceInventory`/`listAudit({ repositoryIds })` on any new screen.
 - Live screens (`components/live/`, `components/governance/`) show real data for a signed-in user with a connected repo; otherwise the demo views in `components/views/` render `lib/data.ts` (Contoso Bank sample data) under a "Demo data" banner.
 - Release Details slugs: `live-<releaseId>` (release), `pr-<repositoryId>-<number>` (open PR); anything else is a demo release.
 

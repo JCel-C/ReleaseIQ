@@ -7,9 +7,9 @@ export const metadata = { title: "Audit log · ReleaseIQ" };
 export const dynamic = "force-dynamic";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ action?: string; q?: string }> }) {
-  const { db, user, owner } = await liveContext();
+  const { db, user, owner, scope } = await liveContext();
   if (!user) return <GovernanceSignIn title="Audit log" icon="history" signedIn={false} text="Every sign-in, repository connection, import, webhook, assessment, policy change, approval decision and document download is recorded here, hash-chained so tampering is detectable." />;
   const f = await searchParams;
   const filter = { action: f.action || undefined, q: f.q || undefined };
-  return <AuditView events={listAudit(db, { userId: user.id, ...filter, limit: 300 })} verification={verifyAuditChain(db)} owner={owner} filter={filter} />;
+  return <AuditView events={listAudit(db, { userId: user.id, ...filter, repositoryIds: scope, limit: 300 })} verification={verifyAuditChain(db)} owner={owner} filter={filter} />;
 }
