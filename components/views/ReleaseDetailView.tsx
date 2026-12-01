@@ -9,6 +9,7 @@ import { RiskGauge } from "../charts/RiskGauge";
 import { ImpactGraph } from "../release/ImpactGraph";
 import { DowntimeCard, MethodologyCard } from "../insights/InsightCards";
 import { LinkedWorkCard } from "../insights/LinkedWorkCard";
+import { PipelinesCard } from "../insights/PipelinesCard";
 import { demoInsights } from "@/lib/demoInsights";
 import { SimilarReleases } from "../release/SimilarReleases";
 import { CheckIcon, RecommendationBadge, RiskBadge, StatusBadge } from "../release/badges";
@@ -117,6 +118,7 @@ export function ReleaseDetailView({ release }: { release: Release }) {
             <MethodologyCard conformance={insights.methodology.conformance} source={insights.methodology.source} />
           </div>
           <LinkedWorkCard work={insights.work} />
+          <PipelinesCard pipelines={insights.pipelines} />
 
           {/* Release memory: similar past releases and how they turned out */}
           <SimilarReleases release={release} riskScore={a.risk.score} recommendation={a.recommendation} />

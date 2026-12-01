@@ -42,6 +42,7 @@ export function ConnectorsView({ connectors, admin, demo }: { connectors: Connec
   };
   return (
     <div className="mx-auto max-w-[1100px] space-y-5 px-4 py-5 sm:px-6">
+      <h2 className="text-[15px] font-semibold text-slate-900">Work items</h2>
       <Card className="px-5 py-4 text-[13px] leading-relaxed text-slate-600">
         <div className="mb-1 font-medium text-slate-900">How work is linked</div>
         ReleaseIQ looks for work item keys in pull request titles, descriptions and branch names, and in commit messages: <code className="rounded bg-slate-100 px-1 font-mono text-[12px]">PAY-123</code> for Jira, <code className="rounded bg-slate-100 px-1 font-mono text-[12px]">AB#123</code> for Azure Boards, or a link to the item. That works without a connector. Connect your tracker to add each item&apos;s type, title and status, and the feature and epic it belongs to. Work items are refreshed after every GitHub sync.

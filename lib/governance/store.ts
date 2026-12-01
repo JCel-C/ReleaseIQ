@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { traceabilityOf } from "../workitems/links";
+import { changePipelines, pipelineGateOf } from "../pipelines/store";
 import type { Assessment } from "../engine/types";
 import { publish } from "../live/bus";
 import { audit } from "./audit";
@@ -209,6 +210,8 @@ export interface SubjectGovernance {
   current: ApprovalState[];
   /** Pull requests referencing a work item (Jira / Azure Boards). */
   traceability: { linked: number; total: number };
+  /** Latest CI/CD run per pipeline for the change's commits. */
+  pipelines: { runs: number; passed: number; failed: number; running: number };
   gate: GateResult;
 }
 
@@ -216,7 +219,8 @@ export function governanceFor(db: DatabaseSync, userId: number, s: Pick<Subject,
   const approvals = approvalsForSubject(db, userId, s.type, s.repositoryId, s.ref);
   const current = currentApprovals(approvals, s.assessment.inputHash);
   const traceability = traceabilityOf(db, userId, s);
-  return { approvals, current, traceability, gate: evaluatePolicies({ assessment: s.assessment, kind: s.type, author: s.author, approvals: current, traceability }, settings) };
+  const pipelines = pipelineGateOf(changePipelines(db, userId, s));
+  return { approvals, current, traceability, pipelines, gate: evaluatePolicies({ assessment: s.assessment, kind: s.type, author: s.author, approvals: current, traceability, pipelines }, settings) };
 }
 
 export interface GovernanceSummary {

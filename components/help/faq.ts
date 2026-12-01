@@ -14,7 +14,7 @@ export interface Faq {
 export interface FaqSection {
   id: string;
   title: string;
-  icon: "rocket" | "target" | "shield" | "history" | "file" | "server" | "bell" | "flag" | "layers";
+  icon: "rocket" | "target" | "shield" | "history" | "file" | "server" | "bell" | "flag" | "layers" | "zap";
   items: Faq[];
 }
 
@@ -232,6 +232,33 @@ export const FAQ: FaqSection[] = [
         id: "enforce",
         q: "Can I require every change to be linked to a work item?",
         a: "Yes: switch on the **Changes linked to work items** policy on [Policies](/policies) and set how many pull requests must reference a work item. The Scrum, BDD, Waterfall and SAFe presets switch it on for you, and those methodologies also check \"work traced to stories\" in their conformance score.",
+      },
+    ],
+  },
+  {
+    id: "pipelines",
+    title: "Pipelines (CI/CD)",
+    icon: "zap",
+    items: [
+      {
+        id: "what",
+        q: "Which pipelines does ReleaseIQ find, and how?",
+        a: "It matches CI/CD runs to the commits a release or pull request is made of: the pull request's head and merge commits, or every commit and merge commit in a release. The **Pipelines** card on Release Details and AI Analysis shows each run, its stages, whether it passed, and the environments the change reached (for example Staging → Production).\n\nSupported tools:\n\n- **GitHub Actions** and GitHub deployments: always on, using your GitHub sign-in\n- **AWS Developer Tools:** CodePipeline executions (by source revision), CodeBuild builds and CodeDeploy deployments (the deployment group is the environment)\n- **Azure Pipelines:** builds and multi-stage pipelines\n- **Jenkins:** jobs you name, with Pipeline stages\n- **GitLab CI:** pipelines, jobs and environments\n\nRuns are fetched after every GitHub sync and never make a sync fail.",
+      },
+      {
+        id: "aws",
+        q: "How do I connect AWS CodePipeline, CodeBuild and CodeDeploy?",
+        a: "An admin opens [Connectors](/connectors#pipelines), chooses **AWS Developer Tools** and enters an access key ID, secret access key and region.\n\nCreate a dedicated IAM user for ReleaseIQ and attach the read-only policy shown on the page (copy it with one click). It only allows listing pipelines, executions, builds and deployments: ReleaseIQ can't start, stop, change or approve anything. The secret is encrypted and never shown again, and the key ID is masked.",
+      },
+      {
+        id: "others",
+        q: "What do Azure Pipelines, Jenkins and GitLab need?",
+        a: "- **Azure Pipelines:** your organisation URL and a personal access token with the Build (Read) scope; optionally the projects to look in\n- **Jenkins:** your Jenkins URL, a user and API token, and the job names (`folder/job` for jobs in folders)\n- **GitLab CI:** your GitLab URL (GitLab.com by default), a token with `read_api`, and the project paths, such as `acme/payments-api`\n\nUse **Test connection** to check each one.",
+      },
+      {
+        id: "policy",
+        q: "Can I stop a release whose pipeline failed?",
+        a: "Yes: switch on **Pipeline passed before release** on [Policies](/policies). It looks at the latest run of every pipeline for the change: a failed run blocks (or warns), a running one waits, and you choose whether a change with no run at all fails. The DevOps, trunk-based, TDD and Waterfall presets switch it on, and DevOps, trunk-based and TDD also check \"automated pipeline passed\" in their conformance score.",
       },
     ],
   },

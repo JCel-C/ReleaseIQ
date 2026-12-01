@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { POLICY_BY_KEY } from "@/lib/governance/policies";
+import { describeParams, POLICY_BY_KEY } from "@/lib/governance/policies";
 import { METHODOLOGIES, METHODOLOGY_BY_ID } from "@/lib/methodology";
 import { GOVERNANCE_CHANGED } from "../governance/actions";
 import { Button, Card, CardHeader } from "../ui/primitives";
@@ -49,7 +49,7 @@ export function MethodologyPicker({ current, admin }: { current: string | null; 
               {m.preset.map((p) => (
                 <li key={p.key} className="rounded-md bg-slate-50 px-2 py-0.5 text-[11.5px] text-slate-600 ring-1 ring-inset ring-slate-200">
                   {POLICY_BY_KEY.get(p.key)?.name}: <strong className="font-medium">{p.mode}</strong>
-                  {p.params ? ` (${Object.values(p.params).join(", ")})` : ""}
+                  {p.params && Object.keys(p.params).length ? ` (${describeParams(p.key, p.params)})` : ""}
                 </li>
               ))}
             </ul>

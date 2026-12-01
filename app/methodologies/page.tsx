@@ -7,7 +7,7 @@ import { Badge, Card, CardHeader } from "@/components/ui/primitives";
 import { DEMO_METHODOLOGY } from "@/lib/demoInsights";
 import { cn } from "@/lib/format";
 import { getPolicySettings, governanceFor, listSubjects, syncApprovals } from "@/lib/governance/store";
-import { POLICY_BY_KEY } from "@/lib/governance/policies";
+import { describeParams, POLICY_BY_KEY } from "@/lib/governance/policies";
 import { liveContext } from "@/lib/live/page";
 import { repositoriesOf } from "@/lib/live/views";
 import { evaluateConformance, METHODOLOGIES, METHODOLOGY_BY_ID } from "@/lib/methodology";
@@ -17,7 +17,6 @@ export const metadata = { title: "Methodologies · ReleaseIQ" };
 export const dynamic = "force-dynamic";
 
 /** "Commits allowed without a PR" → "commits allowed without a PR" (keeps acronyms). */
-const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
 interface RepoRow {
   name: string;
@@ -39,12 +38,12 @@ export default async function Page() {
     // Same inputs as Release Details (approvals included), so the averages match the per-change scores
     const subjects = listSubjects(db, user.id).map((s) => {
       const g = governanceFor(db, user.id, s, policy);
-      return { ...s, approvalsComplete: g.current.length ? g.current.every((x) => x.status === "approved") : null, traceability: g.traceability };
+      return { ...s, approvalsComplete: g.current.length ? g.current.every((x) => x.status === "approved") : null, traceability: g.traceability, pipelines: g.pipelines };
     });
     rows = repositoriesOf(db, user.id).map((r) => {
       const m = methodologyFor(db, user.id, r.id, settings);
       const scores = m.methodology
-        ? subjects.filter((s) => s.repositoryId === r.id).map((s) => evaluateConformance(m.methodology!, { kind: s.type, signals: s.assessment.signals, approvalsComplete: s.approvalsComplete, traceability: s.traceability })?.score).filter((x): x is number => typeof x === "number")
+        ? subjects.filter((s) => s.repositoryId === r.id).map((s) => evaluateConformance(m.methodology!, { kind: s.type, signals: s.assessment.signals, approvalsComplete: s.approvalsComplete, traceability: s.traceability, pipelines: s.pipelines })?.score).filter((x): x is number => typeof x === "number")
         : [];
       return { name: r.full_name, methodology: m.methodology, source: m.source, conformance: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null, checked: scores.length };
     });
@@ -116,7 +115,7 @@ export default async function Page() {
                       {m.preset.map((p) => (
                         <li key={p.key} className="rounded-md bg-slate-50 px-2 py-0.5 text-[11.5px] text-slate-600 ring-1 ring-inset ring-slate-200">
                           {POLICY_BY_KEY.get(p.key)?.name}: <strong className="font-medium">{p.mode}</strong>
-                          {p.params && Object.keys(p.params).length ? ` (${Object.entries(p.params).map(([k, v]) => `${lowerFirst(POLICY_BY_KEY.get(p.key)?.params.find((x) => x.key === k)?.label ?? k)} ${v}`).join(", ")})` : ""}
+                          {p.params && Object.keys(p.params).length ? ` (${describeParams(p.key, p.params)})` : ""}
                         </li>
                       ))}
                     </ul>
