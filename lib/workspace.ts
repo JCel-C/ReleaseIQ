@@ -1,11 +1,13 @@
 import type { DatabaseSync } from "node:sqlite";
-import { readYamlKeys } from "./graph/manifests";
 import { audit } from "./governance/audit";
 import { POLICY_BY_KEY } from "./governance/policies";
 import { getPolicySettings, savePolicySetting } from "./governance/store";
 import { publish } from "./live/bus";
 import { CURRENCIES, DEFAULT_COSTS, type CostDefaults, type Currency } from "./downtime";
-import { METHODOLOGY_BY_ID, normalizeMethodology } from "./methodology";
+import { methodologyFor as assignedMethodology, type RepoMethodology } from "./methodology/assign";
+import { resolveMethodology, resolveMethodologyId } from "./methodology/custom";
+
+export type { RepoMethodology };
 
 /**
  * Workspace settings: currency and default downtime costs, the default delivery methodology,
@@ -42,7 +44,7 @@ export function getSettings(db: DatabaseSync, userId: number): WorkspaceSettings
   }
   return {
     currency: (CURRENCIES as readonly string[]).includes(s.currency as string) ? (s.currency as Currency) : DEFAULTS.currency,
-    defaultMethodology: s.defaultMethodology && METHODOLOGY_BY_ID.has(s.defaultMethodology) ? s.defaultMethodology : null,
+    defaultMethodology: s.defaultMethodology && resolveMethodology(db, userId, s.defaultMethodology) ? s.defaultMethodology : null,
     costByCriticality: { ...DEFAULTS.costByCriticality, ...(s.costByCriticality ?? {}) },
   };
 }
@@ -62,7 +64,7 @@ export function saveSettings(db: DatabaseSync, userId: number, actor: string, in
   if (input.defaultMethodology !== undefined) {
     if (input.defaultMethodology === null || input.defaultMethodology === "") next.defaultMethodology = null;
     else {
-      const id = normalizeMethodology(input.defaultMethodology);
+      const id = resolveMethodologyId(db, userId, input.defaultMethodology);
       if (!id) throw new SettingsError("Unknown methodology");
       next.defaultMethodology = id;
     }
@@ -75,32 +77,19 @@ export function saveSettings(db: DatabaseSync, userId: number, actor: string, in
   db.prepare(`INSERT INTO workspace_settings (user_id, settings, updated_by, updated_at) VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(user_id) DO UPDATE SET settings = excluded.settings, updated_by = excluded.updated_by, updated_at = excluded.updated_at`).run(userId, JSON.stringify(next), actor);
   const parts: string[] = [];
   if (next.currency !== before.currency) parts.push(`currency ${before.currency} → ${next.currency}`);
-  if (next.defaultMethodology !== before.defaultMethodology) parts.push(`default methodology ${name(before.defaultMethodology)} → ${name(next.defaultMethodology)}`);
+  if (next.defaultMethodology !== before.defaultMethodology) parts.push(`default methodology ${name(db, userId, before.defaultMethodology)} → ${name(db, userId, next.defaultMethodology)}`);
   for (const k of ["high", "medium", "low"] as const) if (next.costByCriticality[k] !== before.costByCriticality[k]) parts.push(`${k}-criticality cost/h ${before.costByCriticality[k]} → ${next.costByCriticality[k]}`);
   if (parts.length) changed(db, userId, actor, "settings.updated", "Workspace settings", `Settings: ${parts.join("; ")}`, { before, after: next });
   return next;
 }
 
-const name = (id: string | null) => (id ? METHODOLOGY_BY_ID.get(id)?.short ?? id : "none");
+const name = (db: DatabaseSync, userId: number, id: string | null) => (id ? resolveMethodology(db, userId, id)?.short ?? id : "none");
 
 // ------------------------------------------------------------------ methodology per repository
 
-export interface RepoMethodology {
-  repositoryId: number;
-  methodology: string | null;
-  source: "set in ReleaseIQ" | ".releaseiq.yml" | "workspace default" | "not set";
-  declared: string | null; // what .releaseiq.yml says, if anything
-}
-
 /** Setting in ReleaseIQ, else `methodology:` in the repository's .releaseiq.yml, else the workspace default. */
 export function methodologyFor(db: DatabaseSync, userId: number, repositoryId: number, settings = getSettings(db, userId)): RepoMethodology {
-  const set = db.prepare(`SELECT m.methodology FROM repository_methodology m JOIN repositories r ON r.id = m.repository_id WHERE m.repository_id = ? AND r.user_id = ?`).get(repositoryId, userId) as unknown as { methodology: string } | undefined;
-  const yml = db.prepare(`SELECT content FROM repository_manifests WHERE repository_id = ? AND path = '.releaseiq.yml'`).get(repositoryId) as unknown as { content: string } | undefined;
-  const declared = yml ? normalizeMethodology(readYamlKeys(yml.content).methodology) : null;
-  if (set && METHODOLOGY_BY_ID.has(set.methodology)) return { repositoryId, methodology: set.methodology, source: "set in ReleaseIQ", declared };
-  if (declared) return { repositoryId, methodology: declared, source: ".releaseiq.yml", declared };
-  if (settings.defaultMethodology) return { repositoryId, methodology: settings.defaultMethodology, source: "workspace default", declared };
-  return { repositoryId, methodology: null, source: "not set", declared };
+  return assignedMethodology(db, userId, repositoryId, settings.defaultMethodology);
 }
 
 export function setRepositoryMethodology(db: DatabaseSync, userId: number, actor: string, repositoryId: number, methodology: unknown): RepoMethodology {
@@ -109,20 +98,20 @@ export function setRepositoryMethodology(db: DatabaseSync, userId: number, actor
   const before = methodologyFor(db, userId, repositoryId);
   if (methodology === null || methodology === "") db.prepare(`DELETE FROM repository_methodology WHERE repository_id = ?`).run(repositoryId);
   else {
-    const id = normalizeMethodology(methodology);
+    const id = resolveMethodologyId(db, userId, methodology);
     if (!id) throw new SettingsError("Unknown methodology");
     db.prepare(`INSERT INTO repository_methodology (repository_id, methodology, set_by) VALUES (?, ?, ?) ON CONFLICT(repository_id) DO UPDATE SET methodology = excluded.methodology, set_by = excluded.set_by, set_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`).run(repositoryId, id, actor);
   }
   const after = methodologyFor(db, userId, repositoryId);
   if (after.methodology !== before.methodology || after.source !== before.source)
-    changed(db, userId, actor, "settings.methodology", repo.full_name, `${repo.full_name}: methodology ${name(before.methodology)} → ${name(after.methodology)} (${after.source})`, { repositoryId, before, after });
+    changed(db, userId, actor, "settings.methodology", repo.full_name, `${repo.full_name}: methodology ${name(db, userId, before.methodology)} → ${name(db, userId, after.methodology)} (${after.source})`, { repositoryId, before, after });
   return after;
 }
 
 /** Apply a methodology's policy preset to the workspace's policies (each change audited by savePolicySetting). */
 export function applyPreset(db: DatabaseSync, userId: number, actor: string, methodology: unknown): { applied: number } {
-  const id = normalizeMethodology(methodology);
-  const m = id ? METHODOLOGY_BY_ID.get(id) : undefined;
+  const id = resolveMethodologyId(db, userId, methodology);
+  const m = id ? resolveMethodology(db, userId, id) : null;
   if (!m) throw new SettingsError("Unknown methodology", 404);
   const current = new Map(getPolicySettings(db, userId).map((s) => [s.key, s]));
   let applied = 0;
@@ -133,7 +122,7 @@ export function applyPreset(db: DatabaseSync, userId: number, actor: string, met
     savePolicySetting(db, userId, actor, p.key, p.mode, { ...cur.params, ...(p.params ?? {}) });
     applied++;
   }
-  audit(db, { userId, actor, action: "settings.preset_applied", subject: m.name, summary: `Applied the ${m.short} policy preset (${applied} policies)`, details: { methodology: m.id, preset: m.preset } });
+  audit(db, { userId, actor, action: "settings.preset_applied", subject: m.name, summary: `Applied the ${m.short} policy preset (${applied} policies)`, details: { methodology: m.id, version: m.version, preset: m.preset } });
   return { applied };
 }
 

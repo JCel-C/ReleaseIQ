@@ -16,16 +16,18 @@ export interface Plan {
   name: string;
   repositories: number | null; // null = unlimited
   members: number | null;
+  /** Your own delivery methodologies (lib/methodology/custom.ts); null = unlimited. */
+  methodologies: number | null;
   summary: string;
 }
 
 export const TRIAL_DAYS = 14;
 
 export const PLANS: Plan[] = [
-  { id: "trial", name: "Free trial", repositories: 3, members: 5, summary: `${TRIAL_DAYS} days, everything included, up to 3 repositories and 5 people.` },
-  { id: "team", name: "Team", repositories: 10, members: 25, summary: "For one product team: up to 10 repositories and 25 people." },
-  { id: "business", name: "Business", repositories: 50, members: 200, summary: "For a business unit: up to 50 repositories and 200 people." },
-  { id: "enterprise", name: "Enterprise", repositories: null, members: null, summary: "Unlimited repositories and people, with onboarding and support." },
+  { id: "trial", name: "Free trial", repositories: 3, members: 5, methodologies: 1, summary: `${TRIAL_DAYS} days, everything included, up to 3 repositories and 5 people.` },
+  { id: "team", name: "Team", repositories: 10, members: 25, methodologies: 3, summary: "For one product team: up to 10 repositories and 25 people." },
+  { id: "business", name: "Business", repositories: 50, members: 200, methodologies: 20, summary: "For a business unit: up to 50 repositories and 200 people." },
+  { id: "enterprise", name: "Enterprise", repositories: null, members: null, methodologies: null, summary: "Unlimited repositories and people, with onboarding and support." },
 ];
 export const PLAN_BY_ID = new Map(PLANS.map((p) => [p.id, p]));
 

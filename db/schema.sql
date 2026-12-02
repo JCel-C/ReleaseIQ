@@ -576,3 +576,19 @@ CREATE TABLE IF NOT EXISTS mfa_recovery_codes (
   used_at         TEXT,
   PRIMARY KEY (user_id, code_hash)
 );
+
+-- ---------------------------------------------------------------------------
+-- Each organisation's own delivery methodologies (lib/methodology/custom.ts). Every save is a new
+-- version (never edited in place), so conformance can be traced to the rules that applied.
+CREATE TABLE IF NOT EXISTS custom_methodologies (
+  owner_user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  slug            TEXT    NOT NULL,                    -- id in the definition; referenced as custom:<slug>
+  version         INTEGER NOT NULL,
+  definition      TEXT    NOT NULL,                    -- validated JSON (lib/methodology/schema.ts)
+  source          TEXT    NOT NULL DEFAULT 'builder',  -- builder | import | template:<id> | repository
+  note            TEXT,
+  created_by      TEXT    NOT NULL,
+  created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  archived_at     TEXT,
+  PRIMARY KEY (owner_user_id, slug, version)
+);

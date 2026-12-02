@@ -6,6 +6,7 @@ import { analyzeImpact } from "../graph";
 import { loadGraph } from "../graph/server";
 import type { SimilarityResult } from "../memory/types";
 import { evaluateConformance } from "../methodology";
+import { resolveMethodology } from "../methodology/custom";
 import { getSettings, methodologyFor, serviceCosts } from "../workspace";
 import type { LiveDetail } from "./views";
 import { linkedWork } from "../workitems/links";
@@ -19,7 +20,7 @@ export function liveInsights(db: DatabaseSync, userId: number, d: LiveDetail, go
   const a = d.assessment;
   const setting = methodologyFor(db, userId, d.repositoryId, settings);
   const approvalsComplete = governance.current.length ? governance.current.every((s) => s.status === "approved") : null;
-  const conformance = setting.methodology ? evaluateConformance(setting.methodology, { kind: d.kind, signals: a.signals, approvalsComplete, traceability: governance.traceability, pipelines: governance.pipelines }) : null;
+  const methodology = resolveMethodology(db, userId, setting.methodology);
 
   const graph = loadGraph(db, userId);
   const node = graph.nodes.find((n) => n.repositoryId === d.repositoryId);
@@ -45,6 +46,17 @@ export function liveInsights(db: DatabaseSync, userId: number, d: LiveDetail, go
   const subject = { type: d.kind, repositoryId: d.repositoryId, ref: d.kind === "pr" ? d.prNumber! : d.releaseId!, assessment: a };
   const work = linkedWork(db, userId, subject);
   const pipelines = changePipelines(db, userId, subject);
-  return { methodology: { source: setting.methodology ? setting.source : "not set", conformance, setting }, downtime, work, pipelines };
+  const conformance = methodology
+    ? evaluateConformance(methodology, {
+        kind: d.kind,
+        signals: a.signals,
+        approvalsComplete,
+        approvals: governance.current.map((x) => ({ role: x.role, status: x.status })),
+        traceability: governance.traceability,
+        pipelines: governance.pipelines,
+        deployedTo: pipelines.deployedTo,
+      })
+    : null;
+  return { methodology: { source: methodology ? `${setting.source}${methodology.custom ? ` · version ${methodology.version}` : ""}` : "not set", conformance, setting }, downtime, work, pipelines };
 }
 

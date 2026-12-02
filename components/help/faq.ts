@@ -278,6 +278,28 @@ export const FAQ: FaqSection[] = [
     ],
   },
   {
+    id: "own-methodology",
+    title: "Your own methodology",
+    icon: "layers",
+    items: [
+      {
+        id: "custom",
+        q: "We have our own delivery framework. Can ReleaseIQ check against it?",
+        a: "Yes. On [Methodologies](/methodologies), an admin creates your organisation's methodology: build it in the form, start from a built-in (**Use as a template**), or **Import YAML or JSON**. Describe its practices (from building blocks such as batch size, cadence, peer review, tests, traceability, pipelines, environments and your own rules), its **stage gates** (for example SIT → UAT → CAB) and the roles that must always sign off. Then assign it to repositories on the Services page, make it the workspace default on the Policies page, or declare it in a repository's .releaseiq.yml (`methodology: your-id`).",
+      },
+      {
+        id: "versions",
+        q: "What happens when we change our methodology?",
+        a: "Every save publishes a new version; the latest is used from then on, and earlier versions stay available to download for audit. The audit log records who changed what (for example \"added gate uat; now requires Change Advisory Board sign-off\"), and Release Details shows which version a change was checked against.",
+      },
+      {
+        id: "gates-approvals",
+        q: "How do stage gates and required sign-offs work?",
+        a: "Gates are checked in order on Release Details and AI Analysis: each shows passed, waiting or blocked, with the reason, and the card shows the stage the change has reached. Roles listed under **Always requires sign-off from** get an approval request for every change in repositories that follow the methodology, just like the ones the risk engine asks for.",
+      },
+    ],
+  },
+  {
     id: "login",
     title: "Logging in and MFA",
     icon: "shield",
