@@ -19,6 +19,8 @@ export interface ConformanceContext {
   approvalsComplete?: boolean | null;
   /** Pull requests referencing a Jira / Azure Boards work item; undefined when unknown. */
   traceability?: { linked: number; total: number } | null;
+  /** Latest CI/CD run per pipeline for the change (lib/pipelines); undefined when unknown. */
+  pipelines?: { runs: number; passed: number; failed: number; running: number } | null;
 }
 
 export interface PracticeResult {
@@ -206,6 +208,20 @@ const traced = (min: number): Practice => ({
   },
 });
 
+const pipelineGreen: Practice = {
+  id: "pipeline",
+  name: "Automated pipeline passed",
+  why: "Every change goes through an automated build, test and deploy pipeline, and ships only when it's green.",
+  check: (c) => {
+    const x = c.pipelines;
+    if (!x) return { status: "na", detail: "Pipeline runs aren't tracked here." };
+    if (x.runs === 0) return { status: "missed", detail: "No pipeline run found for this change." };
+    if (x.failed) return { status: "missed", detail: `${x.failed} of ${x.runs} pipeline${x.runs === 1 ? "" : "s"} failed.` };
+    if (x.running || x.passed < x.runs) return { status: "partial", detail: `${x.passed} of ${x.runs} pipeline${x.runs === 1 ? "" : "s"} passed${x.running ? `, ${x.running} still running` : ""}.` };
+    return { status: "met", detail: `All ${x.runs} pipeline${x.runs === 1 ? "" : "s"} passed.` };
+  },
+};
+
 // ------------------------------------------------------------------ methodologies
 
 export const METHODOLOGIES: Methodology[] = [
@@ -220,6 +236,7 @@ export const METHODOLOGIES: Methodology[] = [
       { key: "approvals-complete", mode: "block" },
       { key: "peer-review", mode: "warn", params: { maxUnlinked: 10 } },
       { key: "documented", mode: "warn", params: { maxUndocumented: 30 } },
+      { key: "pipeline-passed", mode: "warn", params: { requireRun: 0 } },
       { key: "deploy-window", mode: "warn" },
     ],
   },
@@ -240,10 +257,11 @@ export const METHODOLOGIES: Methodology[] = [
     name: "Test-driven development (TDD)",
     short: "TDD",
     summary: "Tests are written before the code, so every change arrives with tests that prove it.",
-    practices: [tests(true), peerReview, smallBatch(10), stability],
+    practices: [tests(true), pipelineGreen, peerReview, smallBatch(10), stability],
     preset: [
       { key: "peer-review", mode: "block", params: { maxUnlinked: 0 } },
       { key: "min-confidence", mode: "warn", params: { min: 50 } },
+      { key: "pipeline-passed", mode: "block", params: { requireRun: 1 } },
     ],
   },
   {
@@ -263,11 +281,12 @@ export const METHODOLOGIES: Methodology[] = [
     name: "DevOps / continuous delivery",
     short: "DevOps",
     summary: "Small changes flow to production many times a week through an automated pipeline, with fast recovery.",
-    practices: [cadence(7, "week"), smallBatch(5), featureFlags, tests(false), stability],
+    practices: [cadence(7, "week"), smallBatch(5), pipelineGreen, featureFlags, tests(false), stability],
     preset: [
       { key: "max-risk", mode: "block", params: { max: 60 } },
       { key: "approvals-complete", mode: "warn" },
       { key: "rollback-plan", mode: "warn" },
+      { key: "pipeline-passed", mode: "block", params: { requireRun: 1 } },
       { key: "deploy-window", mode: "off" },
     ],
   },
@@ -276,10 +295,11 @@ export const METHODOLOGIES: Methodology[] = [
     name: "Trunk-based development",
     short: "Trunk-based",
     summary: "Everyone integrates into one main branch at least daily, with short-lived branches and feature flags.",
-    practices: [cadence(3, "three days"), smallBatch(3), featureFlags, peerReview, tests(false)],
+    practices: [cadence(3, "three days"), smallBatch(3), pipelineGreen, featureFlags, peerReview, tests(false)],
     preset: [
       { key: "peer-review", mode: "block", params: { maxUnlinked: 0 } },
       { key: "max-risk", mode: "block", params: { max: 60 } },
+      { key: "pipeline-passed", mode: "block", params: { requireRun: 1 } },
       { key: "deploy-window", mode: "off" },
     ],
   },
@@ -297,6 +317,7 @@ export const METHODOLOGIES: Methodology[] = [
       { key: "documented", mode: "block", params: { maxUndocumented: 10 } },
       { key: "breaking-major", mode: "block" },
       { key: "engine-recommendation", mode: "block" },
+      { key: "pipeline-passed", mode: "block", params: { requireRun: 0 } },
     ],
   },
   {

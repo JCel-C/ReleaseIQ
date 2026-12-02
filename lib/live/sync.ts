@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { listConnectors, refreshWorkItems } from "../workitems/connectors";
 import { recentRepoRefs } from "../workitems/links";
+import { refreshPipelines } from "../pipelines/store";
 import { getDb } from "../db";
 import { getGithubAccount, type RepositoryRow } from "../db/queries";
 import { canonicalJson } from "../delivery/evidence";
@@ -116,6 +117,9 @@ async function runSync(db: DatabaseSync, repositoryId: number, opts: SyncOptions
       const wi = await refreshWorkItems(db, repo.user_id, recentRepoRefs(db, repo.user_id, repositoryId)).catch((e) => ({ fetched: 0, errors: [String(e)] }));
       if (wi.errors.length) console.warn(`[releaseiq] work items: ${wi.errors.join("; ")}`);
     }
+    // CI/CD runs for the tracked commits (GitHub Actions + connected tools). Never fails the sync.
+    const pl = await refreshPipelines(db, repo.user_id, { github: { client: gh, repoFullName: repo.full_name } }).catch((e) => ({ runs: 0, errors: [String(e)] }));
+    if (pl.errors.length) console.warn(`[releaseiq] pipelines: ${pl.errors.join("; ")}`);
     const gov = syncApprovals(db, repo.user_id);
     if (gov.requested || gov.superseded) publish({ ...ev, type: "governance.changed", title: `${gov.requested} approval${gov.requested === 1 ? "" : "s"} requested`, detail: gov.superseded ? `${gov.superseded} superseded after re-assessment` : repo.full_name, href: "/approvals" });
     const summary: SyncSummary = { ...base, status: "succeeded", releasesChanged, prsAssessed: prs.assessed, prsClosed: prs.closed, durationMs: Date.now() - t0 };

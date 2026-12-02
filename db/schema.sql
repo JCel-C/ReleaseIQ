@@ -443,3 +443,42 @@ CREATE TABLE IF NOT EXISTS work_items (
   missing       INTEGER NOT NULL DEFAULT 0,       -- referenced but not found (404 / no access)
   PRIMARY KEY (connector_id, key)
 );
+
+-- ---------------------------------------------------------------------------
+-- CI/CD pipelines (lib/pipelines/): connectors for AWS Developer Tools, Azure Pipelines, Jenkins and
+-- GitLab CI (GitHub Actions uses the GitHub connection). Secrets encrypted with SESSION_SECRET.
+-- Runs are a cache matched to releases and pull requests by commit SHA.
+CREATE TABLE IF NOT EXISTS pipeline_connectors (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider      TEXT    NOT NULL,                 -- aws | azure | jenkins | gitlab
+  base_url      TEXT,                             -- Azure org URL, Jenkins URL, GitLab URL (null for AWS)
+  username      TEXT,                             -- AWS access key id, Jenkins user
+  secret_enc    TEXT    NOT NULL,                 -- AWS secret key / PAT / API token, encrypted
+  config        TEXT    NOT NULL DEFAULT '{}',    -- JSON: { region } | { projects } | { jobs }
+  last_sync_at  TEXT,
+  last_error    TEXT,
+  created_by    TEXT    NOT NULL,
+  created_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE (user_id, provider)
+);
+
+CREATE TABLE IF NOT EXISTS pipeline_runs (
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider      TEXT    NOT NULL,                 -- github | aws | azure | jenkins | gitlab
+  run_id        TEXT    NOT NULL,
+  tool          TEXT    NOT NULL,                 -- GitHub Actions, AWS CodePipeline, AWS CodeBuild, AWS CodeDeploy, …
+  kind          TEXT    NOT NULL,                 -- pipeline | build | deploy
+  pipeline      TEXT    NOT NULL,                 -- workflow / pipeline / project / job / deployment group
+  status        TEXT    NOT NULL,                 -- succeeded | failed | running | cancelled | other
+  commit_sha    TEXT    NOT NULL,
+  branch        TEXT,
+  environment   TEXT,                             -- deploy target, when known
+  stages        TEXT    NOT NULL DEFAULT '[]',    -- JSON: [{ name, status }]
+  url           TEXT    NOT NULL,
+  started_at    TEXT,
+  finished_at   TEXT,
+  fetched_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (user_id, provider, run_id)
+);
+CREATE INDEX IF NOT EXISTS idx_pipeline_runs_sha ON pipeline_runs(user_id, commit_sha);

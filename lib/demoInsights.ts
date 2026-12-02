@@ -7,6 +7,8 @@ import { evaluateConformance, METHODOLOGY_BY_ID, type Conformance } from "./meth
 import type { Release } from "./types";
 import { demoLinkedWork } from "./workitems/demo";
 import type { LinkedWork } from "./workitems/tree";
+import { demoPipelines } from "./pipelines/demo";
+import type { ChangePipelines } from "./pipelines/types";
 
 /**
  * Methodology conformance and cost of failure for the Contoso Bank demo data.
@@ -16,6 +18,7 @@ export interface ChangeInsights {
   methodology: { source: string; conformance: Conformance | null };
   downtime: DowntimeEstimate | null;
   work: LinkedWork;
+  pipelines: ChangePipelines;
 }
 
 // ------------------------------------------------------------------ demo (Contoso Bank)
@@ -71,7 +74,8 @@ export function demoInsights(r: Release): ChangeInsights {
   const methodology = DEMO_METHODOLOGY[r.service] ?? null;
   const approvalsComplete = r.approvals.length ? r.approvals.every((x) => x.status === "approved") : null;
   const work = demoLinkedWork(r);
-  const conformance = methodology ? evaluateConformance(methodology, { kind: "release", signals: demoSignals(r), approvalsComplete, traceability: { linked: work.linkedPulls, total: work.totalPulls } }) : null;
+  const pipelines = demoPipelines(r);
+  const conformance = methodology ? evaluateConformance(methodology, { kind: "release", signals: demoSignals(r), approvalsComplete, traceability: { linked: work.linkedPulls, total: work.totalPulls }, pipelines: { runs: pipelines.latest.length, passed: pipelines.succeeded, failed: pipelines.failed, running: pipelines.running } }) : null;
   const node = demoGraph.nodes.find((n) => n.id === r.service);
   const rollback: RollbackLevel = r.signals.dbMigrations > 0 || r.signals.infraChanges ? "High" : a.risk.level === "Low" ? "Low" : "Medium";
   const downtime = node
@@ -85,5 +89,5 @@ export function demoInsights(r: Release): ChangeInsights {
         costs: DEMO_COSTS,
       })
     : null;
-  return { methodology: { source: methodology ? `demo: the ${METHODOLOGY_BY_ID.get(methodology)!.short} team` : "not set", conformance }, downtime, work };
+  return { methodology: { source: methodology ? `demo: the ${METHODOLOGY_BY_ID.get(methodology)!.short} team` : "not set", conformance }, downtime, work, pipelines };
 }

@@ -7,6 +7,7 @@ import { ApprovalPill, GateBadge } from "../governance/parts";
 import { ImpactGraph } from "../release/ImpactGraph";
 import { DowntimeCard, MethodologyCard } from "../insights/InsightCards";
 import { LinkedWorkCard } from "../insights/LinkedWorkCard";
+import { PipelinesCard } from "../insights/PipelinesCard";
 import { PageHeader } from "../shell/PageHeader";
 import { Icon } from "../ui/Icon";
 import { Card, CardHeader } from "../ui/primitives";
@@ -204,6 +205,7 @@ function Detail({ sel }: { sel: AnalysisSelection }) {
         <MethodologyCard conformance={sel.insights.methodology.conformance} source={sel.insights.methodology.source} />
       </div>
       <LinkedWorkCard work={sel.insights.work} />
+      <PipelinesCard pipelines={sel.insights.pipelines} />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Card>

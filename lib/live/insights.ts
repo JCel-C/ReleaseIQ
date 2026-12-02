@@ -9,6 +9,7 @@ import { evaluateConformance } from "../methodology";
 import { getSettings, methodologyFor, serviceCosts } from "../workspace";
 import type { LiveDetail } from "./views";
 import { linkedWork } from "../workitems/links";
+import { changePipelines } from "../pipelines/store";
 
 export type { ChangeInsights };
 
@@ -18,7 +19,7 @@ export function liveInsights(db: DatabaseSync, userId: number, d: LiveDetail, go
   const a = d.assessment;
   const setting = methodologyFor(db, userId, d.repositoryId, settings);
   const approvalsComplete = governance.current.length ? governance.current.every((s) => s.status === "approved") : null;
-  const conformance = setting.methodology ? evaluateConformance(setting.methodology, { kind: d.kind, signals: a.signals, approvalsComplete, traceability: governance.traceability }) : null;
+  const conformance = setting.methodology ? evaluateConformance(setting.methodology, { kind: d.kind, signals: a.signals, approvalsComplete, traceability: governance.traceability, pipelines: governance.pipelines }) : null;
 
   const graph = loadGraph(db, userId);
   const node = graph.nodes.find((n) => n.repositoryId === d.repositoryId);
@@ -41,7 +42,9 @@ export function liveInsights(db: DatabaseSync, userId: number, d: LiveDetail, go
       history: similar ? { withOutcome: similar.insight.similarWithOutcome, badRate: similar.insight.similarBadRate } : null,
     });
   }
-  const work = linkedWork(db, userId, { type: d.kind, repositoryId: d.repositoryId, ref: d.kind === "pr" ? d.prNumber! : d.releaseId!, assessment: a });
-  return { methodology: { source: setting.methodology ? setting.source : "not set", conformance, setting }, downtime, work };
+  const subject = { type: d.kind, repositoryId: d.repositoryId, ref: d.kind === "pr" ? d.prNumber! : d.releaseId!, assessment: a };
+  const work = linkedWork(db, userId, subject);
+  const pipelines = changePipelines(db, userId, subject);
+  return { methodology: { source: setting.methodology ? setting.source : "not set", conformance, setting }, downtime, work, pipelines };
 }
 

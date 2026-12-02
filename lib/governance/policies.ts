@@ -29,6 +29,8 @@ export interface PolicyContext {
   approvals?: ApprovalState[];
   /** Pull requests that reference a Jira / Azure Boards work item (lib/workitems). Undefined where unknown. */
   traceability?: { linked: number; total: number } | null;
+  /** Latest CI/CD run per pipeline for the change's commits (lib/pipelines). Undefined where unknown. */
+  pipelines?: { runs: number; passed: number; failed: number; running: number } | null;
 }
 
 export interface PolicyParam {
@@ -181,6 +183,22 @@ export const POLICIES: PolicyDef[] = [
     },
   },
   {
+    key: "pipeline-passed",
+    name: "Pipeline passed before release",
+    description: "The latest CI/CD run of every pipeline that built, tested or deployed the change (GitHub Actions, AWS CodePipeline / CodeBuild / CodeDeploy, Azure Pipelines, Jenkins, GitLab CI) succeeded.",
+    category: "Change control",
+    defaultMode: "off",
+    params: [{ key: "requireRun", label: "Require at least one pipeline run (1 = yes)", default: 1, min: 0, max: 1 }],
+    evaluate: ({ pipelines: x }, p) => {
+      if (!x) return { status: "na", detail: "Pipeline runs aren't tracked here." };
+      if (x.runs === 0) return p.requireRun ? { status: "fail", detail: "No pipeline run found for the change's commits." } : { status: "na", detail: "No pipeline run found for the change's commits." };
+      if (x.failed) return { status: "fail", detail: `${x.failed} of ${x.runs} pipeline${x.runs === 1 ? "" : "s"} failed on the latest run.` };
+      if (x.running) return { status: "pending", detail: `${x.running} pipeline${x.running === 1 ? " is" : "s are"} still running.` };
+      if (x.passed < x.runs) return { status: "fail", detail: `${x.runs - x.passed} of ${x.runs} pipeline${x.runs === 1 ? " was" : "s were"} cancelled or didn't finish.` };
+      return { status: "pass", detail: `All ${x.runs} pipeline${x.runs === 1 ? "" : "s"} passed.` };
+    },
+  },
+  {
     key: "deploy-window",
     name: "Released inside the change window",
     description: "Production releases happen on working days inside agreed hours (UTC), when the owning team is available.",
@@ -201,6 +219,20 @@ export const POLICIES: PolicyDef[] = [
 ];
 
 export const POLICY_BY_KEY = new Map(POLICIES.map((p) => [p.key, p]));
+
+/** Plain-English settings for a preset entry, e.g. "maximum risk score 60/100" or "a run is required". */
+export function describeParams(key: string, params: Record<string, number> | undefined): string {
+  if (!params || !Object.keys(params).length) return "";
+  const def = POLICY_BY_KEY.get(key);
+  return Object.entries(params)
+    .map(([k, v]) => {
+      if (k === "requireRun") return v ? "a run is required" : "no run is fine";
+      const p = def?.params.find((x) => x.key === k);
+      const label = p ? p.label.charAt(0).toLowerCase() + p.label.slice(1) : k;
+      return `${label} ${v}${p?.unit ?? ""}`;
+    })
+    .join(", ");
+}
 
 export interface PolicySetting {
   key: string;
