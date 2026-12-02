@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { CURRENCIES, fmtMoney, type Currency } from "@/lib/downtime";
-import { METHODOLOGIES, METHODOLOGY_BY_ID } from "@/lib/methodology";
+import type { MethodologySummary } from "@/lib/methodology";
+import { MethodologyListProvider, MethodologyOptions, useMethodologies } from "../methodology/MethodologyList";
 import type { WorkspaceSettings } from "@/lib/workspace";
 import { Button } from "../ui/primitives";
 import { cn } from "@/lib/format";
@@ -23,7 +24,8 @@ const CRIT: Record<string, string> = {
 type SortKey = "risk" | "name" | "prs" | "failure";
 
 /** Service inventory: what each service is, how risky its changes are, and what it touches. */
-export function ServicesView({ inventory, admin = false }: { inventory: Inventory; admin?: boolean }) {
+export function ServicesView({ inventory, admin = false, methodologies }: { inventory: Inventory; admin?: boolean; methodologies?: MethodologySummary[] }) {
+  if (methodologies) return <MethodologyListProvider value={methodologies}><ServicesView inventory={inventory} admin={admin} /></MethodologyListProvider>;
   const canEdit = admin && inventory.mode === "live";
   const currency = inventory.settings.currency;
   const [q, setQ] = useState("");
@@ -105,7 +107,7 @@ function ServiceItem({ s, expanded, onToggle, canEdit, currency }: { s: ServiceR
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-[13px] font-semibold text-slate-900">{s.name}</span>
             {s.criticality && <Badge className={CRIT[s.criticality]}>{s.criticality} criticality</Badge>}
-            {s.methodology.id && <Badge className="bg-azure-50 text-azure-700 ring-azure-200">{METHODOLOGY_BY_ID.get(s.methodology.id)?.short}</Badge>}
+            {s.methodology.id && <MethodologyBadge id={s.methodology.id} />}
           </div>
           <div className="mt-0.5 truncate text-[11.5px] text-slate-500">{[s.audience, s.repository, s.language].filter(Boolean).join(" · ") || "No details declared"}</div>
         </div>
@@ -259,7 +261,8 @@ function DeliveryAndCost({ s, canEdit, currency }: { s: ServiceRow; canEdit: boo
     router.refresh();
     setTimeout(() => setState("idle"), 2000);
   };
-  const m = s.methodology.id ? METHODOLOGY_BY_ID.get(s.methodology.id) : null;
+  const { list: methodologyList, byId } = useMethodologies();
+  const m = s.methodology.id ? byId.get(s.methodology.id) : null;
   return (
     <div className="space-y-3 text-[12.5px]">
       <div>
@@ -267,7 +270,7 @@ function DeliveryAndCost({ s, canEdit, currency }: { s: ServiceRow; canEdit: boo
         {canEdit ? (
           <select value={method} onChange={(e) => setMethod(e.target.value)} className="mt-1 h-8 w-full rounded-md border border-slate-300 bg-white px-2 text-[12.5px]">
             <option value="">{s.methodology.source === "set in ReleaseIQ" ? "Use .releaseiq.yml or the default" : m ? `${m.short} (${s.methodology.source})` : "Not set"}</option>
-            {METHODOLOGIES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            <MethodologyOptions list={methodologyList} />
           </select>
         ) : (
           <p className="mt-1 text-slate-700">{m ? <>{m.name} <span className="text-slate-400">· {s.methodology.source}</span></> : <span className="text-slate-400">Not set</span>}</p>
@@ -297,6 +300,7 @@ function DeliveryAndCost({ s, canEdit, currency }: { s: ServiceRow; canEdit: boo
 
 /** Admins: currency, default downtime cost by criticality and the default methodology. */
 function SettingsPanel({ settings }: { settings: WorkspaceSettings }) {
+  const { list: methodologyList } = useMethodologies();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [v, setV] = useState({ currency: settings.currency, defaultMethodology: settings.defaultMethodology ?? "", high: String(settings.costByCriticality.high), medium: String(settings.costByCriticality.medium), low: String(settings.costByCriticality.low) });
@@ -335,7 +339,7 @@ function SettingsPanel({ settings }: { settings: WorkspaceSettings }) {
             <span className="text-slate-600">Default methodology</span>
             <select value={v.defaultMethodology} onChange={(e) => setV({ ...v, defaultMethodology: e.target.value })} className="mt-1 h-8 w-full rounded-md border border-slate-300 bg-white px-2">
               <option value="">None</option>
-              {METHODOLOGIES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              <MethodologyOptions list={methodologyList} />
             </select>
           </label>
           <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-5">
@@ -351,3 +355,8 @@ function SettingsPanel({ settings }: { settings: WorkspaceSettings }) {
 }
 
 const Label = ({ children }: { children: string }) => <span className="w-24 shrink-0 text-[11px] text-slate-400 lg:hidden">{children}</span>;
+
+function MethodologyBadge({ id }: { id: string }) {
+  const { byId } = useMethodologies();
+  return <Badge className="bg-azure-50 text-azure-700 ring-azure-200">{byId.get(id)?.short ?? "Unknown"}</Badge>;
+}

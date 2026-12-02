@@ -12,7 +12,7 @@ export function ApplyPreset({ id, name }: { id: string; name: string }) {
   const apply = async () => {
     if (!window.confirm(`Apply the ${name} policy preset? It changes the workspace's policies (shared by every repository). Each change is recorded in the audit log.`)) return;
     setState("busy");
-    const r = await fetch(`/api/methodologies/${id}/preset`, { method: "POST" }).catch(() => null);
+    const r = await fetch(`/api/methodologies/${encodeURIComponent(id)}/preset`, { method: "POST" }).catch(() => null);
     if (!r?.ok) return setState(((await r?.json().catch(() => null)) as { error?: string } | null)?.error ?? "Couldn't apply the preset");
     setState("done");
     router.refresh();

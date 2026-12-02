@@ -10,7 +10,11 @@ import { getPolicySettings, governanceFor, listSubjects, syncApprovals } from "@
 import { describeParams, POLICY_BY_KEY } from "@/lib/governance/policies";
 import { liveContext } from "@/lib/live/page";
 import { repositoriesOf } from "@/lib/live/views";
-import { evaluateConformance, METHODOLOGIES, METHODOLOGY_BY_ID } from "@/lib/methodology";
+import { BLOCKS, BUILTIN_DEFS, ENVIRONMENTS, evaluateConformance, METHODOLOGIES, METRICS, type Methodology } from "@/lib/methodology";
+import { listCustom, methodologiesFor, resolveMethodology, usageOf } from "@/lib/methodology/custom";
+import { MethodologyStudio, UseAsTemplate, type Catalog } from "@/components/methodology/MethodologyStudio";
+import { POLICIES } from "@/lib/governance/policies";
+import { APPROVAL_ROLES } from "@/lib/roles";
 import { getSettings, methodologyFor } from "@/lib/workspace";
 
 export const metadata = { title: "Methodologies · ReleaseIQ" };
@@ -27,7 +31,9 @@ interface RepoRow {
 }
 
 export default async function Page() {
-  const { db, user, live, owner, scope } = await liveContext();
+  const { db, user, live, owner, scope, orgStatus } = await liveContext();
+  const all: Methodology[] = user && live ? methodologiesFor(db, user.id) : METHODOLOGIES;
+  const byId = new Map(all.map((m) => [m.id, m]));
   let rows: RepoRow[];
   let defaultMethodology: string | null = null;
   if (user && live) {
@@ -38,12 +44,13 @@ export default async function Page() {
     // Same inputs as Release Details (approvals included), so the averages match the per-change scores
     const subjects = listSubjects(db, user.id, { repos: scope }).map((s) => {
       const g = governanceFor(db, user.id, s, policy);
-      return { ...s, approvalsComplete: g.current.length ? g.current.every((x) => x.status === "approved") : null, traceability: g.traceability, pipelines: g.pipelines };
+      return { ...s, approvalsComplete: g.current.length ? g.current.every((x) => x.status === "approved") : null, approvals: g.current.map((x) => ({ role: x.role, status: x.status })), traceability: g.traceability, pipelines: g.pipelines };
     });
     rows = repositoriesOf(db, user.id).filter((r) => !scope || scope.includes(r.id)).map((r) => {
       const m = methodologyFor(db, user.id, r.id, settings);
-      const scores = m.methodology
-        ? subjects.filter((s) => s.repositoryId === r.id).map((s) => evaluateConformance(m.methodology!, { kind: s.type, signals: s.assessment.signals, approvalsComplete: s.approvalsComplete, traceability: s.traceability, pipelines: s.pipelines })?.score).filter((x): x is number => typeof x === "number")
+      const method = resolveMethodology(db, user.id, m.methodology);
+      const scores = method
+        ? subjects.filter((s) => s.repositoryId === r.id).map((s) => evaluateConformance(method, { kind: s.type, signals: s.assessment.signals, approvalsComplete: s.approvalsComplete, approvals: s.approvals, traceability: s.traceability, pipelines: s.pipelines })?.score).filter((x): x is number => typeof x === "number")
         : [];
       return { name: r.full_name, methodology: m.methodology, source: m.source, conformance: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null, checked: scores.length };
     });
@@ -52,6 +59,13 @@ export default async function Page() {
   }
   const usedBy = (id: string) => rows.filter((r) => r.methodology === id).map((r) => r.name);
   const admin = !!user?.admin && live;
+  const catalog: Catalog = {
+    blocks: BLOCKS.map((b) => ({ id: b.id, label: b.label, description: b.description, params: b.params })),
+    metrics: METRICS.map((m) => ({ id: m.id, label: m.label, unit: m.unit })),
+    roles: [...APPROVAL_ROLES],
+    environments: [...ENVIRONMENTS],
+    policies: POLICIES.map((p) => ({ key: p.key, name: p.name, params: p.params })),
+  };
 
   return (
     <>
@@ -60,14 +74,14 @@ export default async function Page() {
         crumbs={[{ label: owner, href: "/dashboard" }, { label: "Governance" }, { label: "Methodologies" }]}
         icon="layers"
         title="Methodologies"
-        subtitle="How each team delivers software (Scrum, Kanban, TDD, Waterfall…), checked on every pull request and release · conformance sits next to the risk score and never changes it"
+        subtitle="How each team delivers software: the built-ins (Scrum, Kanban, TDD, Waterfall…) or your organisation\u2019s own framework, with its stage gates and sign-offs, checked on every pull request and release · conformance sits next to the risk score and never changes it"
       />
       <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6">
         <Card>
           <CardHeader
             icon="git"
             title="Your repositories"
-            description={live ? <>Set per repository on the <Link href="/services" className="font-medium text-azure-700 hover:underline">Services</Link> page, or declare <code className="rounded bg-slate-100 px-1 font-mono text-[12px]">methodology: scrum</code> in the repository&apos;s .releaseiq.yml{defaultMethodology ? ` · workspace default: ${METHODOLOGY_BY_ID.get(defaultMethodology)?.short}` : ""}</> : "Each Contoso Bank team works differently"}
+            description={live ? <>Set per repository on the <Link href="/services" className="font-medium text-azure-700 hover:underline">Services</Link> page, or declare <code className="rounded bg-slate-100 px-1 font-mono text-[12px]">methodology: scrum</code> in the repository&apos;s .releaseiq.yml{defaultMethodology ? ` · workspace default: ${byId.get(defaultMethodology)?.short ?? defaultMethodology}` : ""}</> : "Each Contoso Bank team works differently"}
           />
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px]">
@@ -78,7 +92,7 @@ export default async function Page() {
                 {rows.map((r) => (
                   <tr key={r.name}>
                     <td className="px-5 py-2.5 font-mono text-[12.5px] text-slate-800">{r.name}</td>
-                    <td className="px-3 py-2.5">{r.methodology ? METHODOLOGY_BY_ID.get(r.methodology)?.name : <span className="text-slate-400">Not set</span>}</td>
+                    <td className="px-3 py-2.5">{r.methodology ? <>{byId.get(r.methodology)?.name ?? r.methodology}{byId.get(r.methodology)?.custom && <span className="ml-1.5 rounded bg-azure-50 px-1 py-px text-[10.5px] font-semibold text-azure-700">v{byId.get(r.methodology)?.version}</span>}</> : <span className="text-slate-400">Not set</span>}</td>
                     <td className="px-3 py-2.5 text-slate-500">{r.source}</td>
                     <td className="px-5 py-2.5 text-right tabular-nums">
                       {r.conformance === null ? <span className="text-slate-400">{r.methodology && live ? "No open changes" : "n/a"}</span> : <span className={cn("font-semibold", r.conformance >= 80 ? "text-emerald-700" : r.conformance >= 50 ? "text-amber-700" : "text-red-700")}>{r.conformance}% <span className="font-normal text-slate-400">· {r.checked} change{r.checked === 1 ? "" : "s"}</span></span>}
@@ -91,6 +105,18 @@ export default async function Page() {
           </div>
         </Card>
 
+        {user && live && (
+          <MethodologyStudio
+            custom={listCustom(db, user.id).map((c) => ({ id: c.id, slug: c.slug, version: c.version, versions: c.versions, definition: c.definition, createdBy: c.createdBy, createdAt: c.createdAt, usage: usageOf(db, user.id, c.id) }))}
+            templates={BUILTIN_DEFS}
+            catalog={catalog}
+            admin={admin}
+            limit={orgStatus?.plan.methodologies ?? null}
+            planName={orgStatus?.plan.name ?? null}
+          />
+        )}
+
+        <h2 className="pt-2 text-[15px] font-semibold text-slate-900">Built-in methodologies</h2>
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
           {METHODOLOGIES.map((m) => {
             const users = usedBy(m.id);
@@ -122,7 +148,7 @@ export default async function Page() {
                   </div>
                   {users.length > 0 && <p className="text-[12px] text-slate-500">Used by {users.join(", ")}</p>}
                 </div>
-                {admin && <div className="border-t border-slate-100 px-5 py-3"><ApplyPreset id={m.id} name={m.short} /></div>}
+                {admin && <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-5 py-3"><ApplyPreset id={m.id} name={m.short} /><UseAsTemplate id={m.id} /></div>}
               </Card>
             );
           })}

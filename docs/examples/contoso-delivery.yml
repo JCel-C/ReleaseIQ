@@ -1,0 +1,59 @@
+# An example of an organisation's own delivery methodology.
+# Import it on Methodologies → Your organisation's methodologies → Import YAML or JSON,
+# or validate it from CI:  curl -X POST $RELEASEIQ/api/methodologies/validate -d '{"text": "..."}'
+# Editor support (VS Code YAML): # yaml-language-server: $schema=https://<your ReleaseIQ>/api/methodologies/schema
+
+id: contoso-delivery
+name: Contoso Delivery Framework
+short: CDF
+summary: Two-week increments, SIT and UAT before production, and CAB sign-off for every release.
+
+practices:
+  - id: increments
+    use: cadence
+    params: { days: 14 }
+  - id: small-releases
+    use: small-batch
+    params: { max: 12 }
+  - id: reviewed
+    use: peer-review
+    weight: 3               # counts three times as much in the conformance score
+  - id: traced
+    use: traced
+    params: { min: 1 }      # every pull request names its Jira / Azure Boards item
+  - id: tested
+    use: tests
+  - id: pipeline
+    use: pipeline
+  - id: uat-first
+    use: environment
+    params: { environment: uat }
+  - id: change-window
+    use: change-window
+    params: { days: [2, 3, 4], startHour: 7, endHour: 15 }
+  - id: no-newcomers-alone
+    use: rule
+    name: New joiners pair on production releases
+    params: { metric: first_time_authors, max: 0 }
+
+gates:
+  - id: build
+    name: Built and reviewed
+    requires: { practices: [reviewed, tested], pipeline: true }
+  - id: sit
+    name: System integration tested
+    requires: { environment: qa }
+  - id: uat
+    name: UAT passed
+    requires: { environment: uat }
+  - id: cab
+    name: CAB sign-off
+    requires: { approvals: [Change Advisory Board] }
+
+requiredApprovals: [Change Advisory Board]
+
+preset:
+  - { key: approvals-complete, mode: block }
+  - { key: work-items-linked, mode: block, params: { minLinked: 100 } }
+  - { key: pipeline-passed, mode: block, params: { requireRun: 1 } }
+  - { key: deploy-window, mode: block, params: { startHour: 7, endHour: 15 } }

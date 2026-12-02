@@ -4,22 +4,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { describeParams, POLICY_BY_KEY } from "@/lib/governance/policies";
-import { METHODOLOGIES, METHODOLOGY_BY_ID } from "@/lib/methodology";
+import type { MethodologySummary } from "@/lib/methodology";
+import { MethodologyOptions } from "./MethodologyList";
 import { GOVERNANCE_CHANGED } from "../governance/actions";
 import { Button, Card, CardHeader } from "../ui/primitives";
 
 /** Policies page: pick a delivery methodology, preview its preset, apply it and optionally make it the default. */
-export function MethodologyPicker({ current, admin }: { current: string | null; admin: boolean }) {
+export function MethodologyPicker({ current, admin, methodologies }: { current: string | null; admin: boolean; methodologies: MethodologySummary[] }) {
+  const byId = new Map(methodologies.map((x) => [x.id, x]));
   const router = useRouter();
   const [id, setId] = useState(current ?? "scrum");
   const [makeDefault, setMakeDefault] = useState(!current);
   const [state, setState] = useState<"idle" | "busy" | "done" | string>("idle");
-  const m = METHODOLOGY_BY_ID.get(id)!;
+  const m = byId.get(id) ?? methodologies[0];
 
   const apply = async () => {
     if (!window.confirm(`Apply the ${m.short} policy preset? It changes the workspace's policies, which every repository shares. Each change is recorded in the audit log.`)) return;
     setState("busy");
-    const r = await fetch(`/api/methodologies/${id}/preset`, { method: "POST" }).catch(() => null);
+    const r = await fetch(`/api/methodologies/${encodeURIComponent(id)}/preset`, { method: "POST" }).catch(() => null);
     if (!r?.ok) return setState(((await r?.json().catch(() => null)) as { error?: string } | null)?.error ?? "Couldn't apply the preset");
     if (makeDefault) await fetch("/api/workspace/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ defaultMethodology: id }) }).catch(() => null);
     setState("done");
@@ -32,14 +34,14 @@ export function MethodologyPicker({ current, admin }: { current: string | null; 
       <CardHeader
         icon="layers"
         title="Delivery methodology"
-        description={<>Workspace default: <strong className="font-medium text-slate-700">{current ? METHODOLOGY_BY_ID.get(current)?.name : "not set"}</strong>. Each repository can have its own on the <Link href="/services" className="font-medium text-azure-700 hover:underline">Services</Link> page or in its .releaseiq.yml. <Link href="/methodologies" className="font-medium text-azure-700 hover:underline">About methodologies</Link></>}
+        description={<>Workspace default: <strong className="font-medium text-slate-700">{current ? byId.get(current)?.name ?? "not set" : "not set"}</strong>. Each repository can have its own on the <Link href="/services" className="font-medium text-azure-700 hover:underline">Services</Link> page or in its .releaseiq.yml. <Link href="/methodologies" className="font-medium text-azure-700 hover:underline">About methodologies</Link></>}
       />
       {admin ? (
         <div className="space-y-3 px-5 pb-5">
           <label className="block max-w-sm">
             <span className="text-[12px] font-medium text-slate-700">Methodology</span>
             <select value={id} onChange={(e) => { setId(e.target.value); setState("idle"); }} aria-label="Methodology" className="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-[13px]">
-              {METHODOLOGIES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              <MethodologyOptions list={methodologies} />
             </select>
           </label>
           <p className="text-[12.5px] text-slate-600">{m.summary}</p>

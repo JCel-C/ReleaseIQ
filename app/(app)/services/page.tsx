@@ -1,3 +1,5 @@
+import { METHODOLOGIES, summarizeMethodology } from "@/lib/methodology";
+import { methodologiesFor } from "@/lib/methodology/custom";
 import { DemoBanner } from "@/components/live/parts";
 import { ServicesView } from "@/components/services/ServicesView";
 import { PageHeader } from "@/components/shell/PageHeader";
@@ -19,7 +21,7 @@ export default async function Page() {
         icon="server"
         subtitle={`Every service you ship, its release risk, open changes and what depends on it · ${inventory.totals.services} service${inventory.totals.services === 1 ? "" : "s"}`}
       />
-      <ServicesView inventory={inventory} admin={!!user?.admin} />
+      <ServicesView inventory={inventory} admin={!!user?.admin} methodologies={(user && live ? methodologiesFor(db, user.id) : METHODOLOGIES).map(summarizeMethodology)} />
     </>
   );
 }

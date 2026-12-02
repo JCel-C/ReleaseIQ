@@ -36,14 +36,30 @@ export function MethodologyCard({ conformance, source, admin }: { conformance: C
       <CardHeader
         icon="layers"
         title="Delivery methodology"
-        description={<>{c.methodology.name} · {source}</>}
+        description={<>{c.methodology.name}{c.methodology.version ? ` (version ${c.methodology.version})` : ""} · {source.replace(/ · version \d+$/, "")}</>}
         action={<span className={cn("inline-flex items-center rounded-md px-2 py-0.5 text-[12px] font-medium ring-1 ring-inset", LEVEL[c.level])}>{c.score === null ? c.level : `${c.score}% · ${c.level}`}</span>}
       />
       {c.score !== null && (
         <div className="px-5">
           <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-            <div className={cn("h-full rounded-full", c.score >= 80 ? "bg-emerald-500" : c.score >= 50 ? "bg-amber-500" : "bg-red-500")} style={{ width: `${c.score}%` }} />
+            <div className={cn("riq-grow h-full rounded-full", c.score >= 80 ? "bg-emerald-500" : c.score >= 50 ? "bg-amber-500" : "bg-red-500")} style={{ width: `${c.score}%` }} />
           </div>
+        </div>
+      )}
+      {c.gates && c.gates.length > 0 && (
+        <div className="mx-5 mt-3 rounded-md bg-slate-50 px-3 py-2.5 ring-1 ring-inset ring-slate-200">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <span>Stage gates</span>
+            <span className="normal-case tracking-normal text-slate-600">{c.stage ? <>Reached <strong className="font-semibold text-slate-800">{c.stage}</strong></> : "No gate passed yet"}</span>
+          </div>
+          <ol className="mt-2 space-y-1.5">
+            {c.gates.map((g, i) => (
+              <li key={g.id} className="flex items-start gap-2 text-[12.5px]">
+                <span className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10.5px] font-semibold", g.status === "passed" ? "bg-emerald-500 text-white" : g.status === "blocked" ? "bg-red-500 text-white" : "bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-300")}>{g.status === "passed" ? <Icon name="check" className="h-3 w-3" strokeWidth={3} /> : i + 1}</span>
+                <div className="min-w-0"><span className="font-medium text-slate-800">{g.name}</span> <span className="text-slate-500">· {g.detail}</span></div>
+              </li>
+            ))}
+          </ol>
         </div>
       )}
       <ul className="divide-y divide-slate-100 pt-2">

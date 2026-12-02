@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { traceabilityOf } from "../workitems/links";
 import { changePipelines, pipelineGateOf } from "../pipelines/store";
+import { defaultMethodologyOf, repositoryMethodology } from "../methodology/assign";
 import type { Assessment } from "../engine/types";
 import { publish } from "../live/bus";
 import { audit } from "./audit";
@@ -119,9 +120,20 @@ export function syncApprovals(db: DatabaseSync, userId: number): { requested: nu
     `INSERT OR IGNORE INTO approvals (user_id, repository_id, subject_type, subject_ref, subject_label, author_login, input_hash, role, reason) VALUES (?,?,?,?,?,?,?,?,?)`,
   );
   const live = new Set<string>();
+  // Roles the repository's methodology always requires (e.g. CAB for every release), on top of the engine's
+  const defaultId = defaultMethodologyOf(db, userId);
+  const byRepo = new Map<number, { role: string; reason: string }[]>();
+  const required = (repositoryId: number) => {
+    if (!byRepo.has(repositoryId)) {
+      const m = repositoryMethodology(db, userId, repositoryId, defaultId);
+      byRepo.set(repositoryId, (m?.requiredApprovals ?? []).map((role) => ({ role, reason: `Required by ${m!.name}${m!.custom ? ` (version ${m!.version})` : ""} for every change.` })));
+    }
+    return byRepo.get(repositoryId)!;
+  };
   for (const s of subjects) {
     live.add(`${s.type}:${s.repositoryId}:${s.ref}`);
-    const roles = s.assessment.narrative?.deploymentStrategy?.approvals ?? [];
+    const engineRoles = s.assessment.narrative?.deploymentStrategy?.approvals ?? [];
+    const roles = [...engineRoles, ...required(s.repositoryId).filter((x) => !engineRoles.some((e) => e.role === x.role))];
     let created = 0;
     for (const r of roles) created += Number(ins.run(userId, s.repositoryId, s.type, s.ref, s.label, s.author, s.assessment.inputHash, r.role, r.reason).changes);
     // Reopened change: requests closed without a decision become pending again for the same assessment

@@ -17,17 +17,8 @@ import { assertCanAddMember, OrgError } from "./org";
  * Until anyone is added, the owner holds every role, so a one-person setup works as before.
  */
 
-/** Every role the engine can request (lib/engine/narrative.ts). tests/team.test.mts keeps the two in sync. */
-export const APPROVAL_ROLES = [
-  "Engineering lead",
-  "Security",
-  "Database owner / DBA",
-  "Data owner",
-  "Finance operations",
-  "Platform / SRE",
-  "API owner",
-  "Change Advisory Board",
-] as const;
+export { APPROVAL_ROLES } from "./roles";
+import { APPROVAL_ROLES } from "./roles";
 
 /** The signed-in person, resolved to the workspace they work in. `id` is the workspace (data scope). */
 export interface Viewer extends UserRow {
