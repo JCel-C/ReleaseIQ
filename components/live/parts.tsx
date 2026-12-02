@@ -60,7 +60,7 @@ export function LiveTable({ items, compact = false, empty, gates }: { items: Liv
         </thead>
         <tbody className="divide-y divide-slate-100">
           {items.map((r) => (
-            <tr key={r.key} className="group hover:bg-slate-50/80">
+            <tr key={r.key} className="group transition-colors duration-150 hover:bg-azure-50/50">
               <td className="px-5 py-3">
                 <Link href={r.href} className="block">
                   <div className="flex items-center gap-2">

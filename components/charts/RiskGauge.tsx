@@ -15,7 +15,7 @@ export function RiskGauge({ score, level, size = 180, projected }: { score: numb
       {projected !== undefined && projected < score && (
         <path d={arc} fill="none" stroke={color} strokeOpacity="0.22" strokeWidth="14" strokeLinecap="round" strokeDasharray={`${(score / 100) * c} ${c}`} />
       )}
-      <path d={arc} fill="none" stroke={color} strokeWidth="14" strokeLinecap="round" strokeDasharray={`${((projected ?? score) / 100) * c} ${c}`} style={{ opacity: projected !== undefined ? 1 : 1 }} />
+      <path d={arc} fill="none" stroke={color} strokeWidth="14" strokeLinecap="round" strokeDasharray={`${((projected ?? score) / 100) * c} ${c}`} className="riq-sweep" style={{ ["--riq-len" as string]: `${((projected ?? score) / 100) * c}` }} />
       {[30, 55, 75].map((t) => {
         const [x1, y1] = pt(t, 58);
         const [x2, y2] = pt(t, 64);

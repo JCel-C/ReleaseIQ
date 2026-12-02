@@ -73,7 +73,7 @@ export function OrganisationView({ org, state, plans, admin }: { org: Organizati
           {plans.map((p) => {
             const current = p.id === org.plan;
             return (
-              <div key={p.id} className={cn("flex flex-col rounded-lg p-4 ring-1", current ? "bg-azure-50/60 ring-azure-300" : "ring-slate-200")}>
+              <div key={p.id} className={cn("riq-lift flex flex-col rounded-lg p-4 ring-1 hover:ring-azure-300", current ? "bg-azure-50/60 ring-azure-300" : "ring-slate-200")}>
                 <div className="flex items-center justify-between"><span className="text-[14px] font-semibold text-slate-900">{p.name}</span>{current && <span className="rounded-full bg-azure-600 px-2 py-0.5 text-[10.5px] font-semibold text-white">Current</span>}</div>
                 <p className="mt-1 flex-1 text-[12.5px] leading-relaxed text-slate-600">{p.summary}</p>
                 <p className="mt-2 text-[12px] text-slate-700">{p.repositories ?? "Unlimited"} repositories · {p.members ?? "Unlimited"} people</p>
