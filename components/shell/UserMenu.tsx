@@ -43,8 +43,8 @@ export function UserMenu() {
           <div className="text-[12px] font-medium">Demo user</div>
           <div className="text-[10px] text-white/50">Contoso Bank · sample data</div>
         </div>
-        <a href={session.configured ? "/api/auth/github/login" : "/connect"} className="flex h-7 items-center gap-1.5 rounded-md bg-white/10 px-2.5 text-[12px] font-medium ring-1 ring-inset ring-white/15 hover:bg-white/20">
-          <Icon name="git" className="h-3.5 w-3.5" />
+        <a href={session.configured ? "/signin" : "/connect"} className="flex h-7 items-center gap-1.5 rounded-md bg-white/10 px-2.5 text-[12px] font-medium ring-1 ring-inset ring-white/15 hover:bg-white/20">
+          <Icon name="users" className="h-3.5 w-3.5" />
           Sign in
         </a>
       </div>

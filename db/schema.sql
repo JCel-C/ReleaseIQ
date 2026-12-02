@@ -482,3 +482,47 @@ CREATE TABLE IF NOT EXISTS pipeline_runs (
   PRIMARY KEY (user_id, provider, run_id)
 );
 CREATE INDEX IF NOT EXISTS idx_pipeline_runs_sha ON pipeline_runs(user_id, commit_sha);
+
+-- ---------------------------------------------------------------------------
+-- Microsoft Entra ID per workspace (lib/entra): the app registration used to look people up,
+-- sign them in with Microsoft and send the welcome email from a Microsoft 365 mailbox.
+-- The client secret is AES-256-GCM encrypted with SESSION_SECRET and never returned.
+CREATE TABLE IF NOT EXISTS entra_settings (
+  owner_user_id   INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  tenant          TEXT    NOT NULL,              -- tenant ID or primary domain as entered
+  tenant_id       TEXT,                          -- tenant GUID, learnt from the first token
+  client_id       TEXT    NOT NULL,
+  secret_enc      TEXT    NOT NULL,
+  sender          TEXT    NOT NULL,              -- mailbox the welcome email is sent from
+  last_test_at    TEXT,
+  last_error      TEXT,
+  updated_by      TEXT    NOT NULL,
+  updated_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+-- The Entra identity confirmed for a team member added by work email.
+CREATE TABLE IF NOT EXISTS member_entra (
+  member_id       INTEGER PRIMARY KEY REFERENCES team_members(id) ON DELETE CASCADE,
+  tenant_id       TEXT    NOT NULL,
+  object_id       TEXT    NOT NULL,              -- Entra user object id (the id_token "oid")
+  email           TEXT    NOT NULL,
+  upn             TEXT,
+  display_name    TEXT,
+  job_title       TEXT,
+  department      TEXT,
+  user_type       TEXT,                          -- Member | Guest
+  account_enabled INTEGER NOT NULL DEFAULT 1,
+  verified_at     TEXT    NOT NULL,              -- last directory check
+  signed_in_at    TEXT,                          -- last Microsoft sign-in
+  welcome_sent_at TEXT,
+  welcome_error   TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_member_entra_oid ON member_entra(tenant_id, object_id);
+
+-- People who sign in with Microsoft (no GitHub account): users.github_id is negative for them.
+CREATE TABLE IF NOT EXISTS entra_users (
+  user_id         INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  tenant_id       TEXT    NOT NULL,
+  object_id       TEXT    NOT NULL,
+  UNIQUE (tenant_id, object_id)
+);
