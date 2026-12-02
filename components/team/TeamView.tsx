@@ -63,7 +63,7 @@ function MemberRow({ m, roles, me }: { m: TeamMember; roles: string[]; me: Me })
   const isMe = m.login.toLowerCase() === me.login.toLowerCase();
 
   const [note, setNote] = useState<string | null>(null);
-  const post = async (what: "welcome" | "verify") => {
+  const post = async (what: "welcome" | "verify" | "reset-mfa") => {
     setBusy(true);
     setErr(null);
     setNote(null);
@@ -72,7 +72,7 @@ function MemberRow({ m, roles, me }: { m: TeamMember; roles: string[]; me: Me })
     setBusy(false);
     if (!r?.ok) setErr(b?.error ?? "Couldn't reach Microsoft Entra");
     else if (what === "welcome") (b?.sent ? setNote(`Welcome email sent to ${m.entra?.email}.`) : setErr(`Email failed: ${(b as { error?: string })?.error ?? "unknown error"}`));
-    else setNote("Checked in Microsoft Entra.");
+    else setNote(what === "verify" ? "Checked in Microsoft Entra." : "Multi-factor authentication reset. They'll set up a new authenticator app at their next login.");
     router.refresh();
   };
   const call = async (method: "PATCH" | "DELETE", body?: unknown) => {
@@ -105,6 +105,7 @@ function MemberRow({ m, roles, me }: { m: TeamMember; roles: string[]; me: Me })
             {isMe && <Tag className="bg-slate-100 text-slate-600">You</Tag>}
             {m.entra && (m.entra.enabled ? <Tag className="bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200">Confirmed in Microsoft Entra</Tag> : <Tag className="bg-red-50 text-red-700 ring-1 ring-inset ring-red-200">Disabled in Microsoft Entra</Tag>)}
             {m.entra?.guest && <Tag className="bg-slate-100 text-slate-600">Guest</Tag>}
+            {m.mfa && <Tag className="bg-slate-50 text-slate-600 ring-1 ring-inset ring-slate-200">Authenticator app set up</Tag>}
             {!m.joined && <Tag className="bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200">Hasn&apos;t signed in yet</Tag>}
           </div>
           {m.entra && (
@@ -142,6 +143,7 @@ function MemberRow({ m, roles, me }: { m: TeamMember; roles: string[]; me: Me })
             <Button icon="settings" onClick={() => setEdit(true)}>Edit roles</Button>
             {m.entra && <Button icon="send" onClick={() => post("welcome")} disabled={busy}>{m.entra.welcomeSentAt ? "Resend email" : "Send email"}</Button>}
             {m.entra && <Button icon="refresh" onClick={() => post("verify")} disabled={busy}>Check in Entra</Button>}
+            {!m.isOwner && !isMe && m.mfa && <Button icon="shield" onClick={() => { if (window.confirm(`Reset multi-factor authentication for ${m.name || m.login}? Their authenticator app and recovery codes stop working, they're logged out, and they set up a new app at their next login.`)) post("reset-mfa"); }} disabled={busy}>Reset MFA</Button>}
             {!m.isOwner && (
               <Button icon="x" onClick={() => { if (window.confirm(`Remove ${m.name || m.login} from the team? Their access ends straight away.`)) call("DELETE"); }} disabled={busy}>
                 Remove

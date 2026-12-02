@@ -20,7 +20,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
               <Link href="/dashboard" className="rounded-md bg-iq-500 px-3 py-1.5 font-medium text-navy-900 hover:bg-iq-400">Open dashboard</Link>
             ) : (
               <>
-                <Link href="/signin" className="rounded-md px-3 py-1.5 text-white/80 hover:bg-white/10 hover:text-white">Sign in</Link>
+                <Link href="/signin" className="rounded-md px-3 py-1.5 font-medium text-white hover:bg-white/10">Log in</Link>
                 <Link href="/signup" className="rounded-md bg-iq-500 px-3 py-1.5 font-medium text-navy-900 hover:bg-iq-400">Start free trial</Link>
               </>
             )}

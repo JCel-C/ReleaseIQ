@@ -52,6 +52,8 @@ export interface TeamMember {
   addedAt: string;
   /** Present for people added by work email: the identity confirmed in Microsoft Entra. */
   entra: EntraIdentity | null;
+  /** Has set up a ReleaseIQ authenticator app. */
+  mfa: boolean;
 }
 
 export interface EntraIdentity {
@@ -164,17 +166,18 @@ export function listTeam(db: DatabaseSync, ownerId: number): TeamMember[] {
        FROM team_members t LEFT JOIN users u ON u.id = t.user_id LEFT JOIN member_entra e ON e.member_id = t.id WHERE t.owner_user_id = ? ORDER BY t.login`,
     )
     .all(ownerId) as unknown as (Row & EntraCols & { name: string | null; avatar_url: string | null })[];
+  const hasMfa = (userId: number) => Boolean(db.prepare(`SELECT 1 FROM user_mfa WHERE user_id = ? AND confirmed_at IS NOT NULL`).get(userId));
   const out: TeamMember[] = [];
   if (owner) {
     const self = rows.find((r) => r.login.toLowerCase() === owner.login.toLowerCase());
-    out.push({ id: self?.id ?? 0, login: owner.login, name: owner.name, avatarUrl: owner.avatar_url, roles: self ? parseRoles(self.roles) : [...APPROVAL_ROLES], admin: true, isOwner: true, joined: true, addedBy: owner.login, addedAt: self?.added_at ?? "", entra: null });
+    out.push({ id: self?.id ?? 0, login: owner.login, name: owner.name, avatarUrl: owner.avatar_url, roles: self ? parseRoles(self.roles) : [...APPROVAL_ROLES], admin: true, isOwner: true, joined: true, addedBy: owner.login, addedAt: self?.added_at ?? "", entra: null, mfa: hasMfa(owner.id) });
   }
   for (const r of rows) {
     if (owner && r.login.toLowerCase() === owner.login.toLowerCase()) continue;
     const entra: EntraIdentity | null = r.e_email
       ? { email: r.e_email, upn: r.e_upn, displayName: r.e_name, jobTitle: r.e_job, department: r.e_dept, guest: r.e_type === "Guest", enabled: Boolean(r.e_enabled), verifiedAt: r.e_verified!, signedInAt: r.e_signed, welcomeSentAt: r.e_sent, welcomeError: r.e_err }
       : null;
-    out.push({ id: r.id, login: r.login, name: r.name ?? entra?.displayName ?? null, avatarUrl: r.avatar_url, roles: parseRoles(r.roles), admin: Boolean(r.is_admin), isOwner: false, joined: r.user_id !== null || Boolean(r.e_signed), addedBy: r.added_by, addedAt: r.added_at, entra });
+    out.push({ id: r.id, login: r.login, name: r.name ?? entra?.displayName ?? null, avatarUrl: r.avatar_url, roles: parseRoles(r.roles), admin: Boolean(r.is_admin), isOwner: false, joined: r.user_id !== null || Boolean(r.e_signed), addedBy: r.added_by, addedAt: r.added_at, entra, mfa: r.user_id !== null && hasMfa(r.user_id) });
   }
   return out;
 }

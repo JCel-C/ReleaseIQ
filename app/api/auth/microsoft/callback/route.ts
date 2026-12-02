@@ -20,8 +20,9 @@ export async function GET(req: NextRequest) {
   if (p.get("error")) return fail(p.get("error") === "access_denied" ? "Sign-in was cancelled." : (p.get("error_description") ?? "Microsoft sign-in failed.").split(/\r?\n/)[0]);
   try {
     const r = await completeMicrosoftSignIn(getDb(), { code: p.get("code") ?? "", state: p.get("state") ?? "", cookie: req.cookies.get(MS_STATE_COOKIE)?.value }, appUrl);
-    await startSession(r.userId);
-    const res = NextResponse.redirect(`${appUrl}/dashboard`);
+    await startSession(r.userId, { method: "microsoft", providerMfa: r.providerMfa, next: "/dashboard" });
+    // Microsoft confirmed MFA: done. Otherwise finish with an authenticator code.
+    const res = NextResponse.redirect(`${appUrl}${r.providerMfa ? "/dashboard" : "/signin/mfa"}`);
     res.cookies.delete(MS_STATE_COOKIE);
     return res;
   } catch (e) {

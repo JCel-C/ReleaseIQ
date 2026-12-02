@@ -39,6 +39,15 @@ function OrgRow({ o, plans }: { o: OrgSummary; plans: { id: PlanId; name: string
     if (!r?.ok) setErr(b?.error ?? "Couldn't save");
     router.refresh();
   };
+  const reset = async () => {
+    if (!window.confirm(`Reset multi-factor authentication for ${o.ownerLogin}, the owner of ${o.name}? Only do this after confirming who they are. They set up a new authenticator app at their next login.`)) return;
+    setBusy(true);
+    setErr(null);
+    const r = await fetch(`/api/platform/orgs/${o.id}/reset-mfa`, { method: "POST" }).catch(() => null);
+    setBusy(false);
+    if (!r?.ok) setErr("Couldn't reset multi-factor authentication");
+    router.refresh();
+  };
   const s = o.state;
   const status = s.suspended ? { t: "Suspended", c: "bg-red-50 text-red-700" } : s.trialEnded ? { t: "Trial ended", c: "bg-red-50 text-red-700" } : o.plan === "trial" ? { t: `Trial · ${s.trialDaysLeft}d left`, c: "bg-amber-50 text-amber-800" } : { t: "Active", c: "bg-emerald-50 text-emerald-700" };
   return (
@@ -61,6 +70,7 @@ function OrgRow({ o, plans }: { o: OrgSummary; plans: { id: PlanId; name: string
             {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
           {o.plan === "trial" && <Button onClick={() => act({ extendTrialDays: 14 })} disabled={busy}>Extend trial 14 days</Button>}
+          <Button icon="shield" onClick={() => reset()} disabled={busy}>Reset owner MFA</Button>
           {o.status === "active" ? (
             <Button icon="x" onClick={() => act({ status: "suspended" }, `Suspend ${o.name}? Its people can still read, but nothing can be changed and syncs stop.`)} disabled={busy}>Suspend</Button>
           ) : (
