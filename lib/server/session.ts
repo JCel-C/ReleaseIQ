@@ -8,6 +8,7 @@ import { GitHubClient } from "./github";
 
 export const SESSION_COOKIE = "riq_session";
 export const STATE_COOKIE = "riq_oauth_state";
+export const MS_STATE_COOKIE = "riq_ms_state";
 const SESSION_DAYS = 30;
 
 const secure = () => process.env.NODE_ENV === "production" && isPublic();
@@ -46,4 +47,9 @@ export function githubFor(userId: number): GitHubClient | null {
 
 export function oauthStateCookie(state: string) {
   return { name: STATE_COOKIE, value: state, httpOnly: true, sameSite: "lax" as const, secure: secure(), path: "/", maxAge: 600 };
+}
+
+/** Microsoft sign-in state (encrypted JSON: state, nonce, workspace, email), 10 minutes. */
+export function msStateCookie(value: string) {
+  return { name: MS_STATE_COOKIE, value, httpOnly: true, sameSite: "lax" as const, secure: secure(), path: "/", maxAge: 600 };
 }

@@ -114,6 +114,16 @@ export const FAQ: FaqSection[] = [
         a: "On the [Team](/team) page, add each person by their GitHub username and pick their roles (a person can hold several). Then send them the ReleaseIQ link: they sign in with their own GitHub account and see your workspace.\n\n- They see **Approve / Reject** only for the roles they hold, and \"Waiting for …\" for the rest\n- **Admins** can also connect repositories, change policies and manage the team\n- Every decision is recorded in the audit log under their own name\n- Removing someone ends their access straight away\n\nUntil you add anyone, you hold every role yourself.",
       },
       {
+        id: "entra",
+        q: "How do I add someone with their work email?",
+        a: "An admin opens [Team](/team). The first time, set up **Microsoft Entra ID** at the bottom of the page: an app registration in your tenant with the Microsoft Graph application permissions **User.Read.All** and **Mail.Send** (with admin consent), a client secret, the redirect URI shown on the page, and the mailbox the welcome email comes from. Use **Test connection** and **Send a test email** to check it.\n\nThen, under **Add a person**, choose **Work email (Microsoft)**, enter their email and pick their roles. ReleaseIQ looks them up in your directory and only adds them if the account exists and is enabled. It shows their name and job title, and emails them their role, a short explanation of ReleaseIQ and a **Sign in with Microsoft** link.",
+      },
+      {
+        id: "entra-signin",
+        q: "How do people added by work email sign in?",
+        a: "With **Sign in with Microsoft**, from the link in their welcome email or from the [sign-in page](/signin). ReleaseIQ only lets them in if Microsoft confirms it's the same Entra account that was added: same tenant and same user. If the account is later disabled in Entra, **Check in Entra** on their row ends their access. Removing someone from the team ends it straight away. If a welcome email fails (usually a missing Mail.Send consent), the error shows on their row; fix it and use **Send email**.",
+      },
+      {
         id: "count",
         q: "Why does the Approvals count not match what I see on a release?",
         a: "The number next to **Approvals** in the sidebar counts every request waiting for **your** roles, across all open pull requests and recent releases, not just the one you're looking at. The [Approvals](/approvals) page lists them all.",
