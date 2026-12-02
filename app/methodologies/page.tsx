@@ -38,13 +38,13 @@ export default async function Page() {
     const policy = getPolicySettings(db, user.id);
     // Same inputs as Release Details (approvals included), so the averages match the per-change scores
     const subjects = listSubjects(db, user.id).map((s) => {
-      const current = governanceFor(db, user.id, s, policy).current;
-      return { ...s, approvalsComplete: current.length ? current.every((x) => x.status === "approved") : null };
+      const g = governanceFor(db, user.id, s, policy);
+      return { ...s, approvalsComplete: g.current.length ? g.current.every((x) => x.status === "approved") : null, traceability: g.traceability };
     });
     rows = repositoriesOf(db, user.id).map((r) => {
       const m = methodologyFor(db, user.id, r.id, settings);
       const scores = m.methodology
-        ? subjects.filter((s) => s.repositoryId === r.id).map((s) => evaluateConformance(m.methodology!, { kind: s.type, signals: s.assessment.signals, approvalsComplete: s.approvalsComplete })?.score).filter((x): x is number => typeof x === "number")
+        ? subjects.filter((s) => s.repositoryId === r.id).map((s) => evaluateConformance(m.methodology!, { kind: s.type, signals: s.assessment.signals, approvalsComplete: s.approvalsComplete, traceability: s.traceability })?.score).filter((x): x is number => typeof x === "number")
         : [];
       return { name: r.full_name, methodology: m.methodology, source: m.source, conformance: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null, checked: scores.length };
     });

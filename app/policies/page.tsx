@@ -3,13 +3,16 @@ import { PoliciesView } from "@/components/governance/PoliciesView";
 import { defaultSettings } from "@/lib/governance/policies";
 import { getPolicySettings, governanceSummary } from "@/lib/governance/store";
 import { liveContext } from "@/lib/live/page";
+import { MethodologyPicker } from "@/components/methodology/MethodologyPicker";
+import { getSettings } from "@/lib/workspace";
 
 export const metadata = { title: "Policies · ReleaseIQ" };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
   const { db, user, live, owner } = await liveContext();
-  if (user && live) return <PoliciesView settings={getPolicySettings(db, user.id)} summary={governanceSummary(db, user.id)} owner={owner} editable={user.admin} />;
+  if (user && live)
+    return <PoliciesView settings={getPolicySettings(db, user.id)} summary={governanceSummary(db, user.id)} owner={owner} editable={user.admin} methodology={<MethodologyPicker current={getSettings(db, user.id).defaultMethodology} admin={user.admin} />} />;
   return (
     <>
       <DemoBanner signedIn={!!user} />

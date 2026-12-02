@@ -5,6 +5,7 @@ import type { SimilarityResult } from "@/lib/memory/types";
 import { RiskGauge } from "../charts/RiskGauge";
 import { ImpactGraph } from "../release/ImpactGraph";
 import { DowntimeCard, MethodologyCard } from "../insights/InsightCards";
+import { LinkedWorkCard } from "../insights/LinkedWorkCard";
 import type { ChangeInsights } from "@/lib/demoInsights";
 import { RiskBadge } from "../release/badges";
 import { PageHeader } from "../shell/PageHeader";
@@ -170,6 +171,7 @@ export function LiveReleaseDetail({ d, similar, governance, me, myRoles, holders
           <DowntimeCard estimate={insights.downtime} admin={admin} />
           <MethodologyCard conformance={insights.methodology.conformance} source={insights.methodology.source} admin={admin} />
         </div>
+        <LinkedWorkCard work={insights.work} admin={admin} />
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
           <Card>

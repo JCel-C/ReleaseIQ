@@ -5,6 +5,8 @@ import { analyzeImpact } from "./graph/impact";
 import { demoGraph } from "./graph/demo";
 import { evaluateConformance, METHODOLOGY_BY_ID, type Conformance } from "./methodology";
 import type { Release } from "./types";
+import { demoLinkedWork } from "./workitems/demo";
+import type { LinkedWork } from "./workitems/tree";
 
 /**
  * Methodology conformance and cost of failure for the Contoso Bank demo data.
@@ -13,6 +15,7 @@ import type { Release } from "./types";
 export interface ChangeInsights {
   methodology: { source: string; conformance: Conformance | null };
   downtime: DowntimeEstimate | null;
+  work: LinkedWork;
 }
 
 // ------------------------------------------------------------------ demo (Contoso Bank)
@@ -67,7 +70,8 @@ export function demoInsights(r: Release): ChangeInsights {
   const a = analyze(r);
   const methodology = DEMO_METHODOLOGY[r.service] ?? null;
   const approvalsComplete = r.approvals.length ? r.approvals.every((x) => x.status === "approved") : null;
-  const conformance = methodology ? evaluateConformance(methodology, { kind: "release", signals: demoSignals(r), approvalsComplete }) : null;
+  const work = demoLinkedWork(r);
+  const conformance = methodology ? evaluateConformance(methodology, { kind: "release", signals: demoSignals(r), approvalsComplete, traceability: { linked: work.linkedPulls, total: work.totalPulls } }) : null;
   const node = demoGraph.nodes.find((n) => n.id === r.service);
   const rollback: RollbackLevel = r.signals.dbMigrations > 0 || r.signals.infraChanges ? "High" : a.risk.level === "Low" ? "Low" : "Medium";
   const downtime = node
@@ -81,5 +85,5 @@ export function demoInsights(r: Release): ChangeInsights {
         costs: DEMO_COSTS,
       })
     : null;
-  return { methodology: { source: methodology ? `demo: the ${METHODOLOGY_BY_ID.get(methodology)!.short} team` : "not set", conformance }, downtime };
+  return { methodology: { source: methodology ? `demo: the ${METHODOLOGY_BY_ID.get(methodology)!.short} team` : "not set", conformance }, downtime, work };
 }

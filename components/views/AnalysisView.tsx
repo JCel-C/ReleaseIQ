@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { DowntimeCard, MethodologyCard } from "../insights/InsightCards";
+import { LinkedWorkCard } from "../insights/LinkedWorkCard";
 import { demoInsights } from "@/lib/demoInsights";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { analyze } from "@/lib/ai";
@@ -234,6 +235,7 @@ export function AnalysisView({ initialId }: { initialId?: string }) {
             <DowntimeCard estimate={insights.downtime} />
             <MethodologyCard conformance={insights.methodology.conformance} source={insights.methodology.source} />
           </div>
+          <LinkedWorkCard work={insights.work} />
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             {/* Similar incidents */}
