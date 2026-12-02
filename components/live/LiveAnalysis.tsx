@@ -32,7 +32,7 @@ export function LiveAnalysis({ queue, sel, owner, repositoryIds }: { queue: Live
   return (
     <>
       <PageHeader
-        crumbs={[{ label: owner, href: "/" }, { label: "AI Analysis" }]}
+        crumbs={[{ label: owner, href: "/dashboard" }, { label: "AI Analysis" }]}
         icon="sparkles"
         title="AI Analysis"
         subtitle="Release analysis, risk scoring, impact assessment and deployment recommendations, all grounded in your engineering signals"

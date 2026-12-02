@@ -17,7 +17,7 @@ export function LiveAnalytics({ data, owner, lastActivityAt }: { data: Analytics
   const decisions = data.decisions.map((d) => ({ ...d, color: DECISION_COLORS[d.name] ?? "#64748b" }));
   return (
     <>
-      <PageHeader crumbs={[{ label: owner, href: "/" }, { label: "Analytics" }]} icon="chart" title="Analytics" subtitle={<>Release risk, decisions and outcomes from your repositories · last 12 weeks · <UpdatedAgo at={lastActivityAt} /></>} />
+      <PageHeader crumbs={[{ label: owner, href: "/dashboard" }, { label: "Analytics" }]} icon="chart" title="Analytics" subtitle={<>Release risk, decisions and outcomes from your repositories · last 12 weeks · <UpdatedAgo at={lastActivityAt} /></>} />
       <div className="mx-auto max-w-[1440px] space-y-5 px-6 py-5">
         <section className="grid grid-cols-2 overflow-hidden rounded-xl bg-navy-900 text-white md:grid-cols-5">
           {[

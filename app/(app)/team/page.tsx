@@ -17,7 +17,7 @@ export default async function Page() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: owner, href: "/" }, { label: "Governance" }, { label: "Team" }]}
+        crumbs={[{ label: owner, href: "/dashboard" }, { label: "Governance" }, { label: "Team" }]}
         icon="users"
         title="Team"
         subtitle={`${members.length} ${members.length === 1 ? "person" : "people"} · each person can only approve for the roles they hold · people sign in with Microsoft or GitHub`}

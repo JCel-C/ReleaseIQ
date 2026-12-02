@@ -28,7 +28,7 @@ export function AnalyticsView() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: "Contoso Bank", href: "/" }, { label: "Analytics" }]}
+        crumbs={[{ label: "Contoso Bank", href: "/demo" }, { label: "Analytics" }]}
         icon="chart"
         title="Analytics"
         subtitle="Delivery performance, governance health and how well the AI predicts risk · last 12 weeks"

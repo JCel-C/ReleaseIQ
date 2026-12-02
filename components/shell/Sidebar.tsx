@@ -12,7 +12,7 @@ const nav: { section: string; items: { href: string; label: string; icon: IconNa
   {
     section: "Overview",
     items: [
-      { href: "/", label: "Dashboard", icon: "home" },
+      { href: "/dashboard", label: "Dashboard", icon: "home" },
       { href: "/releases", label: "Releases", icon: "rocket", badge: "9" },
       { href: "/analysis", label: "AI Analysis", icon: "sparkles" },
       { href: "/analytics", label: "Analytics", icon: "chart" },
@@ -99,9 +99,9 @@ export function Sidebar() {
     items: g.items
       .filter((i) => i.href !== "/platform" || session?.platformAdmin)
       .filter((i) => i.href !== "/organisation" || session?.user)
-      .map((i) => (i.href === "/" && session && !session.user ? { ...i, href: "/demo" } : i)),
+      .map((i) => (i.href === "/dashboard" && session && !session.user ? { ...i, href: "/demo" } : i)),
   })).filter((g) => g.items.length);
-  const isActive = (href: string) => (href === "/" || href === "/demo" ? pathname === href : href !== "#" && pathname.startsWith(href.split("/").slice(0, 2).join("/")));
+  const isActive = (href: string) => (href === "/dashboard" || href === "/demo" ? pathname === href : href !== "#" && pathname.startsWith(href.split("/").slice(0, 2).join("/")));
 
   return (
     <aside className="sticky top-12 hidden h-[calc(100vh-3rem)] w-60 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">

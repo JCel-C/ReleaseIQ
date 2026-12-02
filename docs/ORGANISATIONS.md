@@ -13,13 +13,13 @@ Every query is scoped to the signed-in viewer's workspace (`withUser` → `user.
 
 ## Sign-up (self-service)
 
-1. Landing page `/welcome` → **Start free trial** (`/signup`) → **Continue with GitHub**. The owner needs GitHub to connect repositories.
+1. Home page `/` → **Start free trial** (`/signup`) → **Continue with GitHub**. The owner needs GitHub to connect repositories.
 2. A new person who isn't on anyone's team and has no organisation is sent to `/onboarding` to name it. That creates the organisation on a **14-day free trial** (`organisation.created` in its audit log).
 3. Next they connect repositories, then add their team. Approvers can be added by work email and sign in with Microsoft (see `docs/ENTRA.md`).
 
 Workspaces created before organisations existed get one automatically (named after the owner, on a 14-day trial) the first time they're opened.
 
-Visitors who aren't signed in land on `/welcome`. **Try the demo** opens `/demo` and the other screens with the Contoso Bank sample data. The sample people are role labels such as "Security Lead (SL)", never names.
+Everyone who opens the site lands on the welcome page at `/` (`/welcome` redirects there). Signed-in people get an **Open dashboard** button; the dashboard itself is at `/dashboard`. **Try the demo** opens `/demo` and the other screens with the Contoso Bank sample data. The sample people are role labels such as "Security Lead (SL)", never names.
 
 ## Plans and limits (`lib/org.ts`)
 

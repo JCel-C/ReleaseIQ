@@ -10,7 +10,7 @@ export function LiveReleases({ prs, releases, owner, repositoryIds, lastActivity
   return (
     <>
       <PageHeader
-        crumbs={[{ label: owner, href: "/" }, { label: "Releases" }]}
+        crumbs={[{ label: owner, href: "/dashboard" }, { label: "Releases" }]}
         icon="rocket"
         title="Releases"
         subtitle={<>{prs.length} open pull requests · {releases.length} releases · scored automatically · <UpdatedAgo at={lastActivityAt} /></>}

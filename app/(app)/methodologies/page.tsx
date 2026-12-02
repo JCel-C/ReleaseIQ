@@ -57,7 +57,7 @@ export default async function Page() {
     <>
       {!live && <DemoBanner signedIn={!!user} />}
       <PageHeader
-        crumbs={[{ label: owner, href: "/" }, { label: "Governance" }, { label: "Methodologies" }]}
+        crumbs={[{ label: owner, href: "/dashboard" }, { label: "Governance" }, { label: "Methodologies" }]}
         icon="layers"
         title="Methodologies"
         subtitle="How each team delivers software (Scrum, Kanban, TDD, Waterfall…), checked on every pull request and release · conformance sits next to the risk score and never changes it"

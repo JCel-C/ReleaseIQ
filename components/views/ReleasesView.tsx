@@ -9,7 +9,7 @@ export function ReleasesView() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: "Contoso Bank", href: "/" }, { label: "Releases" }]}
+        crumbs={[{ label: "Contoso Bank", href: "/demo" }, { label: "Releases" }]}
         icon="rocket"
         title="Releases"
         subtitle={`${releases.length} releases · scored and checked against policy automatically`}

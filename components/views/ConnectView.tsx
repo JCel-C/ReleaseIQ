@@ -165,7 +165,7 @@ export function ConnectView({ owner }: { owner: string }) {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: owner, href: "/" }, { label: "Integrations" }, { label: "Connect repository" }]}
+        crumbs={[{ label: owner, href: "/dashboard" }, { label: "Integrations" }, { label: "Connect repository" }]}
         icon="git"
         title="Connect repository"
         subtitle="Import pull requests, commits and releases from GitHub. ReleaseIQ scores every release from this data."

@@ -28,7 +28,7 @@ export function ApprovalsView({ pending, decided, owner, me, myRoles, holders }:
   const mine = pending.reduce((n, g) => n + g.rows.filter((r) => myRoles.includes(r.role)).length, 0);
   return (
     <>
-      <PageHeader crumbs={[{ label: owner, href: "/" }, { label: "Governance" }, { label: "Approvals" }]} icon="users" title="Approvals" subtitle={`${count} pending across ${pending.length} change${pending.length === 1 ? "" : "s"}${mine !== count ? ` · ${mine} waiting for you` : ""} · requested automatically from each assessment · decisions are tied to the exact assessment you reviewed`} />
+      <PageHeader crumbs={[{ label: owner, href: "/dashboard" }, { label: "Governance" }, { label: "Approvals" }]} icon="users" title="Approvals" subtitle={`${count} pending across ${pending.length} change${pending.length === 1 ? "" : "s"}${mine !== count ? ` · ${mine} waiting for you` : ""} · requested automatically from each assessment · decisions are tied to the exact assessment you reviewed`} />
       <div className="mx-auto max-w-[1440px] space-y-5 px-6 py-5">
         {pending.length === 0 && (
           <Card className="p-8 text-center">

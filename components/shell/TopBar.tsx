@@ -9,7 +9,7 @@ import { UserMenu } from "./UserMenu";
 export function TopBar() {
   return (
     <header className="sticky top-0 z-30 flex h-12 items-center gap-2 bg-navy-900 px-3 text-white sm:gap-4 sm:px-4">
-      <Link href="/" className="flex items-center gap-2.5">
+      <Link href="/dashboard" className="flex items-center gap-2.5">
         <Logo />
         <span className="hidden text-[15px] font-semibold tracking-tight min-[480px]:inline">ReleaseIQ</span>
         <span className="hidden rounded border border-white/15 px-1.5 py-px text-[10px] font-medium uppercase tracking-wider text-white/60 sm:inline">Governance</span>

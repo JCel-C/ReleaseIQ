@@ -16,7 +16,7 @@ export function AuditView({ events, verification, owner, filter }: { events: Aud
   return (
     <>
       <PageHeader
-        crumbs={[{ label: owner, href: "/" }, { label: "Governance" }, { label: "Audit log" }]}
+        crumbs={[{ label: owner, href: "/dashboard" }, { label: "Governance" }, { label: "Audit log" }]}
         icon="history"
         title="Audit log"
         subtitle="Append-only record of every sign-in, import, webhook, assessment, policy change, approval and document download"
