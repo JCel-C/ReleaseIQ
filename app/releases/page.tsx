@@ -9,8 +9,8 @@ export const metadata = { title: "Releases · ReleaseIQ" };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
-  const { db, user, live, owner, repositoryIds } = await liveContext();
-  if (user && live) return <LiveReleases prs={prItems(db, user.id)} releases={releaseItems(db, user.id)} owner={owner} repositoryIds={repositoryIds} lastActivityAt={overview(db, user.id).lastActivityAt} gates={governanceSummary(db, user.id).byKey} />;
+  const { db, user, live, owner, repositoryIds, scope } = await liveContext();
+  if (user && live) return <LiveReleases prs={prItems(db, user.id, "open", scope)} releases={releaseItems(db, user.id, 200, scope)} owner={owner} repositoryIds={repositoryIds} lastActivityAt={overview(db, user.id, new Date(), scope).lastActivityAt} gates={governanceSummary(db, user.id, undefined, scope).byKey} />;
   return (
     <>
       <DemoBanner signedIn={!!user} />

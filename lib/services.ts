@@ -94,8 +94,8 @@ const riskOrder = (s: ServiceRow) => Math.max(s.latestRelease?.risk ?? 0, s.risk
 
 // ------------------------------------------------------------------ live
 
-export function serviceInventory(db: DatabaseSync, userId: number, now = new Date()): Inventory {
-  const repos = repositoriesOf(db, userId);
+export function serviceInventory(db: DatabaseSync, userId: number, now = new Date(), scope?: number[] | null): Inventory {
+  const repos = repositoriesOf(db, userId).filter((r) => !scope || scope.includes(r.id));
   const meta = new Map(
     (db.prepare(`SELECT id, html_url, language, description FROM repositories WHERE user_id = ?`).all(userId) as unknown as { id: number; html_url: string; language: string | null; description: string | null }[]).map((r) => [r.id, r]),
   );

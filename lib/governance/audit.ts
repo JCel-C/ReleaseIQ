@@ -90,6 +90,8 @@ export interface AuditQuery {
   userId: number;
   action?: string; // prefix, e.g. "approval"
   repositoryId?: number;
+  /** Events for these repositories plus workspace-wide ones (no repository). */
+  repositoryIds?: number[] | null;
   q?: string;
   limit?: number;
   beforeId?: number;
@@ -100,6 +102,7 @@ export function listAudit(db: DatabaseSync, f: AuditQuery): AuditRow[] {
   const args: (string | number)[] = [f.userId];
   if (f.action) { where.push("action LIKE ?"); args.push(`${f.action}%`); }
   if (f.repositoryId) { where.push("repository_id = ?"); args.push(f.repositoryId); }
+  if (f.repositoryIds) { where.push(`(repository_id IS NULL${f.repositoryIds.length ? ` OR repository_id IN (${f.repositoryIds.map(() => "?").join(",")})` : ""})`); args.push(...f.repositoryIds); }
   if (f.q) { where.push("(summary LIKE ? OR subject LIKE ? OR actor LIKE ?)"); args.push(`%${f.q}%`, `%${f.q}%`, `%${f.q}%`); }
   if (f.beforeId) { where.push("id < ?"); args.push(f.beforeId); }
   return db.prepare(`SELECT * FROM audit_events WHERE ${where.join(" AND ")} ORDER BY id DESC LIMIT ?`).all(...args, Math.min(5000, f.limit ?? 200)) as unknown as AuditRow[];

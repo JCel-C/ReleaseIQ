@@ -36,20 +36,30 @@ const OUTCOME_LABEL: Record<string, string> = { success: "Succeeded", degraded: 
 export const hasLiveData = (db: DatabaseSync, userId: number) =>
   Boolean(db.prepare(`SELECT 1 FROM repositories WHERE user_id = ? LIMIT 1`).get(userId));
 
+/** Repositories a screen is narrowed to (the top-bar picker); null = all of the workspace's repositories. */
+export type RepoScope = number[] | null;
+/** SQL fragment " AND col IN (…)" for a scope, with its arguments. */
+export function scopeSql(col: string, scope: RepoScope | undefined): { sql: string; args: number[] } {
+  if (!scope) return { sql: "", args: [] };
+  if (!scope.length) return { sql: " AND 0", args: [] };
+  return { sql: ` AND ${col} IN (${scope.map(() => "?").join(",")})`, args: scope };
+}
+
 export function repositoriesOf(db: DatabaseSync, userId: number) {
   return db.prepare(`SELECT id, full_name, name, last_synced_at FROM repositories WHERE user_id = ? ORDER BY full_name`).all(userId) as unknown as { id: number; full_name: string; name: string; last_synced_at: string | null }[];
 }
 
-export function releaseItems(db: DatabaseSync, userId: number, limit = 200): LiveItem[] {
+export function releaseItems(db: DatabaseSync, userId: number, limit = 200, scope?: RepoScope): LiveItem[] {
+  const sc = scopeSql("rp.id", scope);
   const rows = db
     .prepare(
       `SELECT a.id AS assessment_id, a.release_id, a.repository_id, rp.full_name, rp.name AS service, r.tag_name, r.name, r.html_url, r.author_login,
               COALESCE(r.published_at, r.created_at) AS at, a.risk_score, a.risk_level, a.confidence_score, a.recommendation, a.conditions, o.status AS outcome
        FROM release_assessments a JOIN releases r ON r.id = a.release_id JOIN repositories rp ON rp.id = a.repository_id
        LEFT JOIN release_outcomes o ON o.release_id = a.release_id
-       WHERE rp.user_id = ? ORDER BY at DESC LIMIT ?`,
+       WHERE rp.user_id = ?${sc.sql} ORDER BY at DESC LIMIT ?`,
     )
-    .all(userId, limit) as unknown as {
+    .all(userId, ...sc.args, limit) as unknown as {
     assessment_id: number; release_id: number; repository_id: number; full_name: string; service: string; tag_name: string; name: string | null; html_url: string;
     author_login: string | null; at: string; risk_score: number; risk_level: Level; confidence_score: number; recommendation: string; conditions: string; outcome: string | null;
   }[];
@@ -76,13 +86,14 @@ export function releaseItems(db: DatabaseSync, userId: number, limit = 200): Liv
   }));
 }
 
-export function prItems(db: DatabaseSync, userId: number, state: "open" | "all" = "open"): LiveItem[] {
+export function prItems(db: DatabaseSync, userId: number, state: "open" | "all" = "open", scope?: RepoScope): LiveItem[] {
+  const sc = scopeSql("rp.id", scope);
   const rows = db
     .prepare(
       `SELECT p.*, rp.full_name, rp.name AS service FROM pr_assessments p JOIN repositories rp ON rp.id = p.repository_id
-       WHERE rp.user_id = ? ${state === "open" ? "AND p.state = 'open'" : ""} ORDER BY p.risk_score DESC, p.assessed_at DESC`,
+       WHERE rp.user_id = ?${sc.sql} ${state === "open" ? "AND p.state = 'open'" : ""} ORDER BY p.risk_score DESC, p.assessed_at DESC`,
     )
-    .all(userId) as unknown as {
+    .all(userId, ...sc.args) as unknown as {
     repository_id: number; number: number; title: string; author_login: string | null; html_url: string; state: string; pr_updated_at: string;
     risk_score: number; risk_level: Level; decision: string; content: string; full_name: string; service: string; assessed_at: string;
   }[];
@@ -175,9 +186,11 @@ export interface Overview {
   lastActivityAt: string | null;
 }
 
-export function overview(db: DatabaseSync, userId: number, now = new Date()): Overview {
-  const releases = releaseItems(db, userId);
-  const prs = prItems(db, userId);
+export function overview(db: DatabaseSync, userId: number, now = new Date(), repos?: RepoScope): Overview {
+  const releases = releaseItems(db, userId, 200, repos);
+  const prs = prItems(db, userId, "open", repos);
+  const sc = scopeSql("r.id", repos);
+  const sc2 = scopeSql("id", repos);
   const weeks = lastWeeks(12, now);
   const byWeek = new Map(weeks.map((w) => [w, [] as LiveItem[]]));
   for (const r of releases) byWeek.get(weekStart(r.at))?.push(r);
@@ -196,10 +209,10 @@ export function overview(db: DatabaseSync, userId: number, now = new Date()): Ov
   for (const x of [...prs, ...releases.slice(0, 20)]) distribution[x.level]++;
   const pipeline = [...prs, ...releases.slice(0, 15)];
   const lastActivity = db
-    .prepare(`SELECT MAX(t) AS t FROM (SELECT MAX(assessed_at) AS t FROM pr_assessments p JOIN repositories r ON r.id = p.repository_id WHERE r.user_id = ? UNION ALL SELECT MAX(last_synced_at) FROM repositories WHERE user_id = ?)`)
-    .get(userId, userId) as unknown as { t: string | null };
+    .prepare(`SELECT MAX(t) AS t FROM (SELECT MAX(assessed_at) AS t FROM pr_assessments p JOIN repositories r ON r.id = p.repository_id WHERE r.user_id = ?${sc.sql} UNION ALL SELECT MAX(last_synced_at) FROM repositories WHERE user_id = ?${sc2.sql})`)
+    .get(userId, ...sc.args, userId, ...sc2.args) as unknown as { t: string | null };
   return {
-    repositories: repositoriesOf(db, userId).length,
+    repositories: repos ? repositoriesOf(db, userId).filter((r) => repos.includes(r.id)).length : repositoriesOf(db, userId).length,
     openPrs: prs,
     recentReleases: releases.slice(0, 15),
     pipeline,
@@ -228,9 +241,10 @@ export interface AnalyticsData {
   totals: { releases: number; assessedPrs: number; avgRisk: number | null; blocked: number; changeFailureRate: number | null };
 }
 
-export function analytics(db: DatabaseSync, userId: number, now = new Date()): AnalyticsData {
-  const releases = releaseItems(db, userId, 1000);
-  const prsAll = prItems(db, userId, "all");
+export function analytics(db: DatabaseSync, userId: number, now = new Date(), scope?: RepoScope): AnalyticsData {
+  const releases = releaseItems(db, userId, 1000, scope);
+  const prsAll = prItems(db, userId, "all", scope);
+  const sc = scopeSql("r.id", scope);
   const weeks = lastWeeks(12, now);
   const idx = new Map(weeks.map((w, i) => [w, i]));
   const sum = weeks.map(() => 0), cnt = weeks.map(() => 0), max = weeks.map(() => 0);
@@ -246,9 +260,9 @@ export function analytics(db: DatabaseSync, userId: number, now = new Date()): A
   const drivers = db
     .prepare(
       `SELECT e.label, ROUND(SUM(e.points)) AS value FROM assessment_explanations e JOIN release_assessments a ON a.id = e.assessment_id JOIN repositories r ON r.id = a.repository_id
-       WHERE r.user_id = ? AND e.dimension = 'risk' AND e.points > 0 GROUP BY e.label ORDER BY value DESC LIMIT 8`,
+       WHERE r.user_id = ?${sc.sql} AND e.dimension = 'risk' AND e.points > 0 GROUP BY e.label ORDER BY value DESC LIMIT 8`,
     )
-    .all(userId) as unknown as { label: string; value: number }[];
+    .all(userId, ...sc.args) as unknown as { label: string; value: number }[];
   const repoMap = new Map<string, { s: number; n: number }>();
   for (const r of releases) {
     const v = repoMap.get(r.service) ?? { s: 0, n: 0 };

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
   const { id } = await searchParams;
-  const { db, user, live, owner, repositoryIds } = await liveContext();
+  const { db, user, live, owner, repositoryIds, scope } = await liveContext();
 
   if (!user || !live)
     return (
@@ -21,6 +21,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
       </>
     );
 
-  const { queue, sel } = analysisFor(db, user.id, id);
+  const { queue, sel } = analysisFor(db, user.id, id, 15, scope);
   return <LiveAnalysis queue={queue} sel={sel} owner={owner} repositoryIds={repositoryIds} />;
 }

@@ -40,6 +40,11 @@ export const FAQ: FaqSection[] = [
         a: "Open [Connect repository](/connect), sign in with GitHub if you haven't, and pick a repository. ReleaseIQ imports its pull requests, commits and releases, scores them, and adds a webhook so new changes are scored as they happen. Adding the webhook needs admin rights on the repository.",
       },
       {
+        id: "pick-repos",
+        q: "Can I look at only some of my repositories?",
+        a: "Yes. Use the **repositories** button next to the logo in the top bar: tick one or more repositories (or **Only** to pick just one) and choose **Show**. The dashboard, releases, AI analysis, analytics, approvals, services, methodologies and audit log then show only those; the audit log also keeps workspace-wide events such as policy and team changes. The choice is remembered in your browser; **Reset to all** shows everything again. The button appears once two or more repositories are connected.",
+      },
+      {
         id: "fresh",
         q: "How quickly do changes show up?",
         a: "Within seconds when the repository webhook is in place: a push, a new PR or a published release is scored straight away and the screens refresh on their own. A background sync also runs every 2 minutes (`SYNC_INTERVAL_SECONDS`) as a safety net, and you can press **Sync now** at any time.",

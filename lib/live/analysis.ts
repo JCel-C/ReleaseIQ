@@ -4,7 +4,7 @@ import { governanceFor, syncApprovals, type SubjectGovernance } from "../governa
 import { similarForRelease } from "../memory/store";
 import type { SimilarityResult } from "../memory/types";
 import { liveInsights, type ChangeInsights } from "./insights";
-import { liveDetail, prItems, releaseItems, type LiveDetail, type LiveItem } from "./views";
+import { liveDetail, prItems, releaseItems, type LiveDetail, type LiveItem, type RepoScope } from "./views";
 
 export interface AnalysisSelection {
   slug: string;
@@ -19,8 +19,8 @@ export interface AnalysisSelection {
  * full assessment of the selected one (the requested id if it's in the queue, else the riskiest).
  * Everything comes from the stored assessments, so it's current as soon as a sync or webhook lands.
  */
-export function analysisFor(db: DatabaseSync, userId: number, id?: string, releases = 15): { queue: LiveItem[]; sel: AnalysisSelection | null } {
-  const queue = [...prItems(db, userId, "open"), ...releaseItems(db, userId, releases)].sort((a, b) => b.risk - a.risk || (a.at < b.at ? 1 : -1));
+export function analysisFor(db: DatabaseSync, userId: number, id?: string, releases = 15, scope?: RepoScope): { queue: LiveItem[]; sel: AnalysisSelection | null } {
+  const queue = [...prItems(db, userId, "open", scope), ...releaseItems(db, userId, releases, scope)].sort((a, b) => b.risk - a.risk || (a.at < b.at ? 1 : -1));
   const slugs = queue.map((q) => q.href.replace("/releases/", ""));
   const slug = id && slugs.includes(id) ? id : slugs[0];
   if (!slug) return { queue, sel: null };

@@ -27,7 +27,7 @@ interface RepoRow {
 }
 
 export default async function Page() {
-  const { db, user, live, owner } = await liveContext();
+  const { db, user, live, owner, scope } = await liveContext();
   let rows: RepoRow[];
   let defaultMethodology: string | null = null;
   if (user && live) {
@@ -36,11 +36,11 @@ export default async function Page() {
     syncApprovals(db, user.id);
     const policy = getPolicySettings(db, user.id);
     // Same inputs as Release Details (approvals included), so the averages match the per-change scores
-    const subjects = listSubjects(db, user.id).map((s) => {
+    const subjects = listSubjects(db, user.id, { repos: scope }).map((s) => {
       const g = governanceFor(db, user.id, s, policy);
       return { ...s, approvalsComplete: g.current.length ? g.current.every((x) => x.status === "approved") : null, traceability: g.traceability, pipelines: g.pipelines };
     });
-    rows = repositoriesOf(db, user.id).map((r) => {
+    rows = repositoriesOf(db, user.id).filter((r) => !scope || scope.includes(r.id)).map((r) => {
       const m = methodologyFor(db, user.id, r.id, settings);
       const scores = m.methodology
         ? subjects.filter((s) => s.repositoryId === r.id).map((s) => evaluateConformance(m.methodology!, { kind: s.type, signals: s.assessment.signals, approvalsComplete: s.approvalsComplete, traceability: s.traceability, pipelines: s.pipelines })?.score).filter((x): x is number => typeof x === "number")
