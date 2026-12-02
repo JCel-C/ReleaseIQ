@@ -6,6 +6,9 @@ import { loadGraph } from "./graph/server";
 import type { DependencyGraph, EdgeType, GraphNode } from "./graph/types";
 import { prItems, releaseItems, repositoriesOf, type Level } from "./live/views";
 import { toIso } from "./notifications";
+import { DEMO_COSTS, DEMO_METHODOLOGY } from "./demoInsights";
+import { DEFAULT_COSTS } from "./downtime";
+import { getSettings, methodologyFor, serviceCosts, type WorkspaceSettings } from "./workspace";
 
 /**
  * Service inventory: one row per service (a connected repository, or a service in the
@@ -44,10 +47,15 @@ export interface ServiceRow {
   dependsOn: ServiceLink[];
   usedBy: ServiceLink[];
   href: string;
+  repositoryId: number | null;
+  methodology: { id: string | null; source: string };
+  /** Downtime cost per hour in the workspace currency; "default" = from criticality. */
+  costPerHour: { value: number; source: "set" | "default" };
 }
 
 export interface Inventory {
   mode: "live" | "demo";
+  settings: WorkspaceSettings;
   services: ServiceRow[];
   totals: { services: number; highRisk: number; openPrs: number; failingSyncs: number; dependencies: number };
 }
@@ -77,6 +85,11 @@ function totals(services: ServiceRow[]): Inventory["totals"] {
   };
 }
 
+function costOf(id: string, criticality: GraphNode["criticality"] | undefined, costs: Record<string, number>, defaults: WorkspaceSettings["costByCriticality"]): ServiceRow["costPerHour"] {
+  if (costs[id] !== undefined) return { value: costs[id], source: "set" };
+  return { value: defaults[criticality === "high" || criticality === "low" ? criticality : "medium"], source: "default" };
+}
+
 const riskOrder = (s: ServiceRow) => Math.max(s.latestRelease?.risk ?? 0, s.riskiestOpenPr?.risk ?? 0);
 
 // ------------------------------------------------------------------ live
@@ -98,6 +111,8 @@ export function serviceInventory(db: DatabaseSync, userId: number, now = new Dat
   const graph = loadGraph(db, userId);
   const nodeByRepo = new Map(graph.nodes.filter((n) => n.repositoryId).map((n) => [n.repositoryId!, n]));
   const since90 = new Date(now.getTime() - 90 * 86400_000).toISOString();
+  const settings = getSettings(db, userId);
+  const costs = serviceCosts(db, userId);
 
   const services = repos.map((r): ServiceRow => {
     const m = meta.get(r.id);
@@ -132,10 +147,13 @@ export function serviceInventory(db: DatabaseSync, userId: number, now = new Dat
       syncError: sync?.status === "failed" ? sync.error : null,
       ...(node ? links(graph, node.id) : { dependsOn: [], usedBy: [] }),
       href: latest?.href ?? riskiest?.href ?? "/releases",
+      repositoryId: r.id,
+      methodology: (({ methodology, source }) => ({ id: methodology, source }))(methodologyFor(db, userId, r.id, settings)),
+      costPerHour: costOf(node?.id ?? r.name.toLowerCase(), node?.criticality, costs, settings.costByCriticality),
     };
   });
   services.sort((a, b) => riskOrder(b) - riskOrder(a) || a.name.localeCompare(b.name));
-  return { mode: "live", services, totals: totals(services) };
+  return { mode: "live", settings, services, totals: totals(services) };
 }
 
 // ------------------------------------------------------------------ demo
@@ -172,9 +190,12 @@ export function demoInventory(): Inventory {
         syncError: null,
         ...links(demoGraph, n.id),
         href: latest ? `/releases/${latest.r.id}` : "/releases",
+        repositoryId: null,
+        methodology: { id: DEMO_METHODOLOGY[n.id] ?? null, source: DEMO_METHODOLOGY[n.id] ? "demo team" : "not set" },
+        costPerHour: costOf(n.id, n.criticality, DEMO_COSTS, DEFAULT_COSTS),
       };
     });
   services.sort((a, b) => riskOrder(b) - riskOrder(a) || a.name.localeCompare(b.name));
-  return { mode: "demo", services, totals: totals(services) };
+  return { mode: "demo", settings: { currency: "USD", defaultMethodology: null, costByCriticality: { ...DEFAULT_COSTS } }, services, totals: totals(services) };
 }
 

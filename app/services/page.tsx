@@ -19,7 +19,7 @@ export default async function Page() {
         icon="server"
         subtitle={`Every service you ship, its release risk, open changes and what depends on it · ${inventory.totals.services} service${inventory.totals.services === 1 ? "" : "s"}`}
       />
-      <ServicesView inventory={inventory} />
+      <ServicesView inventory={inventory} admin={!!user?.admin} />
     </>
   );
 }

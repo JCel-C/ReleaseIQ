@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { CURRENCIES, fmtMoney, type Currency } from "@/lib/downtime";
+import { METHODOLOGIES, METHODOLOGY_BY_ID } from "@/lib/methodology";
+import type { WorkspaceSettings } from "@/lib/workspace";
+import { Button } from "../ui/primitives";
 import { cn } from "@/lib/format";
 import type { Inventory, ServiceLink, ServiceRow } from "@/lib/services";
 import { RiskBadge } from "../release/badges";
@@ -18,7 +23,9 @@ const CRIT: Record<string, string> = {
 type SortKey = "risk" | "name" | "prs" | "failure";
 
 /** Service inventory: what each service is, how risky its changes are, and what it touches. */
-export function ServicesView({ inventory }: { inventory: Inventory }) {
+export function ServicesView({ inventory, admin = false }: { inventory: Inventory; admin?: boolean }) {
+  const canEdit = admin && inventory.mode === "live";
+  const currency = inventory.settings.currency;
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<SortKey>("risk");
   const [open, setOpen] = useState<string | null>(null);
@@ -41,6 +48,8 @@ export function ServicesView({ inventory }: { inventory: Inventory }) {
         <Kpi icon="git" label="Open pull requests" value={t.openPrs} hint="scored before they merge" />
         {inventory.mode === "live" ? <Kpi icon="refresh" label="Failing syncs" value={t.failingSyncs} hint={t.failingSyncs ? "check the service below" : "all imports healthy"} tone={t.failingSyncs ? "text-red-700" : undefined} /> : <Kpi icon="layers" label="Dependencies" value={t.dependencies} hint="from the service catalog" />}
       </div>
+
+      {canEdit && <SettingsPanel settings={inventory.settings} />}
 
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-4 py-3">
@@ -73,7 +82,7 @@ export function ServicesView({ inventory }: { inventory: Inventory }) {
             </div>
             <ul className="divide-y divide-slate-100">
               {rows.map((s) => (
-                <ServiceItem key={s.id} s={s} expanded={open === s.id} onToggle={() => setOpen(open === s.id ? null : s.id)} />
+                <ServiceItem key={s.id} s={s} expanded={open === s.id} onToggle={() => setOpen(open === s.id ? null : s.id)} canEdit={canEdit} currency={currency} />
               ))}
             </ul>
           </>
@@ -88,7 +97,7 @@ export function ServicesView({ inventory }: { inventory: Inventory }) {
   );
 }
 
-function ServiceItem({ s, expanded, onToggle }: { s: ServiceRow; expanded: boolean; onToggle: () => void }) {
+function ServiceItem({ s, expanded, onToggle, canEdit, currency }: { s: ServiceRow; expanded: boolean; onToggle: () => void; canEdit: boolean; currency: Currency }) {
   return (
     <li>
       <button onClick={onToggle} aria-expanded={expanded} className="grid w-full grid-cols-1 gap-3 px-4 py-3 text-left hover:bg-slate-50 lg:grid-cols-[minmax(220px,1.6fr)_minmax(200px,1.4fr)_minmax(130px,0.9fr)_minmax(110px,0.8fr)_minmax(150px,1fr)_28px] lg:items-center lg:gap-4">
@@ -96,6 +105,7 @@ function ServiceItem({ s, expanded, onToggle }: { s: ServiceRow; expanded: boole
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-[13px] font-semibold text-slate-900">{s.name}</span>
             {s.criticality && <Badge className={CRIT[s.criticality]}>{s.criticality} criticality</Badge>}
+            {s.methodology.id && <Badge className="bg-azure-50 text-azure-700 ring-azure-200">{METHODOLOGY_BY_ID.get(s.methodology.id)?.short}</Badge>}
           </div>
           <div className="mt-0.5 truncate text-[11.5px] text-slate-500">{[s.audience, s.repository, s.language].filter(Boolean).join(" · ") || "No details declared"}</div>
         </div>
@@ -138,7 +148,7 @@ function ServiceItem({ s, expanded, onToggle }: { s: ServiceRow; expanded: boole
         <Icon name="chevronDown" className={cn("hidden h-4 w-4 text-slate-400 transition-transform lg:block", expanded && "rotate-180")} />
       </button>
 
-      {expanded && <Details s={s} />}
+      {expanded && <Details s={s} canEdit={canEdit} currency={currency} />}
     </li>
   );
 }
@@ -161,9 +171,10 @@ function Health({ s }: { s: ServiceRow }) {
   );
 }
 
-function Details({ s }: { s: ServiceRow }) {
+function Details({ s, canEdit, currency }: { s: ServiceRow; canEdit: boolean; currency: Currency }) {
   return (
-    <div className="grid grid-cols-1 gap-4 border-t border-slate-100 bg-slate-50/60 px-4 py-4 md:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 border-t border-slate-100 bg-slate-50/60 px-4 py-4 md:grid-cols-2 xl:grid-cols-4">
+      <DeliveryAndCost s={s} canEdit={canEdit} currency={currency} />
       <DepList title="Depends on" hint="If these fail, this service degrades" items={s.dependsOn} empty="No dependencies found" />
       <DepList title="Used by" hint="These break if this service's release fails" items={s.usedBy} empty="Nothing depends on it" />
       <div className="space-y-2 text-[12.5px]">
@@ -223,6 +234,118 @@ function Kpi({ icon, label, value, hint, tone }: { icon: "server" | "alert" | "g
       </div>
       <div className={cn("mt-1 text-[24px] font-semibold tabular-nums text-slate-900", tone)}>{value}</div>
       <div className="text-[11px] text-slate-400">{hint}</div>
+    </Card>
+  );
+}
+
+/** Methodology and downtime cost for one service; admins edit them in place. */
+function DeliveryAndCost({ s, canEdit, currency }: { s: ServiceRow; canEdit: boolean; currency: Currency }) {
+  const router = useRouter();
+  const [method, setMethod] = useState(s.methodology.source === "set in ReleaseIQ" ? s.methodology.id ?? "" : "");
+  const [cost, setCost] = useState(s.costPerHour.source === "set" ? String(s.costPerHour.value) : "");
+  const [state, setState] = useState<"idle" | "saving" | "saved" | string>("idle");
+  const save = async () => {
+    setState("saving");
+    const calls: Promise<Response | null>[] = [];
+    if (s.repositoryId) calls.push(fetch(`/api/repositories/${s.repositoryId}/methodology`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ methodology: method || null }) }).catch(() => null));
+    calls.push(fetch("/api/services/cost", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ service: s.id, costPerHour: cost.trim() === "" ? null : Number(cost) }) }).catch(() => null));
+    const res = await Promise.all(calls);
+    const bad = res.find((r) => !r?.ok);
+    if (bad !== undefined) {
+      setState(((await bad?.json().catch(() => null)) as { error?: string } | null)?.error ?? "Couldn't save");
+      return;
+    }
+    setState("saved");
+    router.refresh();
+    setTimeout(() => setState("idle"), 2000);
+  };
+  const m = s.methodology.id ? METHODOLOGY_BY_ID.get(s.methodology.id) : null;
+  return (
+    <div className="space-y-3 text-[12.5px]">
+      <div>
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Delivery methodology</div>
+        {canEdit ? (
+          <select value={method} onChange={(e) => setMethod(e.target.value)} className="mt-1 h-8 w-full rounded-md border border-slate-300 bg-white px-2 text-[12.5px]">
+            <option value="">{s.methodology.source === "set in ReleaseIQ" ? "Use .releaseiq.yml or the default" : m ? `${m.short} (${s.methodology.source})` : "Not set"}</option>
+            {METHODOLOGIES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+        ) : (
+          <p className="mt-1 text-slate-700">{m ? <>{m.name} <span className="text-slate-400">· {s.methodology.source}</span></> : <span className="text-slate-400">Not set</span>}</p>
+        )}
+      </div>
+      <div>
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Downtime cost per hour</div>
+        {canEdit ? (
+          <label className="mt-1 flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2">
+            <span className="text-slate-400">{currency}</span>
+            <input value={cost} onChange={(e) => setCost(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" placeholder={`${s.costPerHour.value} (default)`} aria-label={`Downtime cost per hour for ${s.name}`} className="w-full bg-transparent tabular-nums outline-none" />
+          </label>
+        ) : (
+          <p className="mt-1 tabular-nums text-slate-700">{fmtMoney(s.costPerHour.value, currency)} {s.costPerHour.source === "default" && <span className="text-slate-400">· default</span>}</p>
+        )}
+      </div>
+      {canEdit && (
+        <div className="flex items-center gap-2">
+          <Button variant="primary" onClick={save} disabled={state === "saving"}>{state === "saving" ? "Saving…" : "Save"}</Button>
+          {state === "saved" && <span className="text-emerald-700">Saved</span>}
+          {state !== "idle" && state !== "saving" && state !== "saved" && <span className="text-red-600">{state}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Admins: currency, default downtime cost by criticality and the default methodology. */
+function SettingsPanel({ settings }: { settings: WorkspaceSettings }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState({ currency: settings.currency, defaultMethodology: settings.defaultMethodology ?? "", high: String(settings.costByCriticality.high), medium: String(settings.costByCriticality.medium), low: String(settings.costByCriticality.low) });
+  const [state, setState] = useState<"idle" | "saving" | "saved" | string>("idle");
+  const save = async () => {
+    setState("saving");
+    const r = await fetch("/api/workspace/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currency: v.currency, defaultMethodology: v.defaultMethodology || null, costByCriticality: { high: Number(v.high), medium: Number(v.medium), low: Number(v.low) } }) }).catch(() => null);
+    if (!r?.ok) return setState(((await r?.json().catch(() => null)) as { error?: string } | null)?.error ?? "Couldn't save");
+    setState("saved");
+    router.refresh();
+    setTimeout(() => setState("idle"), 2000);
+  };
+  return (
+    <Card>
+      <button onClick={() => setOpen((x) => !x)} aria-expanded={open} className="flex w-full items-center gap-2 px-4 py-3 text-left">
+        <Icon name="settings" className="h-4 w-4 text-slate-400" />
+        <span className="flex-1 text-[13px] font-medium text-slate-900">Downtime costs and defaults</span>
+        <span className="text-[12px] text-slate-500">{settings.currency} · high {fmtMoney(settings.costByCriticality.high, settings.currency, true)}/h · medium {fmtMoney(settings.costByCriticality.medium, settings.currency, true)}/h · low {fmtMoney(settings.costByCriticality.low, settings.currency, true)}/h</span>
+        <Icon name="chevronDown" className={cn("h-4 w-4 text-slate-400 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="grid grid-cols-1 gap-3 border-t border-slate-100 px-4 py-4 text-[12.5px] sm:grid-cols-2 lg:grid-cols-5">
+          <label className="block">
+            <span className="text-slate-600">Currency</span>
+            <select value={v.currency} onChange={(e) => setV({ ...v, currency: e.target.value as Currency })} className="mt-1 h-8 w-full rounded-md border border-slate-300 bg-white px-2">
+              {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </label>
+          {(["high", "medium", "low"] as const).map((k) => (
+            <label key={k} className="block">
+              <span className="text-slate-600">Default cost per hour, {k} criticality</span>
+              <input value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value.replace(/[^\d.]/g, "") })} inputMode="decimal" className="mt-1 h-8 w-full rounded-md border border-slate-300 px-2 tabular-nums" />
+            </label>
+          ))}
+          <label className="block">
+            <span className="text-slate-600">Default methodology</span>
+            <select value={v.defaultMethodology} onChange={(e) => setV({ ...v, defaultMethodology: e.target.value })} className="mt-1 h-8 w-full rounded-md border border-slate-300 bg-white px-2">
+              <option value="">None</option>
+              {METHODOLOGIES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </label>
+          <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-5">
+            <Button variant="primary" onClick={save} disabled={state === "saving"}>{state === "saving" ? "Saving…" : "Save defaults"}</Button>
+            {state === "saved" && <span className="text-emerald-700">Saved</span>}
+            {state !== "idle" && state !== "saving" && state !== "saved" && <span className="text-red-600">{state}</span>}
+            <span className="ml-auto text-[11.5px] text-slate-400">Used for any service without its own cost. Changing the currency doesn&apos;t convert amounts.</span>
+          </div>
+        </div>
+      )}
     </Card>
   );
 }

@@ -7,6 +7,8 @@ import { checkTone, cn, recTone, riskTone } from "@/lib/format";
 import type { PolicyCheck, Release, ReleaseStatus, TimelineEvent } from "@/lib/types";
 import { RiskGauge } from "../charts/RiskGauge";
 import { ImpactGraph } from "../release/ImpactGraph";
+import { DowntimeCard, MethodologyCard } from "../insights/InsightCards";
+import { demoInsights } from "@/lib/demoInsights";
 import { SimilarReleases } from "../release/SimilarReleases";
 import { CheckIcon, RecommendationBadge, RiskBadge, StatusBadge } from "../release/badges";
 import { Command, CommandBar, PageHeader } from "../shell/PageHeader";
@@ -24,6 +26,7 @@ const timelineIcon: Record<TimelineEvent["kind"], { icon: IconName; tone: string
 };
 
 export function ReleaseDetailView({ release }: { release: Release }) {
+  const insights = useMemo(() => demoInsights(release), [release]);
   const a = analyze(release);
   const [status, setStatus] = useState<ReleaseStatus>(release.status);
   const [toast, setToast] = useState<string | null>(null);
@@ -108,6 +111,10 @@ export function ReleaseDetailView({ release }: { release: Release }) {
 
           {/* Dependency graph: what breaks if this release fails */}
           <ImpactGraph service={release.service} tag={release.version} profile={impactProfile} />
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+            <DowntimeCard estimate={insights.downtime} />
+            <MethodologyCard conformance={insights.methodology.conformance} source={insights.methodology.source} />
+          </div>
 
           {/* Release memory: similar past releases and how they turned out */}
           <SimilarReleases release={release} riskScore={a.risk.score} recommendation={a.recommendation} />

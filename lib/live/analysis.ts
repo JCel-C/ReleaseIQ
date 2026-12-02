@@ -3,6 +3,7 @@ import { loadAssessmentDocument } from "../engine";
 import { governanceFor, syncApprovals, type SubjectGovernance } from "../governance/store";
 import { similarForRelease } from "../memory/store";
 import type { SimilarityResult } from "../memory/types";
+import { liveInsights, type ChangeInsights } from "./insights";
 import { liveDetail, prItems, releaseItems, type LiveDetail, type LiveItem } from "./views";
 
 export interface AnalysisSelection {
@@ -10,6 +11,7 @@ export interface AnalysisSelection {
   d: LiveDetail;
   governance: SubjectGovernance;
   similar: SimilarityResult | null;
+  insights: ChangeInsights;
 }
 
 /**
@@ -27,5 +29,5 @@ export function analysisFor(db: DatabaseSync, userId: number, id?: string, relea
   syncApprovals(db, userId);
   const governance = governanceFor(db, userId, { type: d.kind, repositoryId: d.repositoryId, ref: d.kind === "pr" ? d.prNumber! : d.releaseId!, author: d.author, assessment: d.assessment });
   const similar = d.kind === "release" && d.releaseId ? similarForRelease(db, userId, d.releaseId, 4) : null;
-  return { queue, sel: { slug, d, governance, similar } };
+  return { queue, sel: { slug, d, governance, similar, insights: liveInsights(db, userId, d, governance, similar) } };
 }

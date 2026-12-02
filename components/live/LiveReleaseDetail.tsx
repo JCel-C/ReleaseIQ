@@ -4,6 +4,8 @@ import type { LiveDetail } from "@/lib/live/views";
 import type { SimilarityResult } from "@/lib/memory/types";
 import { RiskGauge } from "../charts/RiskGauge";
 import { ImpactGraph } from "../release/ImpactGraph";
+import { DowntimeCard, MethodologyCard } from "../insights/InsightCards";
+import type { ChangeInsights } from "@/lib/demoInsights";
 import { RiskBadge } from "../release/badges";
 import { PageHeader } from "../shell/PageHeader";
 import { Icon } from "../ui/Icon";
@@ -21,7 +23,7 @@ const CONTROL: Record<string, string> = {
   "Action required": "bg-red-50 text-red-700 ring-red-600/20",
 };
 
-export function LiveReleaseDetail({ d, similar, governance, me, myRoles, holders }: { d: LiveDetail; similar: SimilarityResult | null; governance: SubjectGovernance; me: string; myRoles: string[]; holders: Record<string, string[]> }) {
+export function LiveReleaseDetail({ d, similar, governance, me, myRoles, holders, insights, admin }: { d: LiveDetail; similar: SimilarityResult | null; governance: SubjectGovernance; me: string; myRoles: string[]; holders: Record<string, string[]>; insights: ChangeInsights; admin: boolean }) {
   const a = d.assessment;
   const n = a.narrative;
   const label = d.kind === "pr" ? `PR #${d.prNumber}` : a.tagName;
@@ -164,6 +166,10 @@ export function LiveReleaseDetail({ d, similar, governance, me, myRoles, holders
         </div>
 
         <ImpactGraph service={d.service} tag={label} profile={profile} />
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          <DowntimeCard estimate={insights.downtime} admin={admin} />
+          <MethodologyCard conformance={insights.methodology.conformance} source={insights.methodology.source} admin={admin} />
+        </div>
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
           <Card>
@@ -199,7 +205,7 @@ export function LiveReleaseDetail({ d, similar, governance, me, myRoles, holders
             )}
           </Card>
         </div>
-        <p className="text-center text-[11px] text-slate-400">Engine v{a.engineVersion} · narrative v{n.version} · input <span className="font-mono">{a.inputHash.slice(0, 16)}</span> · {n.auditNarrative.reproducibility}</p>
+        <p className="break-words text-center text-[11px] text-slate-400 [overflow-wrap:anywhere]">Engine v{a.engineVersion} · narrative v{n.version} · input <span className="font-mono">{a.inputHash.slice(0, 16)}</span> · {n.auditNarrative.reproducibility}</p>
       </div>
     </>
   );
