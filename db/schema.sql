@@ -592,3 +592,23 @@ CREATE TABLE IF NOT EXISTS custom_methodologies (
   archived_at     TEXT,
   PRIMARY KEY (owner_user_id, slug, version)
 );
+
+-- ---------------------------------------------------------------------------
+-- "Request a demo" from the public home page (lib/demoRequests.ts). Not tied to a workspace: the
+-- people who run the platform (PLATFORM_ADMINS) see and follow these up in the platform console.
+CREATE TABLE IF NOT EXISTS demo_requests (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  name            TEXT    NOT NULL,
+  email           TEXT    NOT NULL,
+  company         TEXT    NOT NULL,
+  role            TEXT,
+  team_size       TEXT,
+  interests       TEXT    NOT NULL DEFAULT '[]',       -- JSON array of topics
+  message         TEXT,
+  source          TEXT,                                -- which button they used
+  status          TEXT    NOT NULL DEFAULT 'new',      -- new | contacted | closed
+  handled_by      TEXT,
+  handled_at      TEXT,
+  created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_demo_requests_email ON demo_requests(email, created_at);

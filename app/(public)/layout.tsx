@@ -1,34 +1,28 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SiteHeader } from "@/components/landing/SiteHeader";
 import { Logo } from "@/components/shell/Logo";
 import { currentUser } from "@/lib/server/session";
 
-/** Public pages (landing, sign-in, sign-up): no app chrome. */
+/** Public pages (home, sign-in, sign-up): the site header and footer, no app chrome. */
 export default async function PublicLayout({ children }: { children: ReactNode }) {
   const signedIn = Boolean(await currentUser().catch(() => null));
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="bg-navy-900 text-white">
-        <div className="mx-auto flex h-14 max-w-[1100px] items-center gap-3 px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <Logo />
-            <span className="text-[16px] font-semibold tracking-tight">ReleaseIQ</span>
-          </Link>
-          <nav className="ml-auto flex items-center gap-1 text-[13px]">
-            <Link href="/demo" className="hidden rounded-md px-3 py-1.5 text-white/80 hover:bg-white/10 hover:text-white sm:inline">Try the demo</Link>
-            {signedIn ? (
-              <Link href="/dashboard" className="rounded-md bg-iq-500 px-3 py-1.5 font-medium text-navy-900 hover:bg-iq-400">Open dashboard</Link>
-            ) : (
-              <>
-                <Link href="/signin" className="rounded-md px-3 py-1.5 font-medium text-white hover:bg-white/10">Log in</Link>
-                <Link href="/signup" className="rounded-md bg-iq-500 px-3 py-1.5 font-medium text-navy-900 hover:bg-iq-400">Start free trial</Link>
-              </>
-            )}
+    <div className="min-h-screen bg-[#f7f9fc]">
+      <SiteHeader signedIn={signedIn} />
+      <main>{children}</main>
+      <footer className="border-t border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-6 text-[13px] text-slate-500 sm:px-6">
+          <span className="flex items-center gap-2 font-semibold text-navy-900"><Logo className="h-5 w-5" />ReleaseIQ</span>
+          <span>Know the risk before you release</span>
+          <nav className="ml-auto flex flex-wrap gap-4">
+            <Link href="/demo" className="hover:text-azure-700">Live demo</Link>
+            <Link href="/help" className="hover:text-azure-700">Help and FAQ</Link>
+            <Link href="/#plans" className="hover:text-azure-700">Plans</Link>
+            <Link href={signedIn ? "/dashboard" : "/signin"} className="hover:text-azure-700">{signedIn ? "Dashboard" : "Log in"}</Link>
           </nav>
         </div>
-      </header>
-      <main>{children}</main>
-      <footer className="border-t border-slate-200 py-6 text-center text-[12px] text-slate-500">ReleaseIQ · Know the risk before you release</footer>
+      </footer>
     </div>
   );
 }

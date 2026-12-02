@@ -40,3 +40,24 @@ test("the welcome page is the home page; the dashboard lives at /dashboard", () 
   assert.throws(() => statSync("app/(app)/page.tsx"), "no second page for /");
   assert.match(readFileSync("app/(public)/welcome/page.tsx", "utf8"), /redirect\("\/"\)/, "old /welcome links still work");
 });
+
+test("the home page keeps the way in: log in, request a demo, the live demo; menu links point at real places", async () => {
+  const home = readFileSync("app/(public)/page.tsx", "utf8");
+  assert.match(home, /Please log in/);
+  assert.match(home, /Continue to your dashboard/);
+  assert.match(home, /RequestDemoDialog/);
+  assert.match(home, /href="\/demo"/);
+  const header = readFileSync("components/landing/SiteHeader.tsx", "utf8");
+  const { ROLES, PILLARS } = await import("../components/landing/content.ts");
+  for (const m of header.matchAll(/href: "\/#(role|pillar)-([a-z]+)"/g)) {
+    const list = m[1] === "role" ? ROLES : PILLARS;
+    assert.ok(list.some((x: { id: string }) => x.id === m[2]), `menu link #${m[1]}-${m[2]} has no matching ${m[1]}`);
+  }
+  for (const href of [...header.matchAll(/href: "(\/[a-z]+)"/g)].map((m) => m[1])) {
+    assert.ok(statSync(`app/(app)${href}/page.tsx`, { throwIfNoEntry: false }) || statSync(`app/(public)${href}/page.tsx`, { throwIfNoEntry: false }), `menu link ${href} has no page`);
+  }
+  for (const r of [...ROLES, ...PILLARS]) {
+    const href = r.demo.href;
+    assert.ok(statSync(`app/(app)${href}/page.tsx`, { throwIfNoEntry: false }), `${r.id} links to ${href}, which has no page`);
+  }
+});
