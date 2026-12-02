@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { GitHubError } from "./github";
 import type { Viewer } from "../team";
 import { currentViewer } from "./session";
+import { getDb } from "../db";
+import { orgState } from "../org";
+
+/** Changes still allowed when an organisation is read-only (trial over or suspended). */
+const READ_ONLY_ALLOWED = [/^\/api\/auth\//, /^\/api\/org(\/|$)/, /^\/api\/platform(\/|$)/, /^\/api\/repo-scope$/, /^\/api\/notifications/];
 
 export function json<T>(data: T, status = 200) {
   return NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -21,6 +26,11 @@ export function withUser<A extends unknown[]>(handler: (user: Viewer, ...args: A
     try {
       const user = await currentViewer();
       if (!user) return error("Not signed in", 401);
+      const req = args[0] instanceof Request ? args[0] : null;
+      if (req && req.method !== "GET" && req.method !== "HEAD" && !READ_ONLY_ALLOWED.some((r) => r.test(new URL(req.url).pathname))) {
+        const s = orgState(getDb(), user.id);
+        if (s?.state.readOnly) return error(s.state.reason!, 402, { readOnly: true });
+      }
       return await handler(user, ...args);
     } catch (e) {
       if (e instanceof GitHubError) return error(e.message, e.status === 401 ? 401 : 502, { github: true, rateLimitResetAt: e.rateLimitResetAt });

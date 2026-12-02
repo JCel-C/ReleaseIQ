@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { audit } from "../governance/audit";
 import { publish } from "../live/bus";
 import { decrypt, encrypt, randomToken } from "../server/crypto";
-import { listTeam, TeamError, validRoles, type TeamMember } from "../team";
+import { listTeam, memberLimit, TeamError, validRoles, type TeamMember } from "../team";
 import { appToken, authorizeUrl, EntraError, findUser, LOGIN, redeemCode, sendMail, type AppCreds } from "./graph";
 import { welcomeEmail } from "./welcome";
 
@@ -136,6 +136,7 @@ export async function addEntraMember(db: DatabaseSync, ownerId: number, actor: s
   if (!EMAIL.test(typed)) throw new TeamError("Enter the person's work email address");
   const roles = validRoles(input.roles ?? []);
   const admin = input.admin === true;
+  memberLimit(db, ownerId);
   const s = requireSettings(db, ownerId);
   const token = await tokenFor(db, s);
   const u = await findUser(token, typed);

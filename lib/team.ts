@@ -2,6 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { UserRow } from "./db/queries";
 import { audit } from "./governance/audit";
 import { publish } from "./live/bus";
+import { assertCanAddMember, OrgError } from "./org";
 
 /**
  * Teams: several people, each holding approval roles, working on one workspace.
@@ -141,6 +142,16 @@ export function resolveViewer(db: DatabaseSync, person: UserRow): Viewer {
   return { ...person, personId: person.id, roles: self ? parseRoles(self.roles) : [...APPROVAL_ROLES], admin: true, isOwner: true, workspace: { ownerId: person.id, ownerLogin: person.login, ownerName: person.name } };
 }
 
+/** Plan limit on people, as a TeamError so the team routes report it. */
+export function memberLimit(db: DatabaseSync, ownerId: number) {
+  try {
+    assertCanAddMember(db, ownerId);
+  } catch (e) {
+    if (e instanceof OrgError) throw new TeamError(e.message, e.status);
+    throw e;
+  }
+}
+
 export const holdsRole = (v: Pick<Viewer, "roles">, role: string) => v.roles.includes(role);
 
 /** The workspace's people, owner first. */
@@ -188,6 +199,7 @@ export function addMember(db: DatabaseSync, ownerId: number, actor: string, inpu
   if (db.prepare(`SELECT 1 FROM team_members WHERE owner_user_id = ? AND login = ?`).get(ownerId, login)) throw new TeamError(`${login} is already on the team`, 409);
   const roles = validRoles(input.roles ?? []);
   const admin = input.admin === true;
+  memberLimit(db, ownerId);
   db.prepare(`INSERT INTO team_members (owner_user_id, login, roles, is_admin, user_id, added_by) VALUES (?, ?, ?, ?, (SELECT id FROM users WHERE login = ? COLLATE NOCASE), ?)`).run(ownerId, login, JSON.stringify(roles), admin ? 1 : 0, login, actor);
   changed(db, ownerId, actor, "team.member_added", login, `Added ${login} to the team${roles.length ? ` as ${roles.join(", ")}` : " (no roles yet)"}${admin ? ", admin" : ""}`, { login, roles, admin });
   return listTeam(db, ownerId).find((m) => m.login.toLowerCase() === login.toLowerCase())!;

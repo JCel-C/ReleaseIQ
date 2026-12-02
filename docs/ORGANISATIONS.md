@@ -1,0 +1,68 @@
+# Organisations, plans and the platform console
+
+ReleaseIQ can host many organisations on one deployment. Each organisation's data is visible only to its own members.
+
+## Isolation
+
+An organisation is one workspace. Everything it adds is stored under the owner's user id:
+- repositories, pull requests, releases and assessments;
+- approvals, policies and the audit log;
+- the team, connectors, Entra settings and pipeline runs.
+
+Every query is scoped to the signed-in viewer's workspace (`withUser` → `user.id`, see `lib/team.ts`). Members are resolved to exactly one workspace: GitHub members by username, Microsoft members by their confirmed Entra account. `tests/org.test.mts` checks that one organisation's read models never return another's rows, even when both connect the same GitHub repository.
+
+## Sign-up (self-service)
+
+1. Landing page `/welcome` → **Start free trial** (`/signup`) → **Continue with GitHub**. The owner needs GitHub to connect repositories.
+2. A new person who isn't on anyone's team and has no organisation is sent to `/onboarding` to name it. That creates the organisation on a **14-day free trial** (`organisation.created` in its audit log).
+3. Next they connect repositories, then add their team. Approvers can be added by work email and sign in with Microsoft (see `docs/ENTRA.md`).
+
+Workspaces created before organisations existed get one automatically (named after the owner, on a 14-day trial) the first time they're opened.
+
+Visitors who aren't signed in land on `/welcome`. **Try the demo** opens `/demo` and the other screens with the Contoso Bank sample data. The sample people are role labels such as "Security Lead (SL)", never names.
+
+## Plans and limits (`lib/org.ts`)
+
+| Plan | Repositories | People |
+|---|---|---|
+| Free trial (14 days) | 3 | 5 |
+| Team | 10 | 25 |
+| Business | 50 | 200 |
+| Enterprise | unlimited | unlimited |
+
+- **Limits** are checked when repositories are connected (only new ones count) and when people are added (by GitHub username or work email). Going over returns HTTP 402 with a message pointing to the Organisation page.
+- **Read-only:** when the trial has ended, or ReleaseIQ has suspended the organisation:
+  - everything stays readable;
+  - every change (non-GET API call) returns 402, except signing in or out, the organisation and plan-request endpoints, the repository picker and marking notifications read;
+  - background and webhook syncs are skipped.
+- **Banner:** above every page of the app, in the last 7 days of the trial, and whenever the organisation is read-only.
+- **Organisation page** (`/organisation`): name (admins can rename it), plan, trial countdown, usage against limits, and **Request** buttons for Team, Business or Enterprise. A request is stored on the organisation, audited (`organisation.plan_requested`) and shown in the platform console. Billing is manual for now: you invoice the customer and set the plan in the console. Card payments can be added later without changing the data.
+
+## Platform console (`/platform`)
+
+Only for the people listed in `PLATFORM_ADMINS` (GitHub usernames or Microsoft work emails, comma separated) in `.env.local`. Everyone else gets a 404.
+
+It lists every organisation with:
+- owner and plan;
+- usage against limits;
+- trial days left and status;
+- any plan request;
+- creation date and last activity.
+
+Actions:
+- change the plan (granting a requested plan clears the request);
+- **Extend trial 14 days**;
+- **Suspend** / **Reactivate**.
+
+Each action is written to that organisation's audit log as "ReleaseIQ (your login)". The console never shows an organisation's own data.
+
+| Route | |
+|---|---|
+| `GET /api/org` | your organisation, plan state and the plans |
+| `POST /api/org` | `{ name }`: create your organisation (sign-up) |
+| `PATCH /api/org` | `{ name }`: rename (admins) |
+| `POST /api/org/request` | `{ plan }`: ask for a plan (admins) |
+| `GET /api/platform/orgs` | every organisation (platform admins) |
+| `PATCH /api/platform/orgs/:id` | `{ plan?, status?, extendTrialDays? }` (platform admins) |
+
+Code: `lib/org.ts`, `lib/server/platform.ts`, `components/org/*`, pages `app/(public)/{welcome,signup,onboarding,signin}` and `app/(app)/{demo,organisation,platform}`. The app's pages live in the `app/(app)` route group (with the app shell); public pages are in `app/(public)` (without it).

@@ -31,7 +31,7 @@ export interface SessionUser {
   avatar_url: string | null;
 }
 /** undefined = still loading, null = signed out */
-type Session = { user: SessionUser | null; configured: boolean } | undefined;
+type Session = { user: SessionUser | null; configured: boolean; platformAdmin?: boolean } | undefined;
 const Ctx = createContext<{ status: Status; events: LiveEventView[]; lastAt: string | null; session: Session }>({ status: "off", events: [], lastAt: null, session: undefined });
 export const useLive = () => useContext(Ctx);
 
@@ -50,9 +50,9 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     let closed = false;
     fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((me: { user?: SessionUser | null; configured?: boolean } | null) => {
+      .then((me: { user?: SessionUser | null; configured?: boolean; platformAdmin?: boolean } | null) => {
         if (closed) return;
-        setSession({ user: me?.user ?? null, configured: me?.configured ?? false });
+        setSession({ user: me?.user ?? null, configured: me?.configured ?? false, platformAdmin: me?.platformAdmin ?? false });
         if (!me?.user) return;
         setStatus("connecting");
         es = new EventSource("/api/live");

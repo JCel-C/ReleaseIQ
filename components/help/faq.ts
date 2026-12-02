@@ -278,6 +278,28 @@ export const FAQ: FaqSection[] = [
     ],
   },
   {
+    id: "organisation",
+    title: "Your organisation and plan",
+    icon: "layers",
+    items: [
+      {
+        id: "private",
+        q: "Who can see my organisation's data?",
+        a: "Only the people on your [Team](/team). Each organisation on ReleaseIQ is kept separate: repositories, releases, approvals, policies, the audit log and connector settings are only ever shown to that organisation's members.",
+      },
+      {
+        id: "plan",
+        q: "What happens when the free trial ends?",
+        a: "Nothing is deleted. You can still see everything, but you can't make changes, and ReleaseIQ stops syncing until a plan is in place. An admin can ask for the **Team**, **Business** or **Enterprise** plan on the [Organisation](/organisation) page; ReleaseIQ then sets it up and invoices you. The page also shows how many repositories and people your plan allows and how many you use.",
+      },
+      {
+        id: "limits",
+        q: "I can't connect another repository or add another person",
+        a: "Your plan's limit has been reached. The [Organisation](/organisation) page shows your usage; ask for a bigger plan there.",
+      },
+    ],
+  },
+  {
     id: "running",
     title: "Running ReleaseIQ on your PC",
     icon: "server",

@@ -6,6 +6,8 @@ import { encrypt } from "@/lib/server/crypto";
 import { exchangeCodeForToken, GitHubClient } from "@/lib/server/github";
 import { STATE_COOKIE, startSession } from "@/lib/server/session";
 import { audit } from "@/lib/governance/audit";
+import { orgOf } from "@/lib/org";
+import { resolveViewer } from "@/lib/team";
 
 export const runtime = "nodejs";
 
@@ -34,6 +36,13 @@ export async function GET(req: NextRequest) {
     saveGithubToken(db, user.id, encrypt(token.accessToken), token.tokenType, token.scopes);
     await startSession(user.id);
     audit(db, { userId: user.id, actor: user.login, action: "auth.signin", summary: `${user.login} signed in with GitHub`, details: { githubId: user.github_id } });
+    // New here, not on anyone's team and no organisation yet: name it first (self-service sign-up)
+    const v = resolveViewer(db, user);
+    if (v.isOwner && !orgOf(db, user.id) && !db.prepare(`SELECT 1 FROM repositories WHERE user_id = ? LIMIT 1`).get(user.id)) {
+      const res = NextResponse.redirect(`${cfg.appUrl}/onboarding`);
+      res.cookies.delete(STATE_COOKIE);
+      return res;
+    }
     return back("connected=1");
   } catch (e) {
     console.error("[releaseiq] OAuth callback failed", e);

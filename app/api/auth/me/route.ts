@@ -3,6 +3,7 @@ import { getGithubAccount } from "@/lib/db/queries";
 import { githubConfig } from "@/lib/server/config";
 import { json } from "@/lib/server/http";
 import { currentViewer } from "@/lib/server/session";
+import { isPlatformAdmin } from "@/lib/org";
 
 export const runtime = "nodejs";
 
@@ -18,5 +19,6 @@ export async function GET() {
     user: v ? { id: v.personId, github_id: v.github_id, login: v.login, name: v.name, email: v.email, avatar_url: v.avatar_url } : null,
     github: acct ? { scopes: acct.scopes.split(/[ ,]+/).filter(Boolean), connectedAt: acct.connected_at } : null,
     team: v ? { roles: v.roles, admin: v.admin, isOwner: v.isOwner, workspace: v.workspace } : null,
+    platformAdmin: v ? isPlatformAdmin(v.login) : false,
   });
 }

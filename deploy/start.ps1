@@ -157,6 +157,8 @@ if (-not (Test-Path $EnvFile)) {
     "SESSION_SECRET=$(New-Secret)",
     "WEBHOOK_SECRET=$(New-Secret)",
     "# Optional: stable URL with your own Cloudflare tunnel (then PUBLIC_URL=https://releaseiq.yourdomain.com)",
+    "# GitHub usernames of the people who run this ReleaseIQ (Platform console), comma separated",
+    "PLATFORM_ADMINS=",
     "TUNNEL_TOKEN=",
     "PUBLIC_URL=",
     "# Background safety-net sync interval (webhooks are instant)",
