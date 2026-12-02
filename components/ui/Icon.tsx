@@ -28,6 +28,7 @@ const paths = {
   zap: "M13 2 3 14h9l-1 8 10-12h-9z",
   layers: "m12 2 10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5",
   database: "M12 8c5 0 9-1.3 9-3s-4-3-9-3-9 1.3-9 3 4 3 9 3zM3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.7 4 3 9 3s9-1.3 9-3",
+  arrowRight: "M5 12h14M13 6l6 6-6 6",
   arrowUp: "M12 19V5M5 12l7-7 7 7",
   arrowDown: "M12 5v14M19 12l-7 7-7-7",
   menu: "M3 6h18M3 12h18M3 18h18",

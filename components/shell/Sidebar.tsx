@@ -124,7 +124,7 @@ export function Sidebar() {
                       )}
                     >
                       {active && <span className="absolute -left-3 top-1.5 h-5 w-[3px] rounded-r bg-azure-600" />}
-                      <Icon name={item.icon} className={cn("h-4 w-4", active ? "text-azure-600" : "text-slate-400 group-hover:text-slate-600", item.icon === "sparkles" && !active && "text-iq-600")} />
+                      <Icon name={item.icon} className={cn("h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:scale-110", active ? "text-azure-600" : "text-slate-400 group-hover:text-slate-600", item.icon === "sparkles" && !active && "text-iq-600")} />
                       <span className="flex-1">{item.label}</span>
                       {(badges && item.label in badges ? badges[item.label] : item.badge) && <span className="rounded bg-slate-100 px-1.5 text-[10px] font-semibold tabular-nums text-slate-500">{badges && item.label in badges ? badges[item.label] : item.badge}</span>}
                     </Link>

@@ -46,6 +46,7 @@ Before any commit: `npm run typecheck && npm test && npm run build` must all pas
 - API routes: `withUser(...)` from `lib/server/http.ts`; scope every query to `user.id`.
 - Tests use a fake `fetch` for GitHub (see `tests/live.test.mts`). Add a test with every behaviour change.
 - UI copy: plain English, sentence case, no jargon. Design follows the Azure Portal / Stripe dashboard look already in `components/ui/primitives.tsx`.
+- Motion (`app/globals.css`, `components/motion/`): pages ease in (`template.tsx`), `Card` and `Button` respond to hover/press, `.riq-lift` for blocks people can act on, `.riq-stagger` for groups, `<Reveal>` on scroll, `<CountUp>` for headline figures, `.riq-draw` / `.riq-grow` / `.riq-sweep` for charts. Keep it subtle; everything is disabled under `prefers-reduced-motion`.
 
 ## Environment (`.env.local`)
 `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` (GitHub OAuth App), `SESSION_SECRET`, `WEBHOOK_SECRET`, optional `PUBLIC_URL`, `TUNNEL_TOKEN`, `SYNC_INTERVAL_SECONDS`, `PLATFORM_ADMINS`. `deploy/start.ps1` generates the secrets. Never commit `.env.local`.

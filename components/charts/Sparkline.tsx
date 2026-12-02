@@ -14,8 +14,8 @@ export function Sparkline({ data, color = "#0078d4", height = 36, className }: {
           <stop offset="100%" stopColor={color} stopOpacity="0" />
         </linearGradient>
       </defs>
-      <path d={`${line} L${w},${height} L0,${height} Z`} fill={`url(#${id})`} />
-      <path d={line} fill="none" stroke={color} strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      <path d={`${line} L${w},${height} L0,${height} Z`} fill={`url(#${id})`} className="riq-fade-in" />
+      <path d={line} fill="none" stroke={color} strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" pathLength={1} className="riq-draw" />
     </svg>
   );
 }

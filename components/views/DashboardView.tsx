@@ -1,3 +1,4 @@
+import { CountUp } from "../motion/CountUp";
 import Link from "next/link";
 import { analyze } from "@/lib/ai";
 import { analytics, releases } from "@/lib/data";
@@ -83,9 +84,9 @@ export function DashboardView() {
         </section>
 
         {/* KPIs */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="riq-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {kpis.map((k) => (
-            <Card key={k.label} className="p-4">
+            <Card key={k.label} className="riq-lift p-4">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-[12px] font-medium text-slate-500">
                   <Icon name={k.icon} className="h-3.5 w-3.5 text-slate-400" />
@@ -95,7 +96,7 @@ export function DashboardView() {
               </div>
               <div className="mt-2 flex items-end justify-between gap-3">
                 <div>
-                  <div className="text-[26px] font-semibold tabular-nums tracking-tight text-slate-900">{k.value}</div>
+                  <div className="text-[26px] font-semibold tabular-nums tracking-tight text-slate-900"><CountUp value={k.value} /></div>
                   <div className="text-[11px] text-slate-400">{k.hint}</div>
                 </div>
                 <div className="w-28"><Sparkline data={k.data} color={k.color} /></div>

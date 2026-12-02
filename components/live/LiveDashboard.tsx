@@ -1,3 +1,4 @@
+import { CountUp } from "../motion/CountUp";
 import Link from "next/link";
 import { riskTone } from "@/lib/format";
 import type { Level, Overview } from "@/lib/live/views";
@@ -69,13 +70,13 @@ export function LiveDashboard({ data, repositoryIds, owner, gov }: { data: Overv
           </div>
         </section>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="riq-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {kpis.map((x) => (
-            <Card key={x.label} className="p-4">
+            <Card key={x.label} className="riq-lift p-4">
               <span className="flex items-center gap-1.5 text-[12px] font-medium text-slate-500"><Icon name={x.icon} className="h-3.5 w-3.5 text-slate-400" />{x.label}</span>
               <div className="mt-2 flex items-end justify-between gap-3">
                 <div>
-                  <div className="text-[26px] font-semibold tabular-nums tracking-tight text-slate-900">{x.value}</div>
+                  <div className="text-[26px] font-semibold tabular-nums tracking-tight text-slate-900"><CountUp value={x.value} /></div>
                   <div className="text-[11px] text-slate-400">{x.hint}</div>
                 </div>
                 {x.data.length > 1 && <div className="w-28"><Sparkline data={x.data} color={x.color} /></div>}
