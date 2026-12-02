@@ -2,6 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { listConnectors, refreshWorkItems } from "../workitems/connectors";
 import { recentRepoRefs } from "../workitems/links";
 import { refreshPipelines } from "../pipelines/store";
+import { orgState } from "../org";
 import { getDb } from "../db";
 import { getGithubAccount, type RepositoryRow } from "../db/queries";
 import { canonicalJson } from "../delivery/evidence";
@@ -93,6 +94,8 @@ async function runSync(db: DatabaseSync, repositoryId: number, opts: SyncOptions
   if (!repo) return { ...base, status: "skipped", error: "Repository not found", durationMs: 0 };
   const gh = clientForUser(db, repo.user_id);
   if (!gh) return { ...base, status: "skipped", error: "GitHub not connected", durationMs: 0 };
+  const org = orgState(db, repo.user_id);
+  if (org?.state.readOnly) return { ...base, status: "skipped", error: org.state.reason ?? "Organisation is read-only", durationMs: 0 };
   const ev = { userId: repo.user_id, repositoryId, repository: repo.full_name };
 
   try {

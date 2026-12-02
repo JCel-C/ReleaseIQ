@@ -171,7 +171,7 @@ export function ReleaseDetailView({ release }: { release: Release }) {
           <Card>
             <CardHeader icon="history" title="Activity" description="Immutable audit trail, exportable for auditors" />
             <ol className="px-5 py-4">
-              {(status !== release.status ? [{ at: "Just now", kind: "approval" as const, title: status === "Approved" ? "Approved by Sofia García" : "Rejected by Sofia García", actor: "Release Manager", detail: status === "Approved" && a.conditions.length ? `${a.conditions.length} conditions attached` : undefined }, ...release.timeline] : release.timeline).map((e, i, arr) => (
+              {(status !== release.status ? [{ at: "Just now", kind: "approval" as const, title: status === "Approved" ? "Approved by Release Manager" : "Rejected by Release Manager", actor: "Release Manager", detail: status === "Approved" && a.conditions.length ? `${a.conditions.length} conditions attached` : undefined }, ...release.timeline] : release.timeline).map((e, i, arr) => (
                 <li key={i} className="relative flex gap-3 pb-4 last:pb-0">
                   {i < arr.length - 1 && <span className="absolute left-[13px] top-7 h-[calc(100%-20px)] w-px bg-slate-200" />}
                   <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full", timelineIcon[e.kind].tone)}>
@@ -214,7 +214,7 @@ export function ReleaseDetailView({ release }: { release: Release }) {
             <CardHeader icon="users" title="Approvals" description="Change Advisory Board · 3 of 3 required" />
             <ul className="divide-y divide-slate-100">
               {release.approvals.map((ap) => {
-                const st = status === "Approved" && ap.status === "pending" && ap.approver.name === "Lucas Moreau" ? "approved" : ap.status;
+                const st = status === "Approved" && ap.status === "pending" && ap.approver.name === "SRE Lead" ? "approved" : ap.status;
                 return (
                   <li key={ap.approver.name} className="flex items-center gap-3 px-5 py-3">
                     <Avatar initials={ap.approver.initials} className="h-8 w-8 text-[11px]" />

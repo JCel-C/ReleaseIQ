@@ -36,6 +36,13 @@ const nav: { section: string; items: { href: string; label: string; icon: IconNa
       { href: "/connectors", label: "Connectors", icon: "database" },
     ],
   },
+  {
+    section: "Settings",
+    items: [
+      { href: "/organisation", label: "Organisation", icon: "settings" },
+      { href: "/platform", label: "Platform console", icon: "server" },
+    ],
+  },
 ];
 
 /**
@@ -85,12 +92,21 @@ function useBadges(): Record<string, string | undefined> | null {
 export function Sidebar() {
   const pathname = usePathname();
   const badges = useBadges();
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : href !== "#" && pathname.startsWith(href.split("/").slice(0, 2).join("/")));
+  const { session } = useLive();
+  // Visitors browse the demo (the dashboard lives at /demo); only platform admins see the console.
+  const groups = nav.map((g) => ({
+    ...g,
+    items: g.items
+      .filter((i) => i.href !== "/platform" || session?.platformAdmin)
+      .filter((i) => i.href !== "/organisation" || session?.user)
+      .map((i) => (i.href === "/" && session && !session.user ? { ...i, href: "/demo" } : i)),
+  })).filter((g) => g.items.length);
+  const isActive = (href: string) => (href === "/" || href === "/demo" ? pathname === href : href !== "#" && pathname.startsWith(href.split("/").slice(0, 2).join("/")));
 
   return (
     <aside className="sticky top-12 hidden h-[calc(100vh-3rem)] w-60 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
       <nav className="flex-1 overflow-y-auto px-3 py-4">
-        {nav.map((group) => (
+        {groups.map((group) => (
           <div key={group.section} className="mb-5">
             <div className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{group.section}</div>
             <ul className="space-y-0.5">

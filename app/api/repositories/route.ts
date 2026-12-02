@@ -1,3 +1,4 @@
+import { assertCanAddRepositories, ensureOrg, OrgError } from "@/lib/org";
 import { getDb } from "@/lib/db";
 import { connectRepository, listRepositories } from "@/lib/db/queries";
 import { error, json, withAdmin, withUser } from "@/lib/server/http";
@@ -21,8 +22,16 @@ export const POST = withAdmin(async (user, req: Request) => {
   if (!gh) return error("GitHub is not connected", 401);
 
   const db = getDb();
+  const already = new Set((db.prepare(`SELECT lower(full_name) AS n FROM repositories WHERE user_id = ?`).all(user.id) as unknown as { n: string }[]).map((r) => r.n));
+  try {
+    assertCanAddRepositories(db, user.id, names.filter((n) => !already.has(n.toLowerCase())).length);
+  } catch (e) {
+    if (e instanceof OrgError) return error(e.message, e.status);
+    throw e;
+  }
   const connected = [];
   for (const name of names) connected.push(connectRepository(db, user.id, await gh.repo(name))); // verifies access
+  ensureOrg(db, user.id);
   // Live updates: point a webhook at this server (best effort; the background sync covers repos without one)
   const webhooks = [];
   for (const r of connected) {

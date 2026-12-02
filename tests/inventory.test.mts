@@ -181,8 +181,10 @@ test("FAQ: unique ids, non-empty answers, and every link points at a real page",
       ids.add(id);
       assert.ok(f.q.trim() && f.a.trim().length > 40, id);
       for (const [, href] of f.a.matchAll(/\]\((\/[^)]*)\)/g)) {
-        const route = href === "/" ? "app/page.tsx" : `app${href.split(/[?#]/)[0]}/page.tsx`;
-        assert.ok(existsSync(route), `${id} links to ${href}, but ${route} doesn't exist`);
+        // Pages live in route groups: app/(app)/… (the app) and app/(public)/… (landing, sign-in)
+        const path = href === "/" ? "" : href.split(/[?#]/)[0];
+        const routes = ["app", "app/(app)", "app/(public)"].map((d) => `${d}${path}/page.tsx`);
+        assert.ok(routes.some((r) => existsSync(r)), `${id} links to ${href}, but no page exists for it`);
       }
     }
   }

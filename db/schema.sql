@@ -526,3 +526,21 @@ CREATE TABLE IF NOT EXISTS entra_users (
   object_id       TEXT    NOT NULL,
   UNIQUE (tenant_id, object_id)
 );
+
+-- ---------------------------------------------------------------------------
+-- Organisations (lib/org.ts): one per workspace (the owner's user id scopes all its data).
+-- Plan and status decide limits and whether the organisation can make changes.
+CREATE TABLE IF NOT EXISTS organizations (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_user_id   INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  name            TEXT    NOT NULL,
+  slug            TEXT    NOT NULL UNIQUE,
+  plan            TEXT    NOT NULL DEFAULT 'trial',   -- trial | team | business | enterprise
+  status          TEXT    NOT NULL DEFAULT 'active',  -- active | suspended
+  trial_ends_at   TEXT,
+  requested_plan  TEXT,
+  requested_by    TEXT,
+  requested_at    TEXT,
+  created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);

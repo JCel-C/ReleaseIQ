@@ -6,22 +6,19 @@ import type { Approval, ChangeItem, Person, Release, ReleaseSignals, ReleaseStat
 // lib/integrations/* later. Everything else in the app reads through here.
 // ---------------------------------------------------------------------------
 
-const p = (name: string, role: string): Person => ({
-  name,
-  role,
-  initials: name.split(" ").map((x) => x[0]).join("").slice(0, 2),
-});
+// Demo people are role labels, not names, so nobody mistakes the sample data for real people.
+const p = (name: string, role: string, initials: string): Person => ({ name, role, initials });
 
 export const people = {
-  maya: p("Maya Chen", "Staff Engineer, Payments"),
-  thabo: p("Thabo Nkosi", "Engineering Manager, Payments"),
-  priya: p("Priya Raman", "Security Lead"),
-  lucas: p("Lucas Moreau", "SRE Lead"),
-  amara: p("Amara Okafor", "Senior Engineer, Identity"),
-  jon: p("Jon Park", "Frontend Lead"),
-  sofia: p("Sofia García", "Release Manager"),
-  ken: p("Ken Watanabe", "Data Engineer"),
-  lerato: p("Lerato Dube", "Engineer, Platform"),
+  paymentsEngineer: p("Payments Engineer", "Staff engineer, Payments", "PE"),
+  paymentsManager: p("Payments Manager", "Engineering manager, Payments", "PM"),
+  securityLead: p("Security Lead", "Security team", "SL"),
+  sreLead: p("SRE Lead", "Site reliability team", "SR"),
+  identityEngineer: p("Identity Engineer", "Senior engineer, Identity", "IE"),
+  frontendLead: p("Frontend Lead", "Web team", "FL"),
+  releaseManager: p("Release Manager", "Release management", "RM"),
+  dataEngineer: p("Data Engineer", "Data team", "DE"),
+  platformEngineer: p("Platform Engineer", "Platform team", "PL"),
 };
 
 const sig = (o: Partial<ReleaseSignals>): ReleaseSignals => ({
@@ -50,9 +47,9 @@ function approvalsFor(status: ReleaseStatus, owner: Person): Approval[] {
   const done = status === "Approved" || status === "Deployed" || status === "Rolled back";
   const rejected = status === "Blocked";
   return [
-    { approver: people.thabo, team: "Engineering", status: done || status === "In review" ? "approved" : "pending", at: done ? "Nov 27, 14:10" : undefined, comment: done ? "Scope matches the plan." : undefined },
-    { approver: people.priya, team: "Security", status: rejected ? "rejected" : done ? "approved" : "pending", at: rejected ? "Nov 27, 09:42" : done ? "Nov 27, 15:02" : undefined, comment: rejected ? "Critical CVE must be patched before prod." : undefined },
-    { approver: people.lucas, team: "SRE", status: done ? "approved" : "pending", at: done ? "Nov 27, 16:30" : undefined },
+    { approver: people.paymentsManager, team: "Engineering", status: done || status === "In review" ? "approved" : "pending", at: done ? "Nov 27, 14:10" : undefined, comment: done ? "Scope matches the plan." : undefined },
+    { approver: people.securityLead, team: "Security", status: rejected ? "rejected" : done ? "approved" : "pending", at: rejected ? "Nov 27, 09:42" : done ? "Nov 27, 15:02" : undefined, comment: rejected ? "Critical CVE must be patched before prod." : undefined },
+    { approver: people.sreLead, team: "SRE", status: done ? "approved" : "pending", at: done ? "Nov 27, 16:30" : undefined },
   ].filter((a) => a.approver.name !== owner.name) as Approval[];
 }
 
@@ -63,7 +60,7 @@ function timelineFor(status: ReleaseStatus, owner: Person, created: string): Tim
     { at: created, kind: "scan", title: "Security scan finished", detail: "Snyk, CodeQL, Trivy" },
     { at: created, kind: "ai", title: "ReleaseIQ risk analysis generated", actor: "ReleaseIQ AI" },
   ];
-  if (status === "Blocked") t.push({ at: "Nov 27, 09:42", kind: "approval", title: "Rejected by Security", actor: "Priya Raman", detail: "Critical CVE must be patched before prod." });
+  if (status === "Blocked") t.push({ at: "Nov 27, 09:42", kind: "approval", title: "Rejected by Security", actor: "Security Lead", detail: "Critical CVE must be patched before prod." });
   if (status === "Approved" || status === "Deployed" || status === "Rolled back") t.push({ at: "Nov 27, 16:30", kind: "approval", title: "All approvals granted", actor: "CAB" });
   if (status === "Deployed" || status === "Rolled back") t.push({ at: "Nov 28, 06:05", kind: "deploy", title: "Deployed to production", detail: "Canary 10% → 50% → 100%" });
   if (status === "Rolled back") t.push({ at: "Nov 28, 06:41", kind: "alert", title: "Auto-rollback triggered", detail: "p99 latency +340% on /ledger/post" });
@@ -85,20 +82,20 @@ const seeds: Seed[] = [
     team: "Payments",
     environment: "Production",
     status: "Pending approval",
-    owner: people.maya,
+    owner: people.paymentsEngineer,
     createdAt: "Nov 27, 11:20",
     scheduledFor: "Mon, Dec 1 · 18:00 SAST",
     summary: "Adds multi-currency settlement, migrates the ledger_entries schema, and upgrades the Stripe SDK.",
     tickets: ["PAY-1182", "PAY-1190", "PAY-1204", "SEC-311"],
     signals: sig({ commits: 47, pullRequests: 9, filesChanged: 64, linesChanged: 2650, testCoverage: 74, coverageDelta: -2, failingTests: 1, flakyTests: 2, highVulns: 2, dbMigrations: 2, configChanges: 3, dependentServices: 7, deployWindowConflict: true, incidentsLast30d: 1, featureFlagged: 35, authorFamiliarity: 66 }),
     changes: [
-      ch("#4412", "Multi-currency settlement engine", "Maya Chen", "High", "settlement/", 1180, 214),
-      ch("#4419", "Migrate ledger_entries to partitioned table", "Lerato Dube", "High", "db/migrations/", 312, 40),
-      ch("#4421", "Upgrade stripe-node 14 → 16", "Maya Chen", "Medium", "package.json", 96, 88),
-      ch("#4425", "FX rate cache with 5-min TTL", "Thabo Nkosi", "Medium", "fx/", 244, 12),
-      ch("#4427", "Idempotency keys for refunds", "Maya Chen", "Medium", "refunds/", 188, 61),
-      ch("#4430", "Settlement dashboards + alerts", "Lerato Dube", "Low", "observability/", 140, 0),
-      ch("#4431", "Copy fixes on payout emails", "Jon Park", "Low", "templates/", 22, 18),
+      ch("#4412", "Multi-currency settlement engine", "Payments Engineer", "High", "settlement/", 1180, 214),
+      ch("#4419", "Migrate ledger_entries to partitioned table", "Platform Engineer", "High", "db/migrations/", 312, 40),
+      ch("#4421", "Upgrade stripe-node 14 → 16", "Payments Engineer", "Medium", "package.json", 96, 88),
+      ch("#4425", "FX rate cache with 5-min TTL", "Payments Manager", "Medium", "fx/", 244, 12),
+      ch("#4427", "Idempotency keys for refunds", "Payments Engineer", "Medium", "refunds/", 188, 61),
+      ch("#4430", "Settlement dashboards + alerts", "Platform Engineer", "Low", "observability/", 140, 0),
+      ch("#4431", "Copy fixes on payout emails", "Frontend Lead", "Low", "templates/", 22, 18),
     ],
   },
   {
@@ -109,17 +106,17 @@ const seeds: Seed[] = [
     team: "Identity",
     environment: "Production",
     status: "Blocked",
-    owner: people.amara,
+    owner: people.identityEngineer,
     createdAt: "Nov 26, 16:05",
     scheduledFor: "Tue, Dec 2 · 20:00 SAST",
     summary: "Passkey (WebAuthn) support and session token rotation; bumps jsonwebtoken and moves to a new Redis cluster.",
     tickets: ["IAM-640", "IAM-655"],
     signals: sig({ commits: 38, pullRequests: 7, filesChanged: 51, linesChanged: 1900, testCoverage: 81, criticalVulns: 1, highVulns: 3, configChanges: 4, dependentServices: 14, infraChanges: true, featureFlagged: 30, authorFamiliarity: 72, incidentsLast30d: 2 }),
     changes: [
-      ch("#2201", "WebAuthn registration & assertion", "Amara Okafor", "High", "auth/passkeys/", 940, 30),
-      ch("#2204", "Rotate refresh tokens on use", "Amara Okafor", "High", "sessions/", 260, 120),
-      ch("#2208", "Redis cluster migration (Terraform)", "Lerato Dube", "High", "infra/", 180, 64),
-      ch("#2210", "jsonwebtoken 8.5 → 9.0", "Amara Okafor", "Medium", "package.json", 12, 12),
+      ch("#2201", "WebAuthn registration & assertion", "Identity Engineer", "High", "auth/passkeys/", 940, 30),
+      ch("#2204", "Rotate refresh tokens on use", "Identity Engineer", "High", "sessions/", 260, 120),
+      ch("#2208", "Redis cluster migration (Terraform)", "Platform Engineer", "High", "infra/", 180, 64),
+      ch("#2210", "jsonwebtoken 8.5 → 9.0", "Identity Engineer", "Medium", "package.json", 12, 12),
     ],
   },
   {
@@ -130,16 +127,16 @@ const seeds: Seed[] = [
     team: "Storefront",
     environment: "Production",
     status: "In review",
-    owner: people.jon,
+    owner: people.frontendLead,
     createdAt: "Nov 28, 09:15",
     scheduledFor: "Mon, Dec 1 · 10:00 SAST",
     summary: "New address autocomplete, Apple Pay button refresh, and a11y fixes on the payment step.",
     tickets: ["WEB-2290", "WEB-2301", "WEB-2305"],
     signals: sig({ commits: 22, pullRequests: 6, filesChanged: 40, linesChanged: 2100, testCoverage: 72, coverageDelta: -1, flakyTests: 3, highVulns: 1, configChanges: 2, dependentServices: 3, featureFlagged: 40, authorFamiliarity: 85, incidentsLast30d: 2 }),
     changes: [
-      ch("#9810", "Address autocomplete (Places API)", "Jon Park", "Medium", "checkout/address/", 620, 140),
-      ch("#9814", "Apple Pay button refresh", "Jon Park", "Low", "checkout/pay/", 180, 120),
-      ch("#9817", "A11y: focus order on payment step", "Jon Park", "Low", "checkout/pay/", 90, 44),
+      ch("#9810", "Address autocomplete (Places API)", "Frontend Lead", "Medium", "checkout/address/", 620, 140),
+      ch("#9814", "Apple Pay button refresh", "Frontend Lead", "Low", "checkout/pay/", 180, 120),
+      ch("#9817", "A11y: focus order on payment step", "Frontend Lead", "Low", "checkout/pay/", 90, 44),
     ],
   },
   {
@@ -150,16 +147,16 @@ const seeds: Seed[] = [
     team: "Monetization",
     environment: "Production",
     status: "Pending approval",
-    owner: people.thabo,
+    owner: people.paymentsManager,
     createdAt: "Nov 28, 13:40",
     scheduledFor: "Wed, Dec 3 · 09:00 SAST",
     summary: "Tiered discount rules and a new promotion evaluation order.",
     tickets: ["MON-88", "MON-91"],
     signals: sig({ commits: 19, pullRequests: 5, filesChanged: 27, linesChanged: 1800, testCoverage: 71, coverageDelta: -2, failingTests: 1, highVulns: 1, dbMigrations: 1, configChanges: 2, dependentServices: 7, featureFlagged: 25, authorFamiliarity: 30 }),
     changes: [
-      ch("#611", "Tiered discount rule engine", "Thabo Nkosi", "High", "rules/", 720, 210),
-      ch("#614", "Promotion evaluation order", "Thabo Nkosi", "Medium", "promotions/", 210, 160),
-      ch("#617", "Add discount_tiers table", "Lerato Dube", "Medium", "db/migrations/", 60, 0),
+      ch("#611", "Tiered discount rule engine", "Payments Manager", "High", "rules/", 720, 210),
+      ch("#614", "Promotion evaluation order", "Payments Manager", "Medium", "promotions/", 210, 160),
+      ch("#617", "Add discount_tiers table", "Platform Engineer", "Medium", "db/migrations/", 60, 0),
     ],
   },
   {
@@ -170,15 +167,15 @@ const seeds: Seed[] = [
     team: "Discovery",
     environment: "Staging",
     status: "Pending approval",
-    owner: people.ken,
+    owner: people.dataEngineer,
     createdAt: "Nov 28, 08:02",
     scheduledFor: "Sun, Nov 30 · 14:00 SAST",
     summary: "Switches embeddings model and re-indexes product catalog incrementally.",
     tickets: ["DSC-402"],
     signals: sig({ commits: 15, pullRequests: 3, filesChanged: 22, linesChanged: 900, testCoverage: 76, infraChanges: true, configChanges: 3, dependentServices: 4, featureFlagged: 10 }),
     changes: [
-      ch("#330", "Swap embeddings model to v3", "Ken Watanabe", "Medium", "embeddings/", 210, 180),
-      ch("#334", "Incremental re-index job", "Ken Watanabe", "Medium", "jobs/", 380, 20),
+      ch("#330", "Swap embeddings model to v3", "Data Engineer", "Medium", "embeddings/", 210, 180),
+      ch("#334", "Incremental re-index job", "Data Engineer", "Medium", "jobs/", 380, 20),
     ],
   },
   {
@@ -189,15 +186,15 @@ const seeds: Seed[] = [
     team: "Payments",
     environment: "Production",
     status: "Rolled back",
-    owner: people.lerato,
+    owner: people.platformEngineer,
     createdAt: "Nov 24, 10:30",
     scheduledFor: "Fri, Nov 28 · 06:00 SAST",
     summary: "Major version: new double-entry posting path and connection pool rewrite.",
     tickets: ["LED-77", "LED-80", "LED-81"],
     signals: sig({ commits: 61, pullRequests: 11, filesChanged: 88, linesChanged: 3900, testCoverage: 77, coverageDelta: -1, flakyTests: 1, highVulns: 1, dbMigrations: 1, configChanges: 5, dependentServices: 9, featureFlagged: 10, authorFamiliarity: 55, incidentsLast30d: 2 }),
     changes: [
-      ch("#1290", "Double-entry posting path", "Lerato Dube", "High", "posting/", 1600, 900),
-      ch("#1295", "Connection pool rewrite", "Lerato Dube", "High", "db/pool/", 420, 380),
+      ch("#1290", "Double-entry posting path", "Platform Engineer", "High", "posting/", 1600, 900),
+      ch("#1295", "Connection pool rewrite", "Platform Engineer", "High", "db/pool/", 420, 380),
     ],
   },
   {
@@ -208,13 +205,13 @@ const seeds: Seed[] = [
     team: "Mobile",
     environment: "Production",
     status: "Approved",
-    owner: people.jon,
+    owner: people.frontendLead,
     createdAt: "Nov 27, 15:45",
     scheduledFor: "Mon, Dec 1 · 08:00 SAST",
     summary: "Patch: pagination fix on order history and response caching headers.",
     tickets: ["MOB-1501"],
     signals: sig({ commits: 6, pullRequests: 2, filesChanged: 7, linesChanged: 240, testCoverage: 86, dependentServices: 1, featureFlagged: 0 }),
-    changes: [ch("#771", "Fix order-history pagination cursor", "Jon Park", "Low", "orders/", 64, 22), ch("#773", "Cache-Control on catalog", "Jon Park", "Low", "catalog/", 18, 4)],
+    changes: [ch("#771", "Fix order-history pagination cursor", "Frontend Lead", "Low", "orders/", 64, 22), ch("#773", "Cache-Control on catalog", "Frontend Lead", "Low", "catalog/", 18, 4)],
   },
   {
     id: "rel-2477",
@@ -224,13 +221,13 @@ const seeds: Seed[] = [
     team: "Platform",
     environment: "Production",
     status: "Deployed",
-    owner: people.lerato,
+    owner: people.platformEngineer,
     createdAt: "Nov 25, 12:00",
     scheduledFor: "Fri, Nov 28 · 06:00 SAST",
     summary: "WhatsApp channel behind flag, template versioning.",
     tickets: ["PLT-930"],
     signals: sig({ commits: 14, pullRequests: 4, filesChanged: 19, linesChanged: 720, testCoverage: 88, coverageDelta: 1, dependentServices: 4, featureFlagged: 80 }),
-    changes: [ch("#508", "WhatsApp channel (flagged)", "Lerato Dube", "Low", "channels/", 410, 12), ch("#511", "Template versioning", "Lerato Dube", "Low", "templates/", 200, 60)],
+    changes: [ch("#508", "WhatsApp channel (flagged)", "Platform Engineer", "Low", "channels/", 410, 12), ch("#511", "Template versioning", "Platform Engineer", "Low", "templates/", 200, 60)],
   },
   {
     id: "rel-2487",
@@ -240,13 +237,13 @@ const seeds: Seed[] = [
     team: "Data",
     environment: "QA",
     status: "In review",
-    owner: people.ken,
+    owner: people.dataEngineer,
     createdAt: "Nov 28, 15:10",
     scheduledFor: "Tue, Dec 2 · 12:00 SAST",
     summary: "New dbt models for revenue attribution.",
     tickets: ["DATA-219"],
     signals: sig({ commits: 9, pullRequests: 2, filesChanged: 14, linesChanged: 520, testCoverage: 82, dependentServices: 1, featureFlagged: 0 }),
-    changes: [ch("#92", "Revenue attribution dbt models", "Ken Watanabe", "Low", "models/", 480, 40)],
+    changes: [ch("#92", "Revenue attribution dbt models", "Data Engineer", "Low", "models/", 480, 40)],
   },
 ];
 
