@@ -13,7 +13,7 @@ export default async function Page() {
     return <GovernanceSignIn owner={owner} title="Organisation" icon="settings" signedIn={!!user} text="Your organisation's name, plan, usage and free trial. Sign up to create your organisation, or ask your admin to add you." />;
   return (
     <>
-      <PageHeader crumbs={[{ label: owner, href: "/" }, { label: "Settings" }, { label: "Organisation" }]} icon="settings" title={org.name} subtitle={`${orgStatus.plan.name} plan · ${orgStatus.usage.repositories} repositor${orgStatus.usage.repositories === 1 ? "y" : "ies"} · ${orgStatus.usage.members} ${orgStatus.usage.members === 1 ? "person" : "people"}`} />
+      <PageHeader crumbs={[{ label: owner, href: "/dashboard" }, { label: "Settings" }, { label: "Organisation" }]} icon="settings" title={org.name} subtitle={`${orgStatus.plan.name} plan · ${orgStatus.usage.repositories} repositor${orgStatus.usage.repositories === 1 ? "y" : "ies"} · ${orgStatus.usage.members} ${orgStatus.usage.members === 1 ? "person" : "people"}`} />
       <OrganisationView org={org} state={orgStatus} plans={PLANS} admin={user.admin} />
     </>
   );

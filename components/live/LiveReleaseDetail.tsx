@@ -47,7 +47,7 @@ export function LiveReleaseDetail({ d, similar, governance, me, myRoles, holders
   return (
     <>
       <PageHeader
-        crumbs={[{ label: d.repository, href: "/" }, { label: "Releases", href: "/releases" }, { label }]}
+        crumbs={[{ label: d.repository, href: "/dashboard" }, { label: "Releases", href: "/releases" }, { label }]}
         icon={d.kind === "pr" ? "git" : "rocket"}
         title={<span className="flex items-center gap-2">{d.service} <span className="rounded bg-slate-100 px-1.5 py-px font-mono text-[13px] text-slate-600">{label}</span></span>}
         subtitle={<>{a.narrative.executiveSummary.headline} · assessed {ago(d.assessedAt)}</>}

@@ -64,7 +64,7 @@ export function AnalysisView({ initialId }: { initialId?: string }) {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: "Contoso Bank", href: "/" }, { label: "AI Analysis" }]}
+        crumbs={[{ label: "Contoso Bank", href: "/demo" }, { label: "AI Analysis" }]}
         icon="sparkles"
         title="AI Analysis"
         subtitle="Release analysis, risk scoring, impact assessment and deployment recommendations, all grounded in your engineering signals"

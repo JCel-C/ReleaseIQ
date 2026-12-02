@@ -14,7 +14,7 @@ export function PoliciesView({ settings, summary, owner, editable, methodology }
   return (
     <>
       <PageHeader
-        crumbs={[{ label: owner, href: "/" }, { label: "Governance" }, { label: "Policies" }]}
+        crumbs={[{ label: owner, href: "/dashboard" }, { label: "Governance" }, { label: "Policies" }]}
         icon="shield"
         title="Policies"
         subtitle="Release rules checked against every open pull request and recent release. Block stops the release; Warn flags it."

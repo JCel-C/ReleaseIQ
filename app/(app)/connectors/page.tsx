@@ -17,7 +17,7 @@ export default async function Page() {
   return (
     <>
       {!live && <DemoBanner signedIn={!!user} />}
-      <PageHeader crumbs={[{ label: owner, href: "/" }, { label: "Inventory" }, { label: "Connectors" }]} icon="database" title="Connectors" subtitle="Link releases and pull requests to the work they deliver (Jira, Azure DevOps) and the pipelines that built and deployed them (GitHub Actions, AWS, Azure Pipelines, Jenkins, GitLab CI)" />
+      <PageHeader crumbs={[{ label: owner, href: "/dashboard" }, { label: "Inventory" }, { label: "Connectors" }]} icon="database" title="Connectors" subtitle="Link releases and pull requests to the work they deliver (Jira, Azure DevOps) and the pipelines that built and deployed them (GitHub Actions, AWS, Azure Pipelines, Jenkins, GitLab CI)" />
       <ConnectorsView connectors={connectors} admin={!!user?.admin} demo={!live} />
       <div className="mx-auto max-w-[1100px] px-4 pb-8 sm:px-6">
         <PipelineConnectors connectors={pipelines} admin={!!user?.admin} demo={!live} awsPolicy={JSON.stringify(AWS_READ_POLICY, null, 2)} />

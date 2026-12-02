@@ -32,3 +32,11 @@ test("breadcrumbs name the viewer's organisation, never the demo one, outside th
     assert.doesNotMatch(readFileSync(f, "utf8"), /crumbs=\{\[\{ label: "Contoso Bank"/, `${f} hard-codes the demo organisation in its breadcrumb`);
   }
 });
+
+test("the welcome page is the home page; the dashboard lives at /dashboard", () => {
+  assert.ok(statSync("app/(public)/page.tsx").isFile(), "/ is the public welcome page");
+  assert.match(readFileSync("app/(public)/page.tsx", "utf8"), /Know the risk before you release/);
+  assert.match(readFileSync("app/(app)/dashboard/page.tsx", "utf8"), /LiveDashboard/);
+  assert.throws(() => statSync("app/(app)/page.tsx"), "no second page for /");
+  assert.match(readFileSync("app/(public)/welcome/page.tsx", "utf8"), /redirect\("\/"\)/, "old /welcome links still work");
+});

@@ -54,7 +54,7 @@ export function ReleaseDetailView({ release }: { release: Release }) {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: "Contoso Bank", href: "/" }, { label: "Releases", href: "/releases" }, { label: `${release.name} ${release.version}` }]}
+        crumbs={[{ label: "Contoso Bank", href: "/demo" }, { label: "Releases", href: "/releases" }, { label: `${release.name} ${release.version}` }]}
         icon="rocket"
         title={
           <span className="flex items-center gap-2.5">

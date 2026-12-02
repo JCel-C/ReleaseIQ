@@ -8,7 +8,7 @@ import { Button, Card } from "../ui/primitives";
 export function GovernanceSignIn({ title, icon, text, signedIn, owner }: { title: string; icon: IconName; text: string; signedIn: boolean; owner: string }) {
   return (
     <>
-      <PageHeader crumbs={[{ label: owner, href: "/" }, { label: "Governance" }, { label: title }]} icon={icon} title={title} />
+      <PageHeader crumbs={[{ label: owner, href: "/dashboard" }, { label: "Governance" }, { label: title }]} icon={icon} title={title} />
       <DemoBanner signedIn={signedIn} />
       <div className="mx-auto max-w-[1440px] px-6 py-5">
         <Card className="p-8 text-center">
