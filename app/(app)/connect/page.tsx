@@ -1,7 +1,10 @@
 import { ConnectView } from "@/components/views/ConnectView";
+import { liveContext } from "@/lib/live/page";
 
 export const metadata = { title: "Connect repository · ReleaseIQ" };
+export const dynamic = "force-dynamic";
 
-export default function Page() {
-  return <ConnectView />;
+export default async function Page() {
+  const { owner } = await liveContext();
+  return <ConnectView owner={owner} />;
 }

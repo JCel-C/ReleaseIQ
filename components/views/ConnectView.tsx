@@ -36,7 +36,8 @@ const ERRORS: Record<string, string> = {
   not_configured: "GitHub OAuth isn't configured on this server yet.",
 };
 
-export function ConnectView() {
+/** `owner` = the signed-in person's organisation name ("Contoso Bank" only in the demo). */
+export function ConnectView({ owner }: { owner: string }) {
   const [me, setMe] = useState<MeResponse | null>(null);
   const [repos, setRepos] = useState<GithubRepoItem[] | null>(null);
   const [connected, setConnected] = useState<RepositorySummary[]>([]);
@@ -164,7 +165,7 @@ export function ConnectView() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: "Contoso Bank", href: "/" }, { label: "Integrations" }, { label: "Connect repository" }]}
+        crumbs={[{ label: owner, href: "/" }, { label: "Integrations" }, { label: "Connect repository" }]}
         icon="git"
         title="Connect repository"
         subtitle="Import pull requests, commits and releases from GitHub. ReleaseIQ scores every release from this data."

@@ -22,3 +22,13 @@ test("every page that reads the session is force-dynamic and not pre-rendered", 
     assert.doesNotMatch(src, /generateStaticParams/, `${p} must not pre-render: it reads cookies`);
   }
 });
+
+test("breadcrumbs name the viewer's organisation, never the demo one, outside the demo views", () => {
+  const files = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? (n === "views" ? [] : files(p)) : /\.tsx$/.test(n) ? [p] : [];
+  });
+  for (const f of [...files("app"), ...files("components")]) {
+    assert.doesNotMatch(readFileSync(f, "utf8"), /crumbs=\{\[\{ label: "Contoso Bank"/, `${f} hard-codes the demo organisation in its breadcrumb`);
+  }
+});

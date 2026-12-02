@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Page() {
   const { db, user, live, owner, scope } = await liveContext();
-  if (!user || !live) return <GovernanceSignIn title="Approvals" icon="users" signedIn={!!user} text="Approval requests are created automatically for every pull request and release, one per role the assessment calls for (Security, DBA, Platform/SRE, CAB…). Connect a repository to start." />;
+  if (!user || !live) return <GovernanceSignIn owner={owner} title="Approvals" icon="users" signedIn={!!user} text="Approval requests are created automatically for every pull request and release, one per role the assessment calls for (Security, DBA, Platform/SRE, CAB…). Connect a repository to start." />;
   syncApprovals(db, user.id);
   const settings = getPolicySettings(db, user.id);
   const groups: ApprovalGroup[] = [];
