@@ -48,12 +48,22 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let es: EventSource | null = null;
     let closed = false;
+    let heartbeat: ReturnType<typeof setInterval> | null = null;
     fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((me: { user?: SessionUser | null; configured?: boolean; platformAdmin?: boolean } | null) => {
         if (closed) return;
         setSession({ user: me?.user ?? null, configured: me?.configured ?? false, platformAdmin: me?.platformAdmin ?? false });
         if (!me?.user) return;
+        // Ended sessions (30 minutes idle, 12 hours) go to the login screen without waiting for a click.
+        heartbeat = setInterval(() => {
+          fetch("/api/auth/session", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((s: { status?: string; reason?: string | null } | null) => {
+              if (s && s.status !== "active") window.location.href = s.status === "expired" ? `/api/auth/expired?reason=${s.reason ?? ""}` : "/signin";
+            })
+            .catch(() => {});
+        }, 60_000);
         setStatus("connecting");
         es = new EventSource("/api/live");
         es.onopen = () => setStatus("live");
@@ -74,6 +84,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     return () => {
       closed = true;
       es?.close();
+      if (heartbeat) clearInterval(heartbeat);
     };
   }, [router]);
 

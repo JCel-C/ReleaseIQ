@@ -220,6 +220,7 @@ test("the right account signs in, lands in the workspace with their roles, and k
   nextIdToken = claims(b.nonce);
   const r = await entra.completeMicrosoftSignIn(db, { code: "good-code", state: b.state, cookie: b.cookie }, APP, now);
   assert.equal(r.ownerId, owner.id);
+  assert.equal(r.providerMfa, false, "no amr claim: ReleaseIQ asks for an authenticator code");
   const person = db.prepare("SELECT id, github_id, login, name, email, avatar_url FROM users WHERE id = ?").get(r.userId) as unknown as import("../lib/db/queries").UserRow;
   assert.ok(person.github_id < 0, "no GitHub account");
   assert.equal(person.login, "thandi@contoso.com");
@@ -231,7 +232,10 @@ test("the right account signs in, lands in the workspace with their roles, and k
   assert.ok(m.entra!.signedInAt);
   const b2 = begin("THANDI@contoso.com");
   nextIdToken = claims(b2.nonce);
-  assert.equal((await entra.completeMicrosoftSignIn(db, { code: "good-code", state: b2.state, cookie: b2.cookie }, APP, now)).userId, r.userId);
+  nextIdToken = claims(b2.nonce, { amr: ["pwd", "mfa"] });
+  const again = await entra.completeMicrosoftSignIn(db, { code: "good-code", state: b2.state, cookie: b2.cookie }, APP, now);
+  assert.equal(again.userId, r.userId);
+  assert.equal(again.providerMfa, true, "Microsoft says MFA was done: no extra step");
   assert.match(listAudit(db, { userId: owner.id, action: "auth.signin" })[0].summary, /Thandi Nkosi signed in with Microsoft/);
 });
 

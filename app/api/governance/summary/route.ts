@@ -8,4 +8,4 @@ export const runtime = "nodejs";
 export const GET = withUser(async (user) => {
   const s = governanceSummary(getDb(), user.id, user.roles);
   return json({ pendingApprovals: s.pendingApprovals, pendingForMe: s.pendingForMe, openChanges: s.openChanges, gates: s.gates });
-});
+}, { background: true });

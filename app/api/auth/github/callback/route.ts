@@ -34,16 +34,15 @@ export async function GET(req: NextRequest) {
     const db = getDb();
     const user = upsertUser(db, ghUser);
     saveGithubToken(db, user.id, encrypt(token.accessToken), token.tokenType, token.scopes);
-    await startSession(user.id);
-    audit(db, { userId: user.id, actor: user.login, action: "auth.signin", summary: `${user.login} signed in with GitHub`, details: { githubId: user.github_id } });
-    // New here, not on anyone's team and no organisation yet: name it first (self-service sign-up)
+    // New here, not on anyone's team and no organisation yet: name it after logging in (self-service sign-up)
     const v = resolveViewer(db, user);
-    if (v.isOwner && !orgOf(db, user.id) && !db.prepare(`SELECT 1 FROM repositories WHERE user_id = ? LIMIT 1`).get(user.id)) {
-      const res = NextResponse.redirect(`${cfg.appUrl}/onboarding`);
-      res.cookies.delete(STATE_COOKIE);
-      return res;
-    }
-    return back("connected=1");
+    const isNew = v.isOwner && !orgOf(db, user.id) && !db.prepare(`SELECT 1 FROM repositories WHERE user_id = ? LIMIT 1`).get(user.id);
+    // GitHub doesn't tell us whether 2FA was used for this sign-in, so every GitHub login finishes with an authenticator code.
+    await startSession(user.id, { method: "github", next: isNew ? "/onboarding" : "/dashboard" });
+    audit(db, { userId: v.id, actor: user.login, action: "auth.github_verified", summary: `${user.login} signed in with GitHub; authenticator code next`, details: { githubId: user.github_id } });
+    const res = NextResponse.redirect(`${cfg.appUrl}/signin/mfa`);
+    res.cookies.delete(STATE_COOKIE);
+    return res;
   } catch (e) {
     console.error("[releaseiq] OAuth callback failed", e);
     return back(`error=${encodeURIComponent(e instanceof Error ? e.message : "oauth_failed")}`);

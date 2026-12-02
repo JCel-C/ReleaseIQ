@@ -278,6 +278,33 @@ export const FAQ: FaqSection[] = [
     ],
   },
   {
+    id: "login",
+    title: "Logging in and MFA",
+    icon: "shield",
+    items: [
+      {
+        id: "how",
+        q: "How do I log in?",
+        a: "Open ReleaseIQ and choose **Please log in**. Use **Continue with Microsoft** if your organisation added you by work email, or **Continue with GitHub** if you connect repositories or were added by GitHub username. Every login is then confirmed with multi-factor authentication: if your Microsoft login already asked for MFA you go straight in; otherwise ReleaseIQ asks for the 6-digit code from your authenticator app.",
+      },
+      {
+        id: "setup",
+        q: "How do I set up the authenticator app?",
+        a: "The first time ReleaseIQ asks for a code, it shows a QR code. Scan it with Microsoft Authenticator, Google Authenticator, Authy or 1Password, and enter the 6-digit code the app shows. You then get 10 recovery codes: download or copy them and keep them somewhere safe, because each lets you log in once if you lose your phone.",
+      },
+      {
+        id: "lost",
+        q: "I lost my phone",
+        a: "On the code screen, choose **Lost your phone? Use a recovery code**. If you have no recovery codes left, ask a workspace admin to use **Reset MFA** on your row on the [Team](/team) page (the organisation owner asks ReleaseIQ). You'll set up a new authenticator app at your next login.",
+      },
+      {
+        id: "logged-out",
+        q: "Why was I logged out?",
+        a: "For security, sessions end when you close the browser, after 30 minutes without activity, and 12 hours after you logged in. Log in again to carry on; nothing you did is lost.",
+      },
+    ],
+  },
+  {
     id: "organisation",
     title: "Your organisation and plan",
     icon: "layers",

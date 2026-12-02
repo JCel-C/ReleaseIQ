@@ -6,7 +6,7 @@ import { getDb } from "../db";
 import { orgState } from "../org";
 
 /** Changes still allowed when an organisation is read-only (trial over or suspended). */
-const READ_ONLY_ALLOWED = [/^\/api\/auth\//, /^\/api\/org(\/|$)/, /^\/api\/platform(\/|$)/, /^\/api\/repo-scope$/, /^\/api\/notifications/];
+const READ_ONLY_ALLOWED = [/^\/api\/auth\//, /^\/api\/org(\/|$)/, /^\/api\/platform(\/|$)/, /^\/api\/repo-scope$/, /^\/api\/notifications/, /^\/api\/team\/\d+\/reset-mfa$/];
 
 export function json<T>(data: T, status = 200) {
   return NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -21,10 +21,10 @@ export function error(message: string, status = 400, extra?: Record<string, unkn
  * `user.id` is the workspace to scope queries to (the owner's id for team members);
  * `user.login` is the person acting, for audit; `user.personId` is their own id.
  */
-export function withUser<A extends unknown[]>(handler: (user: Viewer, ...args: A) => Promise<Response>) {
+export function withUser<A extends unknown[]>(handler: (user: Viewer, ...args: A) => Promise<Response>, o: { background?: boolean } = {}) {
   return async (...args: A): Promise<Response> => {
     try {
-      const user = await currentViewer();
+      const user = await currentViewer({ touch: !o.background }); // background polling doesn't count as activity
       if (!user) return error("Not signed in", 401);
       const req = args[0] instanceof Request ? args[0] : null;
       if (req && req.method !== "GET" && req.method !== "HEAD" && !READ_ONLY_ALLOWED.some((r) => r.test(new URL(req.url).pathname))) {

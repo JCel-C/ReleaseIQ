@@ -234,7 +234,7 @@ export function beginMicrosoftSignIn(db: DatabaseSync, input: { email: string; w
  * app, for this sign-in (nonce), and belongs to the Entra account confirmed when the person was
  * added (tenant + object id). Returns the ReleaseIQ user to start a session for.
  */
-export async function completeMicrosoftSignIn(db: DatabaseSync, q: { code: string; state: string; cookie: string | undefined }, appUrl: string, now = Date.now()): Promise<{ userId: number; ownerId: number; login: string }> {
+export async function completeMicrosoftSignIn(db: DatabaseSync, q: { code: string; state: string; cookie: string | undefined }, appUrl: string, now = Date.now()): Promise<{ userId: number; ownerId: number; login: string; providerMfa: boolean }> {
   let st: SignInState;
   try {
     st = JSON.parse(decrypt(q.cookie ?? "")) as SignInState;
@@ -271,5 +271,7 @@ export async function completeMicrosoftSignIn(db: DatabaseSync, q: { code: strin
   db.prepare(`UPDATE team_members SET user_id = ? WHERE id = ?`).run(userId, m.id);
   db.prepare(`UPDATE member_entra SET signed_in_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), display_name = COALESCE(?, display_name) WHERE member_id = ?`).run(name, m.id);
   audit(db, { userId: st.ownerId, actor: m.login, action: "auth.signin", summary: `${name ?? m.login} signed in with Microsoft (confirmed against Microsoft Entra)`, details: { tid, oid } });
-  return { userId, ownerId: st.ownerId, login: m.login };
+  // Microsoft reports how the person authenticated; "mfa" in amr means a second factor was used.
+  const providerMfa = Array.isArray(c.amr) && (c.amr as unknown[]).includes("mfa");
+  return { userId, ownerId: st.ownerId, login: m.login, providerMfa };
 }

@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 // GET /api/notifications → the bell's feed: the signed-in user's own, or the demo feed
 export async function GET() {
   try {
-    const user = await currentViewer();
+    const user = await currentViewer({ touch: false });
     const db = getDb();
     if (user && hasLiveData(db, user.id)) return json(notificationsFor(db, user.id, new Date(), { readerId: user.personId, roles: user.roles }));
     return json(demoNotifications());

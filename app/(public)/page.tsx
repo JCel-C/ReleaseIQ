@@ -24,10 +24,17 @@ export default async function Welcome() {
           <h1 className="mt-3 max-w-3xl text-[34px] font-semibold leading-tight tracking-tight sm:text-[44px]">Know the risk before you release.</h1>
           <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-white/75">ReleaseIQ scores every pull request and release, checks it against your policies, collects the approvals it needs and keeps the evidence your auditors ask for. Built for banks, FinTech and insurers.</p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <Link href={signedIn ? "/dashboard" : "/signup"} className="inline-flex h-11 items-center rounded-md bg-iq-500 px-5 text-[15px] font-semibold text-navy-900 hover:bg-iq-400">{signedIn ? "Open your dashboard" : "Start your free trial"}</Link>
+            {signedIn ? (
+              <Link href="/dashboard" className="inline-flex h-11 items-center rounded-md bg-iq-500 px-5 text-[15px] font-semibold text-navy-900 hover:bg-iq-400">Continue to your dashboard</Link>
+            ) : (
+              <>
+                <Link href="/signin" className="inline-flex h-11 items-center gap-2 rounded-md bg-iq-500 px-5 text-[15px] font-semibold text-navy-900 hover:bg-iq-400"><Icon name="shield" className="h-4 w-4" />Please log in</Link>
+                <Link href="/signup" className="inline-flex h-11 items-center rounded-md px-5 text-[15px] font-medium text-white ring-1 ring-inset ring-white/25 hover:bg-white/10">Start your free trial</Link>
+              </>
+            )}
             <Link href="/demo" className="inline-flex h-11 items-center gap-2 rounded-md px-5 text-[15px] font-medium text-white ring-1 ring-inset ring-white/25 hover:bg-white/10"><Icon name="sparkles" className="h-4 w-4" />Try the demo</Link>
           </div>
-          <p className="mt-3 text-[12.5px] text-white/50">14 days free. No card needed. Your data is only ever visible to your organisation.</p>
+          <p className="mt-3 text-[12.5px] text-white/50">{signedIn ? "You're logged in on this browser." : "Returning? Log in with Microsoft or GitHub and confirm with multi-factor authentication."} New organisations get 14 days free, no card needed.</p>
         </div>
       </section>
 

@@ -544,3 +544,35 @@ CREATE TABLE IF NOT EXISTS organizations (
   created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
+
+-- ---------------------------------------------------------------------------
+-- Login (lib/auth): session rules and multi-factor authentication.
+-- A session counts only once MFA is satisfied: by the identity provider (Microsoft reports MFA in
+-- the id_token's amr claim) or by a ReleaseIQ authenticator code / recovery code.
+CREATE TABLE IF NOT EXISTS session_state (
+  session_id      TEXT    PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+  mfa             TEXT    NOT NULL DEFAULT 'pending',   -- pending | provider | totp | recovery
+  method          TEXT    NOT NULL,                     -- github | microsoft
+  next_path       TEXT,                                 -- where to go after MFA
+  failed_attempts INTEGER NOT NULL DEFAULT 0,
+  created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  last_seen_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  mfa_at          TEXT
+);
+
+-- Authenticator app (TOTP, RFC 6238) per person; the secret is encrypted with SESSION_SECRET.
+CREATE TABLE IF NOT EXISTS user_mfa (
+  user_id         INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  secret_enc      TEXT    NOT NULL,
+  confirmed_at    TEXT,                                 -- NULL while being set up
+  last_step       INTEGER NOT NULL DEFAULT 0,           -- last accepted 30-second step (no replay)
+  created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+-- One-time recovery codes (SHA-256 hashes only).
+CREATE TABLE IF NOT EXISTS mfa_recovery_codes (
+  user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  code_hash       TEXT    NOT NULL,
+  used_at         TEXT,
+  PRIMARY KEY (user_id, code_hash)
+);
