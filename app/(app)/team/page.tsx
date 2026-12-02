@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function Page() {
   const { db, user, live, owner } = await liveContext();
   if (!user || !live)
-    return <GovernanceSignIn title="Team" icon="users" signedIn={!!user} text="Add the people who approve releases and give each one their roles: Engineering lead, Security, DBA, CAB and so on. People are confirmed in your Microsoft Entra directory and emailed their role, or added by GitHub username; each can only approve for the roles they hold. Connect a repository first." />;
+    return <GovernanceSignIn owner={owner} title="Team" icon="users" signedIn={!!user} text="Add the people who approve releases and give each one their roles: Engineering lead, Security, DBA, CAB and so on. People are confirmed in your Microsoft Entra directory and emailed their role, or added by GitHub username; each can only approve for the roles they hold. Connect a repository first." />;
   const members = listTeam(db, user.id);
   return (
     <>
