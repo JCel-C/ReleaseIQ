@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { GovernanceMap } from "@/components/landing/GovernanceMap";
-import { RequestDemoButton, RequestDemoDialog } from "@/components/landing/RequestDemo";
+import { RequestDemoButton } from "@/components/landing/RequestDemo";
 import { RotatingWord } from "@/components/landing/RotatingWord";
 import { Stats } from "@/components/landing/Stats";
 import { INTEGRATIONS } from "@/components/landing/content";
@@ -13,9 +13,9 @@ export const metadata = { title: "ReleaseIQ · Know the risk before you release"
 export const dynamic = "force-dynamic";
 
 const OUTCOMES: { icon: IconName; title: string; text: string; href: string; more: string }[] = [
-  { icon: "shield", title: "Prevent release failure", text: "Understand operational impact before deployment: risk, blast radius and the cost of downtime.", href: "/#pillar-risk", more: "How risk scoring works" },
-  { icon: "zap", title: "Automate governance", text: "Enforce approval and policy controls automatically, matched to how each team delivers.", href: "/#pillar-governance", more: "How approvals work" },
-  { icon: "layers", title: "Maintain audit readiness", text: "Generate evidence continuously across the delivery lifecycle, not the week before the audit.", href: "/#pillar-audit", more: "What auditors get" },
+  { icon: "shield", title: "Prevent release failure", text: "Understand operational impact before deployment: risk, blast radius and the cost of downtime.", href: "/product/risk", more: "How risk scoring works" },
+  { icon: "zap", title: "Automate governance", text: "Enforce approval and policy controls automatically, matched to how each team delivers.", href: "/product/governance", more: "How approvals work" },
+  { icon: "layers", title: "Maintain audit readiness", text: "Generate evidence continuously across the delivery lifecycle, not the week before the audit.", href: "/product/audit", more: "What auditors get" },
 ];
 const METHODS = ["Agile", "DevOps", "SAFe", "ITIL change (CAB)", "Your own methodology"];
 
@@ -90,11 +90,11 @@ export default async function Welcome() {
             <ul className="flex flex-wrap items-center gap-2 lg:border-x lg:border-slate-200 lg:px-8">
               {INTEGRATIONS.map((t) => (
                 <li key={t.id}>
-                  <span title={t.reads} className="group inline-flex h-9 cursor-default items-center gap-1.5 rounded-full bg-white px-3 text-[14px] text-slate-700 ring-1 ring-slate-200 transition-all duration-300 hover:-translate-y-0.5 hover:text-azure-800 hover:ring-azure-300 hover:shadow-md">
+                  <Link href="/resources/integrations" title={t.reads} className="group inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3 text-[14px] text-slate-700 ring-1 ring-slate-200 transition-all duration-300 hover:-translate-y-0.5 hover:text-azure-800 hover:ring-azure-300 hover:shadow-md">
                     <Icon name={t.icon} className="h-4 w-4 text-slate-400 transition-colors group-hover:text-azure-600" />
                     {t.name}
                     {t.soon && <span className="rounded-full bg-amber-100 px-1.5 text-[10px] font-semibold uppercase text-amber-800">Soon</span>}
-                  </span>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -103,7 +103,7 @@ export default async function Welcome() {
               {METHODS.map((m, i) => (
                 <span key={m}>
                   {i > 0 && <span className="px-1.5 text-slate-300">·</span>}
-                  <Link href="/methodologies" className="transition-colors hover:text-azure-700 hover:underline">{m}</Link>
+                  <Link href="/product/compliance" className="transition-colors hover:text-azure-700 hover:underline">{m}</Link>
                 </span>
               ))}
             </p>
@@ -115,7 +115,7 @@ export default async function Welcome() {
       <section id="plans" className="mx-auto max-w-[1240px] scroll-mt-24 px-4 pb-14 pt-6 sm:px-6">
         <Reveal>
           <h2 className="text-[26px] font-bold tracking-tight text-navy-900">Plans</h2>
-          <p className="mt-1 text-[14.5px] text-slate-600">Start with a free trial. When you&apos;re ready, choose a plan and we&apos;ll set it up for you.</p>
+          <p className="mt-1 text-[14.5px] text-slate-600">Start with a free trial. When you&apos;re ready, choose a plan and we&apos;ll set it up for you. <Link href="/pricing" className="font-semibold text-azure-700 hover:text-azure-800">Compare plans</Link></p>
         </Reveal>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {PLANS.map((p, i) => (
@@ -150,14 +150,12 @@ export default async function Welcome() {
               </div>
               <div className="flex flex-wrap gap-3">
                 <RequestDemoButton source="footer-cta" light />
-                <Link href="/demo" className="group inline-flex h-[52px] items-center gap-2 rounded-lg px-6 text-[15.5px] font-semibold text-white ring-1 ring-inset ring-white/30 transition-all hover:-translate-y-0.5 hover:bg-white/10"><Icon name="sparkles" className="h-4 w-4 transition-transform group-hover:rotate-12 group-hover:scale-125" />Try the demo</Link>
+                <Link href="/resources/demo" className="group inline-flex h-[52px] items-center gap-2 rounded-lg px-6 text-[15.5px] font-semibold text-white ring-1 ring-inset ring-white/30 transition-all hover:-translate-y-0.5 hover:bg-white/10"><Icon name="sparkles" className="h-4 w-4 transition-transform group-hover:rotate-12 group-hover:scale-125" />Try the demo</Link>
               </div>
             </div>
           </div>
         </Reveal>
       </section>
-
-      <RequestDemoDialog />
     </>
   );
 }
