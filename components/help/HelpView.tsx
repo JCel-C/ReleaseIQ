@@ -59,7 +59,7 @@ export function HelpView({ publicSite = false }: { publicSite?: boolean } = {}) 
       </nav>
 
       <div className="min-w-0 space-y-5">
-        <label className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-[14px] focus-within:border-azure-500 focus-within:ring-2 focus-within:ring-azure-100">
+        <label className="flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-[14px] shadow-sm focus-within:border-azure-500 focus-within:ring-2 focus-within:ring-azure-100">
           <Icon name="search" className="h-4 w-4 text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={publicSite ? "Search, e.g. approval, MFA, methodology" : "Search help, e.g. tunnel, approval, confidence"} aria-label="Search help" className="w-full bg-transparent outline-none placeholder:text-slate-400" />
           {searching && (

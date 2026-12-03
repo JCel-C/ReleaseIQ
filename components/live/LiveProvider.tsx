@@ -111,10 +111,10 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 }
 
 const STATUS_STYLE: Record<Status, { label: string; dot: string; ring: string }> = {
-  off: { label: "Demo", dot: "bg-white/40", ring: "ring-white/15 text-white/60" },
-  connecting: { label: "Connecting", dot: "bg-amber-400", ring: "ring-amber-300/30 text-amber-100" },
-  live: { label: "Live", dot: "bg-emerald-400 animate-pulse", ring: "ring-emerald-300/30 text-emerald-100" },
-  reconnecting: { label: "Reconnecting", dot: "bg-amber-400", ring: "ring-amber-300/30 text-amber-100" },
+  off: { label: "Demo", dot: "bg-slate-400", ring: "bg-slate-50 ring-slate-200 text-slate-500" },
+  connecting: { label: "Connecting", dot: "bg-amber-500", ring: "bg-amber-50 ring-amber-200 text-amber-700" },
+  live: { label: "Live", dot: "bg-emerald-500 animate-pulse", ring: "bg-emerald-50 ring-emerald-200 text-emerald-700" },
+  reconnecting: { label: "Reconnecting", dot: "bg-amber-500", ring: "bg-amber-50 ring-amber-200 text-amber-700" },
 };
 
 /** Status pill for the top bar. */
@@ -122,7 +122,7 @@ export function LivePill() {
   const { status, lastAt } = useLive();
   const s = STATUS_STYLE[status];
   return (
-    <span title={lastAt ? `Last update ${new Date(lastAt).toLocaleTimeString()}` : status === "off" ? "Showing demo data. Connect GitHub for live data." : "Waiting for events"} className={cn("hidden h-7 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium ring-1 ring-inset sm:flex", s.ring)}>
+    <span title={lastAt ? `Last update ${new Date(lastAt).toLocaleTimeString()}` : status === "off" ? "Showing demo data. Connect GitHub for live data." : "Waiting for events"} className={cn("hidden h-7 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-semibold ring-1 ring-inset sm:flex", s.ring)}>
       <span className={cn("h-1.5 w-1.5 rounded-full", s.dot)} />
       {s.label}
     </span>

@@ -45,7 +45,7 @@ Before any commit: `npm run typecheck && npm test && npm run build` must all pas
 - Publish a bus event (`lib/live/bus.ts`) after anything the screens should reflect; the browser refreshes on `release.assessed`, `pr.assessed`, `pr.closed`, `sync.completed`, `governance.changed`.
 - API routes: `withUser(...)` from `lib/server/http.ts`; scope every query to `user.id`.
 - Tests use a fake `fetch` for GitHub (see `tests/live.test.mts`). Add a test with every behaviour change.
-- UI copy: plain English, sentence case, no jargon. Design follows the Azure Portal / Stripe dashboard look already in `components/ui/primitives.tsx`.
+- UI copy: plain English, sentence case, no jargon. The app shares the public site's look: frosted white top bar, sidebar with gradient active items, bold navy page titles with a gradient icon tile (`PageHeader`), rounded-2xl `Card`s with soft blue shadows, gradient primary buttons (`components/ui/primitives.tsx`), and the azure sheen + dot-grid backdrop in `AppShell`. Build new screens from these rather than hand-rolled panels.
 - Motion (`app/globals.css`, `components/motion/`): pages ease in (`template.tsx`), `Card` and `Button` respond to hover/press, `.riq-lift` for blocks people can act on, `.riq-stagger` for groups, `<Reveal>` on scroll, `<CountUp>` for headline figures, `.riq-draw` / `.riq-grow` / `.riq-sweep` for charts. Keep it subtle; everything is disabled under `prefers-reduced-motion`.
 
 ## Environment (`.env.local`)

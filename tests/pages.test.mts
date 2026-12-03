@@ -74,3 +74,13 @@ test("every top-menu item opens a public overview page, never a screen inside th
   for (const p of PILLARS) assert.ok(PILLAR_PAGES[p.id], `no overview for ${p.id}`);
   for (const r of ROLES) assert.ok(ROLE_PAGES[r.id], `no overview for ${r.id}`);
 });
+
+test("no escaped characters like \\u2019 in JSX text props (they show up literally on screen)", () => {
+  const files = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? files(p) : /\.tsx$/.test(n) ? [p] : [];
+  });
+  for (const f of [...files("app"), ...files("components")]) {
+    assert.doesNotMatch(readFileSync(f, "utf8"), /\w+="[^"{}]*\\u[0-9a-fA-F]{4}[^"]*"/, `${f} has a \\u escape inside a JSX attribute string`);
+  }
+});

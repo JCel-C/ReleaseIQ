@@ -83,13 +83,13 @@ export function NotificationsMenu() {
 
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen((v) => !v)} aria-label={label} aria-expanded={open} aria-haspopup="dialog" className={cn("relative flex h-8 w-8 items-center justify-center rounded-md text-white/70 hover:bg-white/10", open && "bg-white/10 text-white")}>
+      <button onClick={() => setOpen((v) => !v)} aria-label={label} aria-expanded={open} aria-haspopup="dialog" className={cn("relative flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-navy-900", open && "bg-azure-50 text-azure-700")}>
         <Icon name="bell" />
-        {unread > 0 && <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-iq-500 px-1 text-[9.5px] font-semibold tabular-nums text-navy-900">{unread > 9 ? "9+" : unread}</span>}
+        {unread > 0 && <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gradient-to-r from-iq-500 to-azure-600 px-1 text-[9.5px] font-semibold tabular-nums text-white ring-2 ring-white">{unread > 9 ? "9+" : unread}</span>}
       </button>
 
       {open && (
-        <div role="dialog" aria-label="Notifications" className="fixed inset-x-2 top-14 z-50 flex max-h-[calc(100vh-4.5rem)] flex-col overflow-hidden rounded-lg bg-white text-slate-900 shadow-xl ring-1 ring-slate-200 sm:absolute sm:inset-x-auto sm:right-0 sm:top-10 sm:w-[400px]">
+        <div role="dialog" aria-label="Notifications" className="riq-menu fixed inset-x-2 top-16 z-50 flex max-h-[calc(100vh-5rem)] flex-col overflow-hidden rounded-2xl bg-white text-slate-900 shadow-[0_24px_48px_-20px_rgba(11,31,58,0.35)] ring-1 ring-slate-200 sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[400px]">
           <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
             <div className="flex-1">
               <div className="text-[13.5px] font-semibold">Notifications</div>

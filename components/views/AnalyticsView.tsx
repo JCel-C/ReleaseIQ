@@ -47,7 +47,7 @@ export function AnalyticsView() {
 
       <div className="mx-auto max-w-[1440px] space-y-5 px-6 py-5">
         {/* Value strip */}
-        <section className="grid grid-cols-1 overflow-hidden rounded-xl bg-navy-900 text-white md:grid-cols-4">
+        <section className="grid grid-cols-1 riq-spot relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0c3a8a] via-[#0b2f6e] to-navy-900 text-white shadow-[0_24px_48px_-28px_rgba(10,60,160,0.7)] md:grid-cols-4">
           {[
             { k: "Risky deploys stopped", v: String(stopped), s: "before reaching production" },
             { k: "Incidents avoided (est.)", v: "23", s: "based on past incident rates" },

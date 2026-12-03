@@ -131,7 +131,7 @@ function Detail({ sel }: { sel: AnalysisSelection }) {
               </>
             )}
           </div>
-          <div className="w-full shrink-0 rounded-lg border border-slate-200 bg-white p-4 text-center lg:w-44">
+          <div className="w-full shrink-0 rounded-2xl border border-slate-200/80 bg-white p-4 text-center shadow-sm lg:w-44">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Confidence</div>
             <div className="mt-1 text-[32px] font-semibold tabular-nums text-slate-900">{a.confidence.score}%</div>
             <div className="mx-auto mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-iq-500" style={{ width: `${a.confidence.score}%` }} /></div>

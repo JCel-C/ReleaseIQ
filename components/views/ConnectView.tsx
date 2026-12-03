@@ -296,7 +296,7 @@ export function ConnectView({ owner }: { owner: string }) {
       </div>
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 flex max-w-md items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-3.5 text-[13px] shadow-xl">
+        <div className="fixed bottom-5 right-5 z-50 flex max-w-md items-start gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 text-[13px] shadow-xl">
           <span className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full", toast.kind === "success" ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-600")}>
             <Icon name={toast.kind === "success" ? "check" : "alert"} className="h-3 w-3" strokeWidth={2.4} />
           </span>
@@ -314,7 +314,7 @@ function Stepper({ step }: { step: number }) {
     { n: 3, title: "Import data", desc: "PRs, commits and releases" },
   ];
   return (
-    <ol className="grid grid-cols-1 overflow-hidden rounded-lg border border-slate-200 bg-white sm:grid-cols-3">
+    <ol className="grid grid-cols-1 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_14px_34px_-26px_rgba(11,31,58,0.35)] sm:grid-cols-3">
       {steps.map((s, i) => {
         const done = step > s.n;
         const active = step === s.n;
