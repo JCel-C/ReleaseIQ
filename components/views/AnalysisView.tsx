@@ -100,8 +100,8 @@ export function AnalysisView({ initialId }: { initialId?: string }) {
 
         <div className="min-w-0 space-y-5">
           {/* Assessment hero */}
-          <section className="ai-border rounded-xl">
-            <div className="ai-surface rounded-xl p-5">
+          <section className="ai-border rounded-2xl shadow-[0_18px_40px_-28px_rgba(0,120,212,0.55)]">
+            <div className="ai-surface rounded-2xl p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-[12px] text-slate-500">
                   <span className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-iq-500 to-azure-600 text-white"><Icon name="sparkles" className="h-3.5 w-3.5" /></span>

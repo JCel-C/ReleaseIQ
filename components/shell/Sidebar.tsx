@@ -104,29 +104,31 @@ export function Sidebar() {
   const isActive = (href: string) => (href === "/dashboard" || href === "/demo" ? pathname === href : href !== "#" && pathname.startsWith(href.split("/").slice(0, 2).join("/")));
 
   return (
-    <aside className="sticky top-12 hidden h-[calc(100vh-3rem)] w-60 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
-      <nav className="flex-1 overflow-y-auto px-3 py-4">
+    <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-64 shrink-0 flex-col border-r border-slate-200/70 bg-white/60 backdrop-blur-md lg:flex">
+      <nav className="flex-1 overflow-y-auto px-3 py-5">
         {groups.map((group) => (
           <div key={group.section} className="mb-5">
-            <div className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{group.section}</div>
+            <div className="mb-1.5 px-3 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-slate-400">{group.section}</div>
             <ul className="space-y-0.5">
               {group.items.map((item) => {
                 const active = isActive(item.href);
+                const count = badges && item.label in badges ? badges[item.label] : item.badge;
                 return (
                   <li key={item.label}>
                     <Link
                       href={item.href}
                       aria-disabled={item.soon}
+                      aria-current={active ? "page" : undefined}
                       className={cn(
-                        "group relative flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors",
-                        active ? "bg-azure-50 font-medium text-azure-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                        "group relative flex h-9 items-center gap-2.5 overflow-hidden rounded-xl px-3 text-[13.5px] transition-all duration-200",
+                        active ? "bg-gradient-to-r from-azure-600 to-[#0a4fb0] font-semibold text-white shadow-[0_8px_18px_-10px_rgba(0,90,200,0.8)]" : "text-slate-600 hover:bg-white hover:text-navy-900 hover:shadow-sm hover:ring-1 hover:ring-slate-200",
                         item.soon && "pointer-events-none opacity-60",
                       )}
                     >
-                      {active && <span className="absolute -left-3 top-1.5 h-5 w-[3px] rounded-r bg-azure-600" />}
-                      <Icon name={item.icon} className={cn("h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:scale-110", active ? "text-azure-600" : "text-slate-400 group-hover:text-slate-600", item.icon === "sparkles" && !active && "text-iq-600")} />
+                      {active && <span aria-hidden className="pointer-events-none absolute -right-6 -top-6 h-14 w-14 rounded-full bg-white/15 blur-md" />}
+                      <Icon name={item.icon} className={cn("h-4 w-4 transition-transform duration-200 group-hover:scale-110", active ? "text-white" : "text-slate-400 group-hover:text-azure-600", item.icon === "sparkles" && !active && "text-iq-600")} />
                       <span className="flex-1">{item.label}</span>
-                      {(badges && item.label in badges ? badges[item.label] : item.badge) && <span className="rounded bg-slate-100 px-1.5 text-[10px] font-semibold tabular-nums text-slate-500">{badges && item.label in badges ? badges[item.label] : item.badge}</span>}
+                      {count && <span className={cn("rounded-full px-1.5 text-[10.5px] font-semibold tabular-nums", active ? "bg-white/20 text-white" : "bg-azure-50 text-azure-700 ring-1 ring-inset ring-azure-100")}>{count}</span>}
                     </Link>
                   </li>
                 );
@@ -135,14 +137,15 @@ export function Sidebar() {
           </div>
         ))}
       </nav>
-      <div className="m-3 rounded-lg ai-surface border border-iq-100 p-3">
-        <div className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-900">
-          <Icon name="sparkles" className="h-3.5 w-3.5 text-iq-600" />
+      <div className="riq-spot relative m-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0c3a8a] via-[#0b2f6e] to-navy-900 p-4 text-white shadow-[0_18px_36px_-20px_rgba(10,60,160,0.7)]">
+        <span aria-hidden className="riq-float pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-azure-400/35 blur-2xl" />
+        <div className="relative flex items-center gap-1.5 text-[12.5px] font-semibold">
+          <Icon name="sparkles" className="h-3.5 w-3.5 text-iq-300" />
           ReleaseIQ AI
         </div>
-        <p className="mt-1 text-[11px] leading-relaxed text-slate-500">Every pull request and release scored, checked against your policies and approved by the right people.</p>
-        <div className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-400">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+        <p className="relative mt-1 text-[11.5px] leading-relaxed text-white/70">Every pull request and release scored, checked against your policies and approved by the right people.</p>
+        <div className="relative mt-2.5 flex items-center gap-1.5 text-[10.5px] text-white/60">
+          <span className="relative flex h-1.5 w-1.5"><span className="riq-ping absolute inset-0 rounded-full bg-emerald-400" /><span className="relative h-1.5 w-1.5 rounded-full bg-emerald-400" /></span>
           GitHub connected via OAuth
         </div>
       </div>

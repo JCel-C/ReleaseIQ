@@ -74,7 +74,7 @@ export default async function Page() {
         crumbs={[{ label: owner, href: "/dashboard" }, { label: "Governance" }, { label: "Methodologies" }]}
         icon="layers"
         title="Methodologies"
-        subtitle="How each team delivers software: the built-ins (Scrum, Kanban, TDD, Waterfall…) or your organisation\u2019s own framework, with its stage gates and sign-offs, checked on every pull request and release · conformance sits next to the risk score and never changes it"
+        subtitle="How each team delivers software: the built-ins (Scrum, Kanban, TDD, Waterfall…) or your organisation's own framework, with its stage gates and sign-offs, checked on every pull request and release · conformance sits next to the risk score and never changes it"
       />
       <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6">
         <Card>

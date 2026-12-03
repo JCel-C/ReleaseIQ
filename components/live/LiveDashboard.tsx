@@ -43,8 +43,8 @@ export function LiveDashboard({ data, repositoryIds, owner, gov }: { data: Overv
         }
       />
       <div className="mx-auto max-w-[1440px] space-y-5 px-6 py-5">
-        <section className="ai-border rounded-xl">
-          <div className="ai-surface flex flex-col gap-4 rounded-xl p-5 lg:flex-row lg:items-center">
+        <section className="ai-border rounded-2xl shadow-[0_18px_40px_-28px_rgba(0,120,212,0.55)]">
+          <div className="ai-surface flex flex-col gap-4 rounded-2xl p-5 lg:flex-row lg:items-center">
             <div className="flex-1">
               <div className="flex items-center gap-2 text-[12px] font-semibold text-iq-700">
                 <span className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-iq-500 to-azure-600 text-white"><Icon name="sparkles" className="h-3.5 w-3.5" /></span>

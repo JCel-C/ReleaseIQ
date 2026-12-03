@@ -96,12 +96,12 @@ export function LiveTable({ items, compact = false, empty, gates }: { items: Liv
 export function DemoBanner({ signedIn }: { signedIn: boolean }) {
   return (
     <div className="mx-auto max-w-[1440px] px-6 pt-4">
-      <div className="flex items-center gap-3 rounded-lg bg-azure-50 px-4 py-2.5 text-[13px] text-azure-900 ring-1 ring-inset ring-azure-200">
-        <Icon name="flag" className="h-4 w-4 shrink-0 text-azure-600" />
+      <div className="flex items-center gap-3 rounded-xl bg-gradient-to-r from-azure-50 via-white to-iq-50/70 px-4 py-2.5 text-[13px] text-azure-900 shadow-[0_8px_24px_-20px_rgba(11,31,58,0.4)] ring-1 ring-inset ring-azure-200">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-azure-600 text-white shadow-sm"><Icon name="flag" className="h-3.5 w-3.5" /></span>
         <span className="flex-1">
           You're looking at <strong>demo data</strong> (Contoso Bank). {signedIn ? "Connect a repository" : "Sign in with GitHub and connect a repository"} to see your own releases and pull requests scored live.
         </span>
-        <Link href="/connect" className="whitespace-nowrap font-medium text-azure-700 hover:underline">Connect GitHub</Link>
+        <Link href="/connect" className="group inline-flex items-center gap-1 whitespace-nowrap font-semibold text-azure-700 hover:text-azure-900">Connect GitHub<Icon name="arrowRight" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></Link>
       </div>
     </div>
   );

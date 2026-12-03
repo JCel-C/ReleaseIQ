@@ -95,8 +95,8 @@ export function ReleaseDetailView({ release }: { release: Release }) {
       <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-5 px-6 py-5 xl:grid-cols-3">
         <div className="space-y-5 xl:col-span-2">
           {/* AI summary strip */}
-          <div className="ai-border rounded-lg">
-            <div className="ai-surface flex flex-col gap-3 rounded-lg p-4 sm:flex-row sm:items-start">
+          <div className="ai-border rounded-2xl shadow-[0_18px_40px_-28px_rgba(0,120,212,0.55)]">
+            <div className="ai-surface flex flex-col gap-3 rounded-2xl p-5 sm:flex-row sm:items-start">
               <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", recTone[a.recommendation].bg, recTone[a.recommendation].text)}>
                 <Icon name={recTone[a.recommendation].icon} className="h-5 w-5" />
               </span>
@@ -257,7 +257,7 @@ export function ReleaseDetailView({ release }: { release: Release }) {
       </div>
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 flex max-w-sm items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-3.5 text-[13px] shadow-xl">
+        <div className="fixed bottom-5 right-5 z-50 flex max-w-sm items-start gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 text-[13px] shadow-xl">
           <span className="mt-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><Icon name="check" className="h-3 w-3" strokeWidth={2.4} /></span>
           <span className="text-slate-700">{toast}</span>
         </div>

@@ -28,9 +28,9 @@ export function UserMenu() {
 
   if (session === undefined) {
     return (
-      <div className="ml-2 flex items-center gap-2 border-l border-white/10 pl-3" aria-hidden>
-        <div className="hidden space-y-1 sm:block"><div className="h-2.5 w-20 rounded bg-white/15" /><div className="h-2 w-14 rounded bg-white/10" /></div>
-        <span className="h-7 w-7 rounded-full bg-white/15" />
+      <div className="ml-2 flex items-center gap-2 border-l border-slate-200 pl-3" aria-hidden>
+        <div className="hidden space-y-1 sm:block"><div className="h-2.5 w-20 rounded bg-slate-200" /><div className="h-2 w-14 rounded bg-slate-100" /></div>
+        <span className="h-7 w-7 rounded-full bg-slate-200" />
       </div>
     );
   }
@@ -38,12 +38,12 @@ export function UserMenu() {
   const user = session.user;
   if (!user) {
     return (
-      <div className="ml-2 flex items-center gap-2 border-l border-white/10 pl-3">
+      <div className="ml-2 flex items-center gap-2 border-l border-slate-200 pl-3">
         <div className="hidden text-right leading-tight sm:block">
-          <div className="text-[12px] font-medium">Demo user</div>
-          <div className="text-[10px] text-white/50">Contoso Bank · sample data</div>
+          <div className="text-[12px] font-semibold text-navy-900">Demo user</div>
+          <div className="text-[10px] text-slate-500">Contoso Bank · sample data</div>
         </div>
-        <a href={session.configured ? "/signin" : "/connect"} className="flex h-7 items-center gap-1.5 rounded-md bg-white/10 px-2.5 text-[12px] font-medium ring-1 ring-inset ring-white/15 hover:bg-white/20">
+        <a href={session.configured ? "/signin" : "/connect"} className="flex h-8 items-center gap-1.5 rounded-full bg-gradient-to-b from-azure-600 to-[#0a4fb0] px-3 text-[12px] font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
           <Icon name="users" className="h-3.5 w-3.5" />
           Sign in
         </a>
@@ -58,21 +58,21 @@ export function UserMenu() {
   };
 
   return (
-    <div ref={ref} className="relative ml-2 border-l border-white/10 pl-3">
-      <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 rounded-md py-0.5 pl-1 pr-0.5 hover:bg-white/10" aria-haspopup="menu" aria-expanded={open}>
+    <div ref={ref} className="relative ml-2 border-l border-slate-200 pl-3">
+      <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 rounded-full py-0.5 pl-2 pr-0.5 transition-colors hover:bg-slate-100" aria-haspopup="menu" aria-expanded={open}>
         <div className="hidden text-right leading-tight sm:block">
-          <div className="max-w-[160px] truncate text-[12px] font-medium">{display}</div>
-          <div className="max-w-[160px] truncate text-[10px] text-white/50">@{user.login} · GitHub</div>
+          <div className="max-w-[160px] truncate text-[12px] font-semibold text-navy-900">{display}</div>
+          <div className="max-w-[160px] truncate text-[10px] text-slate-500">@{user.login} · GitHub</div>
         </div>
         {user.avatar_url ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={user.avatar_url} alt="" referrerPolicy="no-referrer" className="h-7 w-7 rounded-full bg-azure-600 object-cover ring-1 ring-white/20" />
+          <img src={user.avatar_url} alt="" referrerPolicy="no-referrer" className="h-7 w-7 rounded-full bg-azure-600 object-cover ring-2 ring-white shadow-sm" />
         ) : (
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-azure-600 text-[11px] font-semibold">{initials(display)}</span>
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-iq-500 to-azure-600 text-[11px] font-semibold text-white ring-2 ring-white shadow-sm">{initials(display)}</span>
         )}
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-lg bg-white text-slate-800 shadow-lg ring-1 ring-slate-200">
+        <div role="menu" className="riq-menu absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-2xl bg-white text-slate-800 shadow-[0_24px_48px_-20px_rgba(11,31,58,0.35)] ring-1 ring-slate-200">
           <div className="border-b border-slate-100 px-3.5 py-3">
             <div className="truncate text-[13px] font-medium text-slate-900">{display}</div>
             <div className="truncate text-[12px] text-slate-500">{user.email ?? `@${user.login}`}</div>

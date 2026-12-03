@@ -118,7 +118,7 @@ function CustomCard({ c, admin, onEdit }: { c: CustomItem; admin: boolean; onEdi
   };
   const used = [...c.usage.repositories, ...(c.usage.isDefault ? ["workspace default"] : [])];
   return (
-    <li className="riq-lift flex flex-col rounded-lg border border-slate-200 bg-white p-4 hover:border-azure-300">
+    <li className="riq-lift flex flex-col rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_14px_34px_-26px_rgba(11,31,58,0.35)] hover:border-azure-300">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2"><span className="text-[14px] font-semibold text-slate-900">{d.name}</span><span className="rounded bg-azure-50 px-1.5 py-px text-[11px] font-semibold text-azure-700">v{c.version}</span><span className="text-[11.5px] text-slate-400">{d.short}</span></div>

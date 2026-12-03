@@ -92,7 +92,7 @@ export function RepoPicker() {
         aria-haspopup="dialog"
         aria-expanded={open}
         title="Choose which repositories the screens show"
-        className={cn("flex h-8 max-w-[40vw] items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium ring-1 ring-inset sm:max-w-[240px]", selected ? "bg-iq-500/15 text-iq-100 ring-iq-400/40" : "bg-white/5 text-white/80 ring-white/15 hover:bg-white/10")}
+        className={cn("flex h-9 max-w-[40vw] items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold ring-1 ring-inset transition-all hover:shadow-sm sm:max-w-[240px]", selected ? "bg-iq-50 text-iq-800 ring-iq-300" : "bg-white text-slate-700 ring-slate-200 hover:ring-azure-300")}
       >
         <Icon name="git" className="h-3.5 w-3.5 shrink-0" />
         <span className="truncate">{label}</span>
@@ -100,7 +100,7 @@ export function RepoPicker() {
       </button>
 
       {open && (
-        <div role="dialog" aria-label="Repositories" className="fixed inset-x-2 top-14 z-50 flex max-h-[calc(100vh-4.5rem)] flex-col overflow-hidden rounded-lg bg-white text-slate-900 shadow-xl ring-1 ring-slate-200 sm:absolute sm:inset-x-auto sm:left-0 sm:top-10 sm:w-[340px]">
+        <div role="dialog" aria-label="Repositories" className="riq-menu fixed inset-x-2 top-16 z-50 flex max-h-[calc(100vh-5rem)] flex-col overflow-hidden rounded-2xl bg-white text-slate-900 shadow-[0_24px_48px_-20px_rgba(11,31,58,0.35)] ring-1 ring-slate-200 sm:absolute sm:inset-x-auto sm:left-0 sm:top-11 sm:w-[340px]">
           <div className="border-b border-slate-100 px-4 py-3">
             <div className="text-[13.5px] font-semibold">Repositories</div>
             <div className="text-[11.5px] text-slate-500">Every screen shows only the repositories you tick.</div>
@@ -127,7 +127,7 @@ export function RepoPicker() {
             {!shown.length && <li className="px-4 py-3 text-[12.5px] text-slate-500">No repository matches.</li>}
           </ul>
           <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-2.5">
-            <button onClick={() => apply([...draft])} disabled={busy || draft.size === 0} className="h-8 rounded-md bg-azure-600 px-3 text-[12.5px] font-medium text-white hover:bg-azure-700 disabled:opacity-50">
+            <button onClick={() => apply([...draft])} disabled={busy || draft.size === 0} className="h-8 rounded-lg bg-gradient-to-b from-azure-600 to-[#0a4fb0] px-3 text-[12.5px] font-semibold text-white shadow-sm hover:shadow-md disabled:opacity-50">
               {busy ? "Applying…" : draft.size === 0 ? "Tick at least one" : allTicked ? "Show all" : `Show ${draft.size} ${draft.size === 1 ? "repository" : "repositories"}`}
             </button>
             {selected && <button onClick={() => apply([])} disabled={busy} className="h-8 rounded-md px-2 text-[12.5px] text-slate-600 hover:bg-slate-100">Reset to all</button>}
