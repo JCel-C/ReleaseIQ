@@ -11,7 +11,9 @@ import { RequestDemoButton } from "./RequestDemo";
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * The hero diagram, live: leaders at the top, the ReleaseIQ governance layer in the middle, the
+ * The hero diagram, live. Every tool tile looks the same; the ones that matter to the current
+ * selection get a blue tint and data flowing along their line.
+ * leaders at the top, the ReleaseIQ governance layer in the middle, the
  * tools it reads at the bottom. Pick a role to see what it gets, a pillar to see how it works, or a
  * tool to see what ReleaseIQ reads from it. Until someone interacts it tours the roles by itself.
  * Links like /#role-ciso and /#pillar-audit (from the top menus) open the matching view.
@@ -154,9 +156,9 @@ export function GovernanceMap() {
                 onFocus={() => setHoverTool(t.id)}
                 onBlur={() => setHoverTool(null)}
                 aria-describedby="tool-detail"
-                className={cn("group relative flex w-full flex-col items-center gap-1 rounded-xl px-1 py-2.5 transition-all duration-300", lit ? "bg-azure-50/80 ring-1 ring-azure-200" : "opacity-60 hover:opacity-100")}
+                className={cn("group relative flex w-full flex-col items-center gap-1 rounded-xl px-1 py-2.5 ring-1 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md", lit ? "bg-azure-50 ring-azure-200" : "bg-white ring-slate-200 hover:ring-azure-200")}
               >
-                <Icon name={t.icon} className={cn("h-5 w-5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-110", lit ? "text-azure-700" : "text-slate-500")} />
+                <Icon name={t.icon} className={cn("h-5 w-5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-110", lit ? "text-azure-700" : "text-slate-600 group-hover:text-azure-700")} />
                 <span className="text-[12px] font-semibold leading-tight text-slate-800">{t.short}</span>
                 {t.soon && <span className="absolute -top-1.5 right-0.5 rounded-full bg-amber-100 px-1.5 text-[9.5px] font-semibold uppercase tracking-wide text-amber-800">Soon</span>}
               </button>
@@ -180,7 +182,7 @@ export function GovernanceMap() {
             <ul className="mt-1.5 space-y-1">
               {p.points.map((x) => <li key={x} className="flex gap-2 text-[13px] text-slate-600"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-iq-600" />{x}</li>)}
             </ul>
-            <Link href={p.demo.href} className="group mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-azure-700 hover:text-azure-800">{p.demo.label}<Icon name="arrowRight" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></Link>
+            <Link href={`/product/${p.id}`} className="group mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-azure-700 hover:text-azure-800">More about {p.title.toLowerCase()}<Icon name="arrowRight" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></Link>
           </div>
         ) : (
           <div key={`r-${r.id}`} className="riq-page">
@@ -190,7 +192,7 @@ export function GovernanceMap() {
               {r.gets.map((x) => <li key={x} className="flex gap-2 text-[13px] text-slate-600"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-iq-600" />{x}</li>)}
             </ul>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-              <Link href={r.demo.href} className="group inline-flex items-center gap-1 text-[13px] font-semibold text-azure-700 hover:text-azure-800">{r.demo.label}<Icon name="arrowRight" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></Link>
+              <Link href={`/solutions/${r.id}`} className="group inline-flex items-center gap-1 text-[13px] font-semibold text-azure-700 hover:text-azure-800">ReleaseIQ for the {r.title}<Icon name="arrowRight" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></Link>
               <RequestDemoButton source={`map-${r.id}`} role={r.demoRole} size="sm" label={`Book a ${r.title} walkthrough`} className="h-8 px-3 text-[12.5px]" />
             </div>
           </div>

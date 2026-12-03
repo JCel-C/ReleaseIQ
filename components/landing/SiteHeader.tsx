@@ -14,20 +14,20 @@ const MENUS: { id: string; label: string; items: Item[]; footer?: string }[] = [
     id: "platform",
     label: "Platform",
     items: [
-      { href: "/#pillar-governance", icon: "shield", title: "Governance", text: "Policies, approvals and stage gates" },
-      { href: "/#pillar-risk", icon: "chart", title: "Risk", text: "A 0–100 score with a reason for every point" },
-      { href: "/#pillar-compliance", icon: "layers", title: "Compliance", text: "Your delivery methodology, checked on every change" },
-      { href: "/#pillar-audit", icon: "file", title: "Audit", text: "Tamper-evident log and evidence packs" },
+      { href: "/product/governance", icon: "shield", title: "Governance", text: "Policies, approvals and stage gates" },
+      { href: "/product/risk", icon: "chart", title: "Risk", text: "A 0–100 score with a reason for every point" },
+      { href: "/product/compliance", icon: "layers", title: "Compliance", text: "Your delivery methodology, checked on every change" },
+      { href: "/product/audit", icon: "file", title: "Audit", text: "Tamper-evident log and evidence packs" },
     ],
   },
   {
     id: "solutions",
     label: "Solutions",
     items: [
-      { href: "/#role-cio", icon: "users", title: "For CIOs", text: "Visibility and control across every team" },
-      { href: "/#role-cto", icon: "rocket", title: "For CTOs", text: "Delivery speed without the surprises" },
-      { href: "/#role-ciso", icon: "shield", title: "For CISOs", text: "Security and compliance before production" },
-      { href: "/#role-cro", icon: "target", title: "For CROs", text: "Operational risk and assurance, with evidence" },
+      { href: "/solutions/cio", icon: "users", title: "For CIOs", text: "Visibility and control across every team" },
+      { href: "/solutions/cto", icon: "rocket", title: "For CTOs", text: "Delivery speed without the surprises" },
+      { href: "/solutions/ciso", icon: "shield", title: "For CISOs", text: "Security and compliance before production" },
+      { href: "/solutions/cro", icon: "target", title: "For CROs", text: "Operational risk and assurance, with evidence" },
     ],
     footer: "Built for regulated teams: banking, FinTech and insurance.",
   },
@@ -35,10 +35,10 @@ const MENUS: { id: string; label: string; items: Item[]; footer?: string }[] = [
     id: "resources",
     label: "Resources",
     items: [
-      { href: "/demo", icon: "sparkles", title: "Live demo", text: "Explore ReleaseIQ with sample data, no sign-up" },
-      { href: "/help", icon: "help", title: "Help and FAQ", text: "How scoring, policies and approvals work" },
-      { href: "/#plans", icon: "calendar", title: "Plans", text: "Free 14-day trial, then a plan that fits" },
-      { href: "/#ecosystem", icon: "git", title: "Integrations", text: "GitHub, Jira, Azure DevOps, AWS and Entra" },
+      { href: "/resources/demo", icon: "sparkles", title: "Live demo", text: "Explore ReleaseIQ with sample data, no sign-up" },
+      { href: "/resources/faq", icon: "help", title: "Help and FAQ", text: "How scoring, policies and approvals work" },
+      { href: "/pricing", icon: "calendar", title: "Plans", text: "Free 14-day trial, then a plan that fits" },
+      { href: "/resources/integrations", icon: "git", title: "Integrations", text: "GitHub, Jira, Azure DevOps, AWS and Entra" },
     ],
   },
 ];
@@ -90,17 +90,20 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
         </Link>
         <span aria-hidden className="mx-3 hidden h-6 w-px bg-slate-200 lg:block" />
         <nav ref={navRef} aria-label="Main" className="hidden items-center gap-1 lg:flex">
-          {MENUS.map((m) => (
+          {MENUS.map((m) => {
+            const here = m.items.some((it) => pathname === it.href);
+            return (
             <div key={m.id} className="relative" onMouseEnter={() => enter(m.id)} onMouseLeave={leave}>
               <button
                 type="button"
                 aria-expanded={open === m.id}
                 aria-controls={`menu-${m.id}`}
                 onClick={() => setOpen(open === m.id ? null : m.id)}
-                className={cn("flex items-center gap-1 rounded-md px-3 py-2 text-[14.5px] font-medium transition-colors", open === m.id ? "bg-azure-50 text-azure-800" : "text-slate-700 hover:text-navy-900")}
+                className={cn("relative flex items-center gap-1 rounded-md px-3 py-2 text-[14.5px] font-medium transition-colors", open === m.id ? "bg-azure-50 text-azure-800" : here ? "text-azure-800" : "text-slate-700 hover:text-navy-900")}
               >
                 {m.label}
                 <Icon name="chevronDown" className={cn("h-4 w-4 transition-transform duration-200", open === m.id && "rotate-180")} />
+                {here && <span aria-hidden className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-azure-600" />}
               </button>
               {open === m.id && (
                 <div id={`menu-${m.id}`} className="riq-menu absolute left-0 top-full w-[420px] pt-2">
@@ -108,7 +111,7 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
                     <ul className="grid gap-0.5">
                       {m.items.map((it) => (
                         <li key={it.href}>
-                          <Link href={it.href} onClick={() => setOpen(null)} className="group flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-azure-50 focus-visible:bg-azure-50 focus-visible:outline-none">
+                          <Link href={it.href} onClick={() => setOpen(null)} aria-current={pathname === it.href ? "page" : undefined} className="group flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-azure-50 focus-visible:bg-azure-50 focus-visible:outline-none">
                             <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-azure-50 text-azure-700 transition-all duration-300 group-hover:scale-110 group-hover:bg-azure-600 group-hover:text-white"><Icon name={it.icon} className="h-4 w-4" /></span>
                             <span className="min-w-0">
                               <span className="flex items-center gap-1 text-[14px] font-semibold text-slate-900">{it.title}<Icon name="arrowRight" className="h-3.5 w-3.5 -translate-x-1 text-azure-600 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" /></span>
@@ -123,7 +126,8 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
                 </div>
               )}
             </div>
-          ))}
+            );
+          })}
         </nav>
         <div className="ml-auto flex items-center gap-2">
           {signedIn ? (

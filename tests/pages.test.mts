@@ -41,23 +41,36 @@ test("the welcome page is the home page; the dashboard lives at /dashboard", () 
   assert.match(readFileSync("app/(public)/welcome/page.tsx", "utf8"), /redirect\("\/"\)/, "old /welcome links still work");
 });
 
-test("the home page keeps the way in: log in, request a demo, the live demo; menu links point at real places", async () => {
+test("the home page keeps the way in: log in, request a demo, the live demo", () => {
   const home = readFileSync("app/(public)/page.tsx", "utf8");
   assert.match(home, /Please log in/);
   assert.match(home, /Continue to your dashboard/);
-  assert.match(home, /RequestDemoDialog/);
   assert.match(home, /href="\/demo"/);
+  assert.match(readFileSync("app/(public)/layout.tsx", "utf8"), /RequestDemoDialog/, "one demo dialog for every public page");
+});
+
+test("every top-menu item opens a public overview page, never a screen inside the app", async () => {
   const header = readFileSync("components/landing/SiteHeader.tsx", "utf8");
+  const hrefs = [...header.matchAll(/href: "([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(hrefs.length, 12, "Platform, Solutions and Resources: four items each");
   const { ROLES, PILLARS } = await import("../components/landing/content.ts");
-  for (const m of header.matchAll(/href: "\/#(role|pillar)-([a-z]+)"/g)) {
-    const list = m[1] === "role" ? ROLES : PILLARS;
-    assert.ok(list.some((x: { id: string }) => x.id === m[2]), `menu link #${m[1]}-${m[2]} has no matching ${m[1]}`);
+  const { PILLAR_PAGES, ROLE_PAGES } = await import("../components/landing/overviews.ts");
+  for (const href of hrefs) {
+    assert.doesNotMatch(href, /#/, `${href} should be its own page, not an anchor`);
+    const product = href.match(/^\/product\/([a-z]+)$/);
+    const solution = href.match(/^\/solutions\/([a-z]+)$/);
+    if (product) {
+      assert.ok(PILLAR_PAGES[product[1]] && PILLARS.some((p: { id: string }) => p.id === product[1]), `${href} has no content`);
+      assert.ok(statSync("app/(public)/product/[pillar]/page.tsx").isFile());
+    } else if (solution) {
+      assert.ok(ROLE_PAGES[solution[1]] && ROLES.some((r: { id: string }) => r.id === solution[1]), `${href} has no content`);
+      assert.ok(statSync("app/(public)/solutions/[role]/page.tsx").isFile());
+    } else {
+      assert.ok(statSync(`app/(public)${href}/page.tsx`, { throwIfNoEntry: false }), `${href} must be a public page under app/(public)`);
+    }
+    assert.ok(!statSync(`app/(app)${href}/page.tsx`, { throwIfNoEntry: false }), `${href} is an app screen`);
   }
-  for (const href of [...header.matchAll(/href: "(\/[a-z]+)"/g)].map((m) => m[1])) {
-    assert.ok(statSync(`app/(app)${href}/page.tsx`, { throwIfNoEntry: false }) || statSync(`app/(public)${href}/page.tsx`, { throwIfNoEntry: false }), `menu link ${href} has no page`);
-  }
-  for (const r of [...ROLES, ...PILLARS]) {
-    const href = r.demo.href;
-    assert.ok(statSync(`app/(app)${href}/page.tsx`, { throwIfNoEntry: false }), `${r.id} links to ${href}, which has no page`);
-  }
+  // Every pillar and role has an overview page.
+  for (const p of PILLARS) assert.ok(PILLAR_PAGES[p.id], `no overview for ${p.id}`);
+  for (const r of ROLES) assert.ok(ROLE_PAGES[r.id], `no overview for ${r.id}`);
 });

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { RequestDemoDialog } from "@/components/landing/RequestDemo";
 import { SiteHeader } from "@/components/landing/SiteHeader";
 import { Logo } from "@/components/shell/Logo";
 import { currentUser } from "@/lib/server/session";
@@ -11,14 +12,17 @@ export default async function PublicLayout({ children }: { children: ReactNode }
     <div className="min-h-screen bg-[#f7f9fc]">
       <SiteHeader signedIn={signedIn} />
       <main>{children}</main>
+      <RequestDemoDialog />
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-6 text-[13px] text-slate-500 sm:px-6">
           <span className="flex items-center gap-2 font-semibold text-navy-900"><Logo className="h-5 w-5" />ReleaseIQ</span>
           <span>Know the risk before you release</span>
           <nav className="ml-auto flex flex-wrap gap-4">
-            <Link href="/demo" className="hover:text-azure-700">Live demo</Link>
-            <Link href="/help" className="hover:text-azure-700">Help and FAQ</Link>
-            <Link href="/#plans" className="hover:text-azure-700">Plans</Link>
+            <Link href="/product/governance" className="hover:text-azure-700">Platform</Link>
+            <Link href="/resources/integrations" className="hover:text-azure-700">Integrations</Link>
+            <Link href="/resources/demo" className="hover:text-azure-700">Live demo</Link>
+            <Link href="/resources/faq" className="hover:text-azure-700">Help and FAQ</Link>
+            <Link href="/pricing" className="hover:text-azure-700">Plans</Link>
             <Link href={signedIn ? "/dashboard" : "/signin"} className="hover:text-azure-700">{signedIn ? "Dashboard" : "Log in"}</Link>
           </nav>
         </div>
