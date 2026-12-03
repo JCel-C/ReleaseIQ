@@ -125,6 +125,28 @@ body {
 .riq-float { animation: riq-float 14s ease-in-out infinite; }
 .riq-ping { animation: riq-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
 
+/* Home page (components/landing) */
+@keyframes riq-flow { to { stroke-dashoffset: -20; } }
+@keyframes riq-pulse { from { stroke-dashoffset: 0.14; } to { stroke-dashoffset: -1; } }
+@keyframes riq-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes riq-drop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes riq-word-in { from { opacity: 0; transform: translateY(0.35em); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes riq-sheen { from { transform: translateX(-30%) rotate(-12deg); } to { transform: translateX(30%) rotate(-12deg); } }
+.riq-flow { stroke-dasharray: 4 6; animation: riq-flow 0.9s linear infinite; }
+.riq-flow-up { animation-direction: reverse; }
+.riq-pulse { stroke-dasharray: 0.12 1.2; stroke-dashoffset: 0.14; animation: riq-pulse 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+.riq-progress { animation: riq-progress 4.2s linear both; }
+.riq-menu { animation: riq-drop 0.18s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.riq-dialog[open] { animation: riq-drop 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.riq-word { display: inline-block; animation: riq-word-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.riq-sheen { animation: riq-sheen 18s ease-in-out infinite alternate; }
+/* A soft light that follows the pointer (set --mx / --my from JS) */
+.riq-spot::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s ease;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(120, 190, 255, 0.22), transparent 70%);
+}
+.riq-spot:hover::after { opacity: 1; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -135,4 +157,6 @@ body {
   }
   [data-reveal] { opacity: 1; transform: none; }
   .riq-lift:hover, .riq-lift:focus-within { transform: none; }
+  .riq-flow, .riq-pulse, .riq-sheen { animation: none !important; }
+  .riq-pulse { display: none; }
 }

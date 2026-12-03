@@ -4,7 +4,7 @@ Every login to ReleaseIQ is confirmed with multi-factor authentication (MFA), fo
 
 ## The login
 
-1. **Home page** (`/`): anyone not logged in sees **Please log in** (and **Start your free trial**). Someone already logged in on this browser sees **Continue to your dashboard**.
+1. **Home page** (`/`): anyone not logged in sees **Please log in** next to **Request a demo** (and a link to start a free trial). Someone already logged in on this browser sees **Continue to your dashboard**. **Log in** is also in the top bar.
 2. **Login screen** (`/signin`, also `/login`):
    - **Continue with Microsoft**: for people added by work email (see `docs/ENTRA.md`).
    - **Continue with GitHub**: for workspace owners, and developers added by GitHub username.

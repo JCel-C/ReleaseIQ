@@ -21,6 +21,10 @@ Workspaces created before organisations existed get one automatically (named aft
 
 Everyone who opens the site lands on the welcome page at `/` (`/welcome` redirects there). Signed-in people get an **Open dashboard** button; the dashboard itself is at `/dashboard`. **Try the demo** opens `/demo` and the other screens with the Contoso Bank sample data. The sample people are role labels such as "Security Lead (SL)", never names.
 
+The home page is interactive (`components/landing/`): the governance map in the hero tours the four leaders (CIO, CTO, CISO, CRO) until someone picks one, and lights up the pillars (governance, risk, compliance, audit) and tools that matter to them; pick a pillar to see how it works, or point at a tool to see what ReleaseIQ reads from it. The top menus deep-link into the map (`/#role-ciso`, `/#pillar-audit`). Copy lives in `components/landing/content.ts`.
+
+**Request a demo** (header, hero, map, Enterprise plan, closing banner) opens a short form. Requests are stored in `demo_requests` (`lib/demoRequests.ts`, public `POST /api/demo-requests`, at most three per email address a day, a hidden field catches bots) and appear at the top of the platform console, where `PLATFORM_ADMINS` mark them contacted or closed (`PATCH /api/platform/demo-requests/:id`).
+
 ## Plans and limits (`lib/org.ts`)
 
 | Plan | Repositories | People |
