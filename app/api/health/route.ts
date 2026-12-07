@@ -35,6 +35,7 @@ export async function GET() {
       webhookSecretConfigured: Boolean(webhookSecret()),
       scheduler: { started: s.started, intervalSeconds: s.interval, lastSyncAt: s.lastSyncAt },
       backup, // no paths or file names: this endpoint is public
+      monitoring: { alertsConfigured: Boolean(process.env.ALERT_WEBHOOK_URL?.trim()), heartbeatConfigured: Boolean(process.env.HEARTBEAT_URL?.trim()) },
       time: new Date().toISOString(),
     },
     { status: db === "ok" ? 200 : 503, headers: { "Cache-Control": "no-store" } },
