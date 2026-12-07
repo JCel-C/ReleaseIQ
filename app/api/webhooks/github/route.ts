@@ -4,12 +4,13 @@ import { audit } from "@/lib/governance/audit";
 import { publish } from "@/lib/live/bus";
 import { reposByGithubId, syncRepository } from "@/lib/live/sync";
 import { markDelivery, verifySignature } from "@/lib/live/webhooks";
+import { handleInstallationEvent, type InstallationEvent } from "@/lib/github/install";
 import type { GhPull } from "@/lib/server/github";
 
 export const runtime = "nodejs";
 
-// POST /api/webhooks/github: GitHub repository webhook (push, pull_request, release).
-// Verified with WEBHOOK_SECRET. Answers within milliseconds; the sync runs in the background.
+// POST /api/webhooks/github: GitHub repository webhook, or the GitHub App's webhook (push, pull_request,
+// release, plus installation events). Verified with WEBHOOK_SECRET (also the app's webhook secret). Answers within milliseconds; the sync runs in the background.
 export async function POST(req: Request) {
   const raw = await req.text();
   if (!verifySignature(raw, req.headers.get("x-hub-signature-256"))) return new Response("Invalid signature", { status: 401 });
@@ -21,6 +22,11 @@ export async function POST(req: Request) {
     body = JSON.parse(raw);
   } catch {
     return new Response("Bad JSON", { status: 400 });
+  }
+  // GitHub App: installations removed, suspended or given other repositories.
+  if (event === "installation" || event === "installation_repositories") {
+    const affected = handleInstallationEvent(getDb(), event, body as InstallationEvent);
+    return Response.json({ ok: true, workspaces: affected.length });
   }
   const githubId = body.repository?.id;
   if (!githubId) return Response.json({ ok: true, ignored: "no repository" });

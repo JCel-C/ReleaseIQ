@@ -4,12 +4,12 @@ import { recentRepoRefs } from "../workitems/links";
 import { refreshPipelines } from "../pipelines/store";
 import { orgState } from "../org";
 import { getDb } from "../db";
-import { getGithubAccount, type RepositoryRow } from "../db/queries";
+import type { RepositoryRow } from "../db/queries";
 import { canonicalJson } from "../delivery/evidence";
 import { assessPullRequest, type CommitPayload, type PrPayload } from "../engine/pr";
 import { ENGINE_VERSION, type Assessment } from "../engine/types";
-import { decrypt } from "../server/crypto";
-import { GitHubClient, GitHubError } from "../server/github";
+import { GitHubError, type GitHubClient } from "../server/github";
+import { accessForRepo, clientForUser, installHint } from "../github/app";
 import { importRepository } from "../server/importer";
 import { audit } from "../governance/audit";
 import { syncApprovals } from "../governance/store";
@@ -39,10 +39,7 @@ export function reposByGithubId(db: DatabaseSync, githubId: number): RepoWithUse
 }
 
 /** GitHub client for a user without touching request cookies (usable from background jobs). */
-export function clientForUser(db: DatabaseSync, userId: number): GitHubClient | null {
-  const acct = getGithubAccount(db, userId);
-  return acct ? new GitHubClient(decrypt(acct.access_token_enc)) : null;
-}
+export { clientForUser };
 
 // ------------------------------------------------------------------ per-repo serialisation
 const g = globalThis as unknown as { __releaseiqLocks?: Map<number, { running: Promise<SyncSummary>; again: SyncOptions | null }> };
@@ -92,13 +89,15 @@ async function runSync(db: DatabaseSync, repositoryId: number, opts: SyncOptions
   const base = { repositoryId, releasesChanged: 0, prsAssessed: 0, prsClosed: 0 };
   const repo = repoById(db, repositoryId);
   if (!repo) return { ...base, status: "skipped", error: "Repository not found", durationMs: 0 };
-  const gh = clientForUser(db, repo.user_id);
-  if (!gh) return { ...base, status: "skipped", error: "GitHub not connected", durationMs: 0 };
   const org = orgState(db, repo.user_id);
   if (org?.state.readOnly) return { ...base, status: "skipped", error: org.state.reason ?? "Organisation is read-only", durationMs: 0 };
   const ev = { userId: repo.user_id, repositoryId, repository: repo.full_name };
 
+  let access: Awaited<ReturnType<typeof accessForRepo>> = null;
   try {
+    access = await accessForRepo(db, repo);
+    if (!access) return { ...base, status: "skipped", error: `GitHub not connected.${installHint(repo.full_name)}`, durationMs: 0 };
+    const gh = access.client;
     const before = snapshotAssessments(db, repositoryId);
     const imported = await importRepository(db, gh, repo, { pulls: true, commits: true, releases: true, manifests: !!opts.manifests }, LIVE_LIMITS);
     if (imported.status === "failed") throw new Error(imported.error ?? "Import failed");
@@ -132,7 +131,9 @@ async function runSync(db: DatabaseSync, repositoryId: number, opts: SyncOptions
     }
     return summary;
   } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
+    let error = e instanceof Error ? e.message : String(e);
+    // A repository read with a person's token that GitHub refuses: point at the GitHub App.
+    if (access?.via !== "app" && e instanceof GitHubError && [401, 403, 404].includes(e.status)) error += installHint(repo.full_name);
     publish({ ...ev, type: "sync.failed", title: `${repo.full_name} sync failed`, detail: error });
     audit(db, { userId: repo.user_id, actor: "system", action: "sync.failed", repositoryId, subject: repo.full_name, summary: `Sync failed (${opts.reason}): ${error}` });
     return { ...base, status: "failed", error, durationMs: Date.now() - t0 };
@@ -246,9 +247,10 @@ export async function ensureAllWebhooks(db = getDb(), userId?: number) {
   const repos = (userId ? db.prepare(`SELECT * FROM repositories WHERE user_id = ?`).all(userId) : db.prepare(`SELECT * FROM repositories`).all()) as unknown as RepoWithUser[];
   const out: { repository: string; status: string; error?: string }[] = [];
   for (const repo of repos) {
-    const gh = clientForUser(db, repo.user_id);
-    if (!gh) continue;
-    const s = await ensureWebhook(gh, repo.full_name);
+    // Repositories read through the GitHub App get the app's webhooks; no repository hook needed.
+    const access = await accessForRepo(db, repo).catch(() => null);
+    if (!access || access.via === "app") continue;
+    const s = await ensureWebhook(access.client, repo.full_name);
     saveWebhookStatus(db, repo.id, s);
     out.push({ repository: repo.full_name, status: s.status, error: s.error });
   }

@@ -54,8 +54,8 @@ export function githubFor(userId: number): GitHubClient | null {
   return acct ? new GitHubClient(decrypt(acct.access_token_enc)) : null;
 }
 
-export function oauthStateCookie(state: string) {
-  return { name: STATE_COOKIE, value: state, httpOnly: true, sameSite: "lax" as const, secure: secure(), path: "/", maxAge: 600 };
+export function oauthStateCookie(state: string, name = STATE_COOKIE) {
+  return { name, value: state, httpOnly: true, sameSite: "lax" as const, secure: secure(), path: "/", maxAge: 600 };
 }
 
 /** Microsoft sign-in state (encrypted JSON: state, nonce, workspace, email), 10 minutes. */

@@ -29,7 +29,7 @@ Everyone signs in with GitHub or Microsoft plus MFA; sessions end after 30 minut
 | GitHub `production` environment | Deploy, roll back, restore on the VM (OIDC, no stored password) | Service owner as required reviewer | Every run needs approval; only `main` and `v*` tags may deploy |
 | Desktop PC (until moving day, then development only) | A copy of the database, backups, `.env.local` | Service owner | Disk encryption (BitLocker), OS account with a strong password and MFA/Windows Hello, screen lock, no other users |
 | `PLATFORM_ADMINS` | Platform console: every organisation's name, plan, usage; plan changes, suspension, MFA resets, data export, deletion | Service owner, named support staff | Listed by login in `.env.local`; every action audited in the organisation's log |
-| GitHub (JCel-C/ReleaseIQ) | Source code, CI, releases, the OAuth App and its secret | Engineers | Organisation/account MFA; branch protection on `main` (PR + passing checks); admin only for the owner |
+| GitHub (JCel-C/ReleaseIQ) | Source code, CI, releases, the GitHub App (its private key and client secret) and the older OAuth App | Engineers | Organisation/account MFA; branch protection on `main` (PR + passing checks); admin only for the owner |
 | Cloudflare | DNS, tunnel, TLS | Service owner | MFA; tunnel token only in `.env.local` |
 | Stripe | Customers' billing details (not card numbers) | Service owner, finance | MFA; restricted API key for the app |
 | Microsoft Entra app registrations (customers') | Customers' directories | Customers only | ReleaseIQ holds only the client secret each customer enters, encrypted |

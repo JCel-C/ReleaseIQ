@@ -34,7 +34,18 @@ const ERRORS: Record<string, string> = {
   access_denied: "You cancelled the GitHub authorization.",
   invalid_state: "The sign-in link expired or was tampered with. Please try again.",
   not_configured: "GitHub OAuth isn't configured on this server yet.",
+  app_not_configured: "The ReleaseIQ GitHub App isn't set up on this server yet.",
+  app_admin_only: "Only workspace admins can add the GitHub App.",
+  app_not_yours: "GitHub says your account can't manage that installation.",
+  app_relogin: "Log out, log in with GitHub again, then add the GitHub App.",
+  app_failed: "Couldn't add the GitHub App. Please try again.",
 };
+
+interface AppState {
+  app: { configured: boolean; slug: string | null; installPath: string; publicPage: string | null };
+  installations: { id: number; account: string; type: string; selection: string; suspended: boolean; addedBy: string | null; addedAt: string; manageUrl: string }[];
+  needsApp: string[];
+}
 
 /** `owner` = the signed-in person's organisation name ("Contoso Bank" only in the demo). */
 export function ConnectView({ owner }: { owner: string }) {
@@ -50,6 +61,7 @@ export function ConnectView({ owner }: { owner: string }) {
   const [expanded, setExpanded] = useState<number | null>(null);
   const [toast, setToast] = useState<Toast>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [app, setApp] = useState<AppState | null>(null);
 
   const flash = (t: Toast) => {
     setToast(t);
@@ -62,12 +74,21 @@ export function ConnectView({ owner }: { owner: string }) {
     const err = p.get("error");
     if (err) flash({ kind: "error", text: ERRORS[err] ?? err });
     if (p.get("connected")) flash({ kind: "success", text: "GitHub connected. Pick the repositories to import." });
-    if (err || p.get("connected")) window.history.replaceState(null, "", window.location.pathname);
+    if (p.get("app") === "installed") {
+      const moved = Number(p.get("moved") ?? 0);
+      flash({ kind: "success", text: `GitHub App added on ${p.get("account")}. Pick its repositories below.${moved ? ` ${moved} connected repositor${moved === 1 ? "y is" : "ies are"} now read through the app.` : ""}` });
+    }
+    if (p.get("app") === "requested") flash({ kind: "success", text: "Request sent. An owner of that GitHub organisation needs to approve the ReleaseIQ app." });
+    if (err || p.get("connected") || p.get("app")) window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
   const loadConnected = useCallback(async () => {
     const r = await api<{ repositories: RepositorySummary[] }>("/api/repositories");
     setConnected(r.repositories);
+  }, []);
+
+  const loadApp = useCallback(async () => {
+    setApp(await api<AppState>("/api/github/installations").catch(() => null));
   }, []);
 
   const loadRepos = useCallback(async () => {
@@ -88,11 +109,12 @@ export function ConnectView({ owner }: { owner: string }) {
         setMe(m);
         if (m.user) {
           loadRepos();
+          loadApp();
           loadConnected().catch(() => {});
         }
       })
       .catch(() => setMe({ configured: false, user: null, github: null }));
-  }, [loadRepos, loadConnected]);
+  }, [loadRepos, loadConnected, loadApp]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -117,6 +139,7 @@ export function ConnectView({ owner }: { owner: string }) {
       setRepos((list) => list?.map((x) => ({ ...x, connectedId: r.repositories.find((c) => c.github_id === x.githubId)?.id ?? x.connectedId })) ?? list);
       setSelected(new Set());
       flash({ kind: "success", text: `Connected ${r.connected.length} repositor${r.connected.length === 1 ? "y" : "ies"}. Import data to start scoring releases.` });
+      loadApp();
     } catch (e) {
       flash({ kind: "error", text: (e as Error).message });
     } finally {
@@ -151,6 +174,7 @@ export function ConnectView({ owner }: { owner: string }) {
     setConnected((l) => l.filter((c) => c.id !== repo.id));
     setRepos((list) => list?.map((x) => (x.githubId === repo.github_id ? { ...x, connectedId: null } : x)) ?? list);
     flash({ kind: "success", text: `Disconnected ${repo.full_name} and deleted its imported data.` });
+    loadApp();
   }
 
   async function signOut() {
@@ -193,13 +217,15 @@ export function ConnectView({ owner }: { owner: string }) {
         ) : !me.user ? (
           <SignInCard />
         ) : (
+          <>
+          {app?.app.configured && <GitHubAppCard state={app} onChange={() => { loadApp(); loadRepos(); }} onError={(text) => flash({ kind: "error", text })} />}
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             {/* Repository picker */}
             <Card className="flex flex-col">
               <CardHeader
                 icon="search"
                 title="Select repositories"
-                description={repos ? `${repos.length} repositories you can access on GitHub` : "Loading from GitHub…"}
+                description={repos ? (app?.app.configured ? `${repos.length} repositories the ReleaseIQ GitHub App can read` : `${repos.length} repositories you can access on GitHub`) : "Loading from GitHub…"}
                 action={<button onClick={loadRepos} className="text-slate-400 hover:text-slate-700" aria-label="Refresh"><Icon name="refresh" /></button>}
               />
               <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3">
@@ -220,7 +246,11 @@ export function ConnectView({ owner }: { owner: string }) {
                     <li key={i} className="flex items-center gap-3 px-4 py-3"><div className="shimmer h-4 w-4 rounded" /><div className="flex-1 space-y-1.5"><div className="shimmer h-3.5 w-2/5 rounded" /><div className="shimmer h-3 w-3/5 rounded" /></div></li>
                   ))}
                 {loadError && <li className="px-4 py-6 text-center text-[13px] text-red-600">{loadError}</li>}
-                {repos && !loadError && filtered.length === 0 && <li className="px-4 py-8 text-center text-[13px] text-slate-500">No repositories match.</li>}
+                {repos && !loadError && filtered.length === 0 && (
+                  <li className="px-4 py-8 text-center text-[13px] text-slate-500">
+                    {app?.app.configured && repos.length === 0 ? "Add the ReleaseIQ GitHub App above, on the repositories you want to govern. They'll appear here." : "No repositories match."}
+                  </li>
+                )}
                 {filtered.map((r) => {
                   const isConnected = r.connectedId !== null || connectedIds.has(r.githubId);
                   const isSel = selected.has(r.fullName);
@@ -292,6 +322,7 @@ export function ConnectView({ owner }: { owner: string }) {
               )}
             </Card>
           </div>
+          </>
         )}
       </div>
 
@@ -307,9 +338,62 @@ export function ConnectView({ owner }: { owner: string }) {
   );
 }
 
+/** The GitHub App: where ReleaseIQ gets read-only access to an organisation's chosen repositories. */
+function GitHubAppCard({ state, onChange, onError }: { state: AppState; onChange: () => void; onError: (text: string) => void }) {
+  const forget = async (id: number, account: string) => {
+    if (!window.confirm(`Stop using the GitHub App installation on ${account} in ReleaseIQ? Repositories on ${account} stop syncing. To remove the app from GitHub as well, use "Manage on GitHub".`)) return;
+    try {
+      await api(`/api/github/installations/${id}`, { method: "DELETE" });
+      onChange();
+    } catch (e) {
+      onError((e as Error).message);
+    }
+  };
+  return (
+    <Card>
+      <CardHeader
+        icon="shield"
+        title="ReleaseIQ GitHub App"
+        description="Read-only access to the repositories your GitHub organisation chooses. Tokens belong to the organisation and expire after an hour."
+        action={<a href={state.app.installPath}><Button variant="primary" icon="plus">{state.installations.length ? "Add another organisation" : "Add the GitHub App"}</Button></a>}
+      />
+      <div className="space-y-3 px-5 pb-5">
+        {state.installations.length === 0 ? (
+          <p className="text-[13px] text-slate-600">
+            Add the app to your GitHub organisation (or your own account) and choose which repositories ReleaseIQ may read. It asks for read access to code, pull requests, Actions and deployments, and nothing else. A GitHub organisation owner may need to approve it.
+          </p>
+        ) : (
+          <ul className="divide-y divide-slate-100 rounded-xl ring-1 ring-slate-200">
+            {state.installations.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-[13px]">
+                <Icon name={i.type === "Organization" ? "users" : "git"} className="h-4 w-4 text-slate-400" />
+                <span className="font-medium text-slate-900">{i.account}</span>
+                <span className="text-slate-500">{i.selection === "all" ? "All repositories" : "Selected repositories"}</span>
+                {i.suspended && <Badge className="bg-amber-50 text-amber-700 ring-amber-600/20">Suspended on GitHub</Badge>}
+                <span className="ml-auto flex items-center gap-3">
+                  <a href={i.manageUrl} target="_blank" rel="noreferrer" className="font-medium text-azure-700 hover:underline">Manage on GitHub</a>
+                  <button type="button" onClick={() => forget(i.id, i.account)} className="text-slate-500 hover:text-red-600">Stop using</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {state.needsApp.length > 0 && (
+          <p role="status" className="flex items-start gap-2 rounded-md bg-amber-50 px-3 py-2.5 text-[12.5px] text-amber-800 ring-1 ring-inset ring-amber-600/20">
+            <Icon name="alert" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span>
+              {state.needsApp.length === 1 ? "This repository is" : "These repositories are"} still read with a person&apos;s GitHub login: <strong>{state.needsApp.join(", ")}</strong>. Add the app on {[...new Set(state.needsApp.map((n) => n.split("/")[0]))].join(", ")} to move {state.needsApp.length === 1 ? "it" : "them"} over. Nothing else changes.
+            </span>
+          </p>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 function Stepper({ step }: { step: number }) {
   const steps = [
-    { n: 1, title: "Authenticate with GitHub", desc: "Authorize read access with OAuth" },
+    { n: 1, title: "Authenticate with GitHub", desc: "Log in, then choose what ReleaseIQ may read" },
     { n: 2, title: "Select repositories", desc: "Choose what ReleaseIQ governs" },
     { n: 3, title: "Import data", desc: "PRs, commits and releases" },
   ];

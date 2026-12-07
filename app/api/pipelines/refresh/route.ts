@@ -1,7 +1,7 @@
 import { getDb } from "@/lib/db";
 import { audit } from "@/lib/governance/audit";
 import { publish } from "@/lib/live/bus";
-import { clientForUser } from "@/lib/live/sync";
+import { accessForRepo } from "@/lib/github/app";
 import { repositoriesOf } from "@/lib/live/views";
 import { refreshPipelines } from "@/lib/pipelines/store";
 import { json, withAdmin } from "@/lib/server/http";
@@ -11,11 +11,11 @@ export const runtime = "nodejs";
 // POST /api/pipelines/refresh → fetch CI/CD runs for every connected repository now (admins)
 export const POST = withAdmin(async (user) => {
   const db = getDb();
-  const gh = clientForUser(db, user.id);
   let runs = 0;
   const errors: string[] = [];
   const repos = repositoriesOf(db, user.id);
   for (const [i, r] of repos.entries()) {
+    const gh = (await accessForRepo(db, { full_name: r.full_name, user_id: user.id }).catch(() => null))?.client;
     const res = await refreshPipelines(db, user.id, { github: gh ? { client: gh, repoFullName: r.full_name } : undefined, force: i === 0 });
     runs += res.runs;
     errors.push(...res.errors);
