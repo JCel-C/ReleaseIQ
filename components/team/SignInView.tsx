@@ -46,6 +46,7 @@ export function SignInView({ email: initial, error, notice }: { email: string; e
           <a href="/api/auth/github/login" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-slate-900 px-4 text-[14px] font-medium text-white hover:bg-slate-800">
             <Icon name="git" className="h-4 w-4" /> Continue with GitHub
           </a>
+          <p className="mt-2 text-center text-[12px] text-slate-500">GitHub asks which account to use. Pick &ldquo;Use a different account&rdquo; to switch.</p>
           <p className="mt-5 flex items-start gap-2 rounded-md bg-slate-50 px-3 py-2.5 text-[12px] leading-relaxed text-slate-600 ring-1 ring-inset ring-slate-200">
             <Icon name="check" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
             Every login is confirmed with multi-factor authentication: your Microsoft MFA, or a code from your authenticator app.

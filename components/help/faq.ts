@@ -315,6 +315,11 @@ export const FAQ: FaqSection[] = [
         a: "The first time ReleaseIQ asks for a code, it shows a QR code. Scan it with Microsoft Authenticator, Google Authenticator, Authy or 1Password, and enter the 6-digit code the app shows. You then get 10 recovery codes: download or copy them and keep them somewhere safe, because each lets you log in once if you lose your phone.",
       },
       {
+        id: "switch-account",
+        q: "How do I log in with a different GitHub account?",
+        a: "Log out, then choose **Continue with GitHub**. GitHub asks which account to use: pick **Use a different account** and sign in with the other one. Logging out of ReleaseIQ doesn't log you out of GitHub, so without that choice GitHub keeps using the account that's logged in on github.com in this browser.",
+      },
+      {
         id: "lost",
         q: "I lost my phone",
         a: "On the code screen, choose **Lost your phone? Use a recovery code**. If you have no recovery codes left, ask a workspace admin to use **Reset MFA** on your row on the [Team](/team) page (the organisation owner asks ReleaseIQ). You'll set up a new authenticator app at your next login.",

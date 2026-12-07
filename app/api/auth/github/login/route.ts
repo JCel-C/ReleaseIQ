@@ -26,6 +26,9 @@ export async function GET(req: Request) {
   url.searchParams.set("scope", cfg.scopes);
   url.searchParams.set("state", state);
   url.searchParams.set("allow_signup", "false");
+  // Without this GitHub silently reuses whichever account is logged in on github.com, so logging out of
+  // ReleaseIQ and back in always returns the same person. The picker lets people choose or add an account.
+  url.searchParams.set("prompt", "select_account");
 
   const res = NextResponse.redirect(url);
   res.cookies.set(oauthStateCookie(state));
