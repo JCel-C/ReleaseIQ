@@ -28,14 +28,14 @@ When in doubt, start at the higher level and lower it later.
 ## Steps
 
 1. **Detect and declare.** Sources: monitoring alerts (`ALERT_WEBHOOK_URL`), the heartbeat, a customer, a researcher (`SECURITY.md`), GitHub secret scanning or Dependabot. Open an incident log (a private document) with the time you became aware: the 48-hour clock starts here.
-2. **Preserve evidence before changing things.** Take a backup now (`.\deploy\start.ps1 -Backup`), save `.\deploy\start.ps1 -Logs` output, export the affected organisation's audit log (Audit screen or Platform console → Export data), and verify the audit chain. Note times in UTC.
-3. **Contain.** Use the playbooks below: rotate the secret, suspend the organisation (Platform console → Suspend: read-only, syncs stop), reset someone's MFA, stop the tunnel (`.\deploy\start.ps1 -Stop`) if the service itself is the risk.
+2. **Preserve evidence before changing things.** Take a backup now (Actions → Deploy → `backup`; on the desktop `.\deploy\start.ps1 -Backup`), save the logs (`logs`, or `-Logs`), export the affected organisation's audit log (Audit screen or Platform console → Export data), and verify the audit chain. Note times in UTC.
+3. **Contain.** Use the playbooks below: rotate the secret, suspend the organisation (Platform console → Suspend: read-only, syncs stop), reset someone's MFA, stop the service if it is itself the risk (Azure portal → VM → Stop; on the desktop `.\deploy\start.ps1 -Stop`).
 4. **Assess.** Which organisations, which data (personal information?), which time window. The audit log (who did what, when) and the error groups in the Platform console are the main sources.
 5. **Notify** (SEV1, or any personal-information breach):
    - **Customers** affected: within 48 hours, by email to the organisation's owner and admins: what happened, what data and people, what we've done, what they should do, who to contact. Template below.
    - **Regulators**, with counsel: South Africa's Information Regulator under POPIA section 22 "as soon as reasonably possible"; for EU/UK personal data, the supervisory authority within 72 hours (GDPR art. 33). Customers who are controllers notify their own regulators; we give them what they need.
    - **Sub-processors / providers** if their systems are involved (GitHub, Stripe, Cloudflare, the host).
-6. **Eradicate and recover.** Fix the cause, deploy, restore from backup if data was damaged (`.\deploy\start.ps1 -Restore`), verify the audit chain, lift suspensions, watch monitoring closely for a week.
+6. **Eradicate and recover.** Fix the cause, deploy, restore from backup if data was damaged (Deploy → `restore`; `docs/AZURE.md`), verify the audit chain, lift suspensions, watch monitoring closely for a week.
 7. **Review** within 5 working days: timeline, root cause, what worked, what didn't, actions with owners and dates. Blameless. Share a summary with affected customers.
 
 ## Playbooks
@@ -77,7 +77,7 @@ If it held `.env.local`, backups or a signed-in session: rotate every secret abo
 
 ### Outage
 
-Check `.\deploy\start.ps1 -Status` and `-Check`, the Cloudflare tunnel status, then logs. If the database is damaged, restore the latest verified backup. Tell customers if it lasts more than 30 minutes during business hours.
+Run Deploy → `status` and `check` (or the VM's Run command in the Azure portal: `/opt/releaseiq/riq.sh status`), the Cloudflare tunnel status, then logs. A bad release: Deploy → `rollback`. If the database is damaged, restore the latest verified backup. Tell customers if it lasts more than 30 minutes during business hours.
 
 ## Customer notification template
 

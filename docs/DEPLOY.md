@@ -1,5 +1,7 @@
 # Deploying ReleaseIQ on your desktop (Docker + Cloudflare tunnel)
 
+> **Production runs on Azure** (South Africa North), deployed by GitHub Actions: see [`docs/AZURE.md`](AZURE.md). This page covers the desktop deployment, which is still the quickest way to run ReleaseIQ for development or a demo.
+
 ReleaseIQ runs in Docker Desktop on your PC. A Cloudflare tunnel gives it a public HTTPS URL, so GitHub sign-in and GitHub webhooks can reach it. The dashboards update in real time.
 
 ```

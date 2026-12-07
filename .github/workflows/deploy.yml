@@ -1,0 +1,118 @@
+name: Deploy
+
+# Runs ReleaseIQ on the Azure VM (docs/AZURE.md). Started by hand from the Actions tab, or by the Docker
+# image workflow after it publishes a release tag (v1.2.0). Signs in to Azure with OIDC: no stored password,
+# and only jobs in the "production" environment can (the federated credential in main.bicep says so).
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: [deploy, rollback, status, check, backup, backups, restore, logs]
+        default: deploy
+      version:
+        description: "Version to run: a release tag (v1.2.0), sha-abc1234, or latest. For restore: optional"
+        type: string
+        default: latest
+      backup:
+        description: "restore only: backup file name (releaseiq-….riqbak) or latest"
+        type: string
+        default: ""
+      confirm:
+        description: "restore only: type RESTORE"
+        type: string
+        default: ""
+      allow_empty:
+        description: "deploy only: start even though the server has no database yet (normally restore first)"
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false   # never interrupt a deploy or restore half-way
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: ${{ inputs.action || 'deploy' }} ${{ inputs.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: ${{ vars.PUBLIC_URL }}
+    permissions:
+      contents: read
+      id-token: write   # OIDC sign-in to Azure
+    env:
+      ACTION: ${{ inputs.action || 'deploy' }}
+      VERSION: ${{ inputs.version }}
+      BACKUP: ${{ inputs.backup }}
+      CONFIRM: ${{ inputs.confirm }}
+      ALLOW_EMPTY: ${{ inputs.allow_empty && 'true' || 'false' }}
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      AZURE_VM_NAME: ${{ vars.AZURE_VM_NAME }}
+      PUBLIC_URL: ${{ vars.PUBLIC_URL }}
+    steps:
+      - name: Check inputs
+        id: plan
+        run: |
+          set -euo pipefail
+          [ -n "$AZURE_RESOURCE_GROUP" ] && [ -n "$AZURE_VM_NAME" ] || { echo "::error::Set the AZURE_* variables first (docs/AZURE.md)"; exit 1; }
+          version_ok() { [[ "$1" =~ ^(v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?|sha-[0-9a-f]{7,40}|latest)$ ]]; }
+          case "$ACTION" in
+            deploy)
+              version_ok "$VERSION" || { echo "::error::Version must be v1.2.0, sha-abc1234 or latest"; exit 1; }
+              args="deploy $VERSION"; [ "$ALLOW_EMPTY" = true ] && args="$args --allow-empty" ;;
+            restore)
+              [ "$CONFIRM" = RESTORE ] || { echo "::error::Type RESTORE in 'confirm' to replace the database"; exit 1; }
+              [[ "$BACKUP" == latest || "$BACKUP" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.riqbak$ ]] || { echo "::error::Give the backup file name (….riqbak) or latest"; exit 1; }
+              args="restore $BACKUP"
+              if [ -n "$VERSION" ]; then version_ok "$VERSION" || { echo "::error::Invalid version"; exit 1; }; args="$args $VERSION"; fi ;;
+            rollback|status|check|backup|backups) args="$ACTION" ;;
+            logs) args="logs 300" ;;
+            *) echo "::error::Unknown action $ACTION"; exit 1 ;;
+          esac
+          echo "args=$args" >> "$GITHUB_OUTPUT"
+
+      - name: Sign in to Azure
+        uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5 # v2.3.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Run on the VM
+        env:
+          ARGS: ${{ steps.plan.outputs.args }}
+          RAW: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/deploy/azure/riq.sh
+          REF: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          # Scripts come from this exact commit; inputs were validated above, so they're safe to pass on.
+          script="set -e
+          curl -fsSL --retry 3 '$RAW' -o /opt/releaseiq/riq.sh.new && mv /opt/releaseiq/riq.sh.new /opt/releaseiq/riq.sh && chmod 700 /opt/releaseiq/riq.sh
+          /opt/releaseiq/riq.sh install $REF
+          RIQ_CONFIRM='$CONFIRM' /opt/releaseiq/riq.sh $ARGS && echo RIQ_DONE_OK"
+          [[ "$CONFIRM" =~ ^[A-Z]*$ ]] || { echo "::error::Invalid confirm value"; exit 1; }
+          az vm run-command invoke -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_VM_NAME" --command-id RunShellScript \
+            --scripts "$script" --query 'value[0].message' -o tsv | tee run.txt
+          grep -q RIQ_DONE_OK run.txt || { echo "::error::The command failed on the VM (output above)"; exit 1; }
+
+      - name: Check it from outside
+        if: env.ACTION == 'deploy' || env.ACTION == 'rollback' || env.ACTION == 'restore'
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 10 "$PUBLIC_URL/api/health" | jq -e '.ok == true' >/dev/null; then echo "Healthy at $PUBLIC_URL"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::$PUBLIC_URL/api/health is not healthy"; exit 1

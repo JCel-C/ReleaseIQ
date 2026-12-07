@@ -1,0 +1,35 @@
+# ReleaseIQ on the Azure VM. Managed by deploy/azure/riq.sh, which sets RELEASEIQ_IMAGE (state/image.env)
+# and writes the settings from Key Vault into /srv/releaseiq/config. Don't run docker compose by hand;
+# use riq.sh or the Deploy workflow (docs/AZURE.md).
+name: releaseiq
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }   # logs can't fill the disk
+
+services:
+  releaseiq:
+    image: ${RELEASEIQ_IMAGE:?riq.sh sets the image}
+    env_file:
+      - /srv/releaseiq/config/app.env
+    environment:
+      DATABASE_PATH: /data/releaseiq.db
+      BACKUP_DIR: /backups
+    ports:
+      - "127.0.0.1:3000:3000"   # local only; the public route is the tunnel
+    volumes:
+      - /srv/releaseiq/data:/data         # SQLite database on the data disk
+      - /srv/releaseiq/backups:/backups   # encrypted backups; riq.sh copies them to Blob storage
+    restart: unless-stopped
+    logging: *logging
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.11.0   # pinned; Dependabot doesn't track compose files, update by hand
+    command: tunnel --no-autoupdate run
+    env_file:
+      - /srv/releaseiq/config/tunnel.env      # TUNNEL_TOKEN only: the tunnel never sees the app's secrets
+    depends_on:
+      releaseiq:
+        condition: service_healthy            # no traffic until the app answers its health check
+    restart: unless-stopped
+    logging: *logging

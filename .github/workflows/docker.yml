@@ -52,3 +52,16 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # A release tag (v1.2.0) goes live on Azure once its image is published (docs/AZURE.md). Skipped until
+  # the Azure variables are set. Add required reviewers to the "production" environment to approve each one.
+  deploy:
+    name: Deploy release to Azure
+    needs: image
+    if: startsWith(github.ref, 'refs/tags/v') && vars.AZURE_VM_NAME != ''
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      version: ${{ github.ref_name }}

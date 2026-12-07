@@ -39,6 +39,6 @@ Before the first regulated customer goes live, and then once a year, an independ
 
 ## Still to do (tracked)
 
-- Move hosting from a single PC to a managed cloud host in the customers' region (`docs/DEPLOY.md`).
+- Finish moving production from the PC to Azure South Africa North (`docs/AZURE.md`, moving day).
 - First independent penetration test.
-- Staging environment and tagged releases with one-step rollback.
+- Staging environment (the Azure template supports it; `docs/AZURE.md`).
