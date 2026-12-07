@@ -159,6 +159,10 @@ A restore first verifies the backup, stops the app, keeps the current database n
 - **Security headers** on every response: content security policy (only this site and GitHub avatars), HSTS, no framing (`X-Frame-Options: DENY`, `frame-ancestors 'none'`), `nosniff`, strict referrer and permissions policies (`lib/server/securityHeaders.ts`). `-Check` verifies them through the tunnel.
 - **Rate limits per IP** on login starts, MFA, sign-up and Request a demo (`lib/server/rateLimit.ts`), plus a per-account pause after 10 wrong MFA codes (see `docs/LOGIN.md`). The limiter is in memory, which fits one server; it moves to a shared store if ReleaseIQ ever runs on several.
 
+## 9. Legal pages
+
+Terms, Privacy Policy, DPA, sub-processors and the security page are live at `/legal/*`. Put your company's legal name, registration details, contact email and governing law in `.env.local` (`LEGAL_*`, see `docs/LEGAL.md`), and have counsel review the documents.
+
 ## Configuration reference (`.env.local`)
 
 | Variable | Default | Purpose |
@@ -174,4 +178,5 @@ A restore first verifies the backup, stops the app, keeps the current database n
 | `BACKUP_HOST_DIR` | `.\backups` | Folder on this PC that receives the encrypted backups. Point it at a synced or external folder |
 | `BACKUP_INTERVAL_HOURS` | 24 | How often to back up (0 turns scheduled backups off) |
 | `BACKUP_KEEP` | 14 | How many backups to keep |
+| `LEGAL_COMPANY_NAME`, `LEGAL_COMPANY_DETAILS`, `LEGAL_CONTACT_EMAIL`, `LEGAL_SECURITY_EMAIL`, `LEGAL_GOVERNING_LAW`, `LEGAL_HOSTING` | – | Company details shown in the legal pages (`docs/LEGAL.md`) |
 | `BACKUP_KEY` | `SESSION_SECRET` | Separate secret for encrypting backups (at least 32 characters) |
