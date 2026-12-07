@@ -352,6 +352,16 @@ export const FAQ: FaqSection[] = [
         a: "Your plan's limit has been reached. The [Organisation](/organisation) page shows your usage; ask for a bigger plan there.",
       },
       {
+        id: "export",
+        q: "Can we download all our data?",
+        a: "Yes. An admin opens the [Organisation](/organisation) page and chooses **Download all data** under **Your data**. You get a ZIP with every record (releases, assessments, approvals, policies, team, settings, connectors and the full audit log) as JSON, plus a manifest of SHA-256 checksums so you can show nothing was changed. Secrets such as access tokens are left out.",
+      },
+      {
+        id: "delete",
+        q: "How do we delete our organisation?",
+        a: "The owner opens the [Organisation](/organisation) page, chooses **Delete organisation…** and types the organisation's name. The organisation becomes read-only for 14 days, so you can still download your data, and any admin can cancel during that time. After that everything is deleted: your data, your people's ReleaseIQ accounts, the GitHub webhooks, and any subscription. Encrypted backups containing it are overwritten within 14 days.",
+      },
+      {
         id: "billing",
         q: "How do I change plan, update our card or get invoices?",
         a: "An admin opens the [Organisation](/organisation) page and clicks **Manage billing**. That opens Stripe's secure billing page, where you can switch between Team and Business, update the card, download invoices or cancel. Cancelling takes effect at the end of the period you've paid for; after that the organisation becomes read-only and nothing is deleted. If a payment fails, a banner asks you to update your card while Stripe retries.",

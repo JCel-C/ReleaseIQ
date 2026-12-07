@@ -54,6 +54,10 @@ A test in `tests/pages.test.mts` fails if a menu item points at an app screen.
 
 With Stripe set up, admins subscribe to Team or Business on the Organisation page and the plan changes as soon as the payment goes through; a lapsed subscription makes the organisation read-only like an ended trial. See `docs/BILLING.md`.
 
+### Leaving ReleaseIQ
+
+Admins can download all of the organisation's data at any time, and the owner can delete the organisation (14 days' grace, read-only meanwhile, cancellable). See `docs/DATA_RIGHTS.md`.
+
 ## Platform console (`/platform`)
 
 Only for the people listed in `PLATFORM_ADMINS` (GitHub usernames or Microsoft work emails, comma separated) in `.env.local`. Everyone else gets a 404.

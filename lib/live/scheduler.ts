@@ -1,6 +1,7 @@
 import { backupDue, backupIntervalHours, runBackup } from "../backup";
 import { getDb } from "../db";
 import { runMonitoring } from "../monitoring/checks";
+import { runDueDeletions } from "../privacy";
 import { publicUrl, refreshPublicUrl } from "./publicUrl";
 import { ensureAllWebhooks, pruneSyncRuns, syncRepository } from "./sync";
 
@@ -10,6 +11,7 @@ import { ensureAllWebhooks, pruneSyncRuns, syncRepository } from "./sync";
  *  - safety-net sync of every connected repository every SYNC_INTERVAL_SECONDS (default 120)
  *  - encrypted database backup every BACKUP_INTERVAL_HOURS (default 24; lib/backup)
  *  - health checks, alerts and the heartbeat every MONITOR_INTERVAL_SECONDS (default 300; lib/monitoring)
+ *  - organisation deletions whose grace period is over, every 15 minutes (lib/privacy)
  */
 const g = globalThis as unknown as { __releaseiqScheduler?: { started: boolean; lastSyncAt: string | null; lastUrl: string | null } };
 const state = (g.__releaseiqScheduler ??= { started: false, lastSyncAt: null, lastUrl: null });
@@ -86,6 +88,21 @@ export function startLiveServices() {
   const monitorEvery = Math.max(60, Number(process.env.MONITOR_INTERVAL_SECONDS ?? 300) || 300);
   setTimeout(monitor, 90_000); // after the tunnel URL is known and the first sync ran
   setInterval(monitor, monitorEvery * 1000).unref();
+
+  let deleting = false;
+  const deleteDue = async () => {
+    if (deleting) return;
+    deleting = true;
+    try {
+      for (const d of await runDueDeletions(getDb())) log(`organisation #${d.orgId} deleted (${d.auditErased} audit events erased${d.warnings.length ? `; ${d.warnings.join("; ")}` : ""})`);
+    } catch (e) {
+      log(`organisation deletion failed: ${e instanceof Error ? e.message : e}`);
+    } finally {
+      deleting = false;
+    }
+  };
+  setTimeout(deleteDue, 120_000);
+  setInterval(deleteDue, 15 * 60_000).unref();
 
   if (backupIntervalHours() > 0) {
     setTimeout(backupIfDue, 60_000); // shortly after start, if the last backup is old enough

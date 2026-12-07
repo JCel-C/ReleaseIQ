@@ -60,7 +60,9 @@ export interface OrgState {
   billingLapsed: boolean;
   /** The last payment failed; Stripe is retrying (still usable). */
   paymentIssue: boolean;
-  /** No changes allowed: trial over, subscription lapsed, or suspended. Reading stays possible. */
+  /** When the organisation will be deleted (lib/privacy), if that is scheduled. */
+  deletionScheduledFor: string | null;
+  /** No changes allowed: trial over, subscription lapsed, deletion scheduled, or suspended. Reading stays possible. */
   readOnly: boolean;
   reason: string | null;
   canAddRepositories: number | null; // how many more; null = unlimited
@@ -114,7 +116,15 @@ export function billingSnapshot(db: DatabaseSync, orgId: number): BillingSnapsho
   return r ?? null;
 }
 
-export function stateOf(org: Organization, usage: Usage, now: Date, billing: BillingSnapshot | null = null): OrgState {
+/** When a pending deletion will happen (lib/privacy), or null. */
+export function deletionScheduledFor(db: DatabaseSync, ownerId: number): string | null {
+  const r = db.prepare(`SELECT delete_after FROM org_deletions WHERE owner_user_id = ? AND cancelled_at IS NULL AND completed_at IS NULL ORDER BY id DESC LIMIT 1`).get(ownerId) as unknown as { delete_after: string } | undefined;
+  return r?.delete_after ?? null;
+}
+
+const longDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+export function stateOf(org: Organization, usage: Usage, now: Date, billing: BillingSnapshot | null = null, deletionAt: string | null = null): OrgState {
   const plan = PLAN_BY_ID.get(org.plan) ?? PLANS[0];
   const msLeft = org.plan === "trial" && org.trialEndsAt ? Date.parse(org.trialEndsAt) - now.getTime() : null;
   const trialDaysLeft = msLeft === null ? null : Math.max(0, Math.ceil(msLeft / 86400_000));
@@ -132,8 +142,11 @@ export function stateOf(org: Organization, usage: Usage, now: Date, billing: Bil
     suspended,
     billingLapsed,
     paymentIssue,
-    readOnly: trialEnded || suspended || billingLapsed,
-    reason: suspended
+    deletionScheduledFor: deletionAt,
+    readOnly: trialEnded || suspended || billingLapsed || Boolean(deletionAt),
+    reason: deletionAt
+      ? `This organisation and all its data will be deleted on ${longDate(deletionAt)}. Download your data from the Organisation page; an admin can cancel the deletion until then.`
+      : suspended
       ? "This organisation is suspended. Contact ReleaseIQ to reactivate it."
       : billingLapsed
         ? "Your subscription has ended or a payment is overdue. Choose a plan or update your payment details to keep making changes; your data is kept."
@@ -147,7 +160,7 @@ export function stateOf(org: Organization, usage: Usage, now: Date, billing: Bil
 
 export function orgState(db: DatabaseSync, ownerId: number, now = new Date()): { org: Organization; state: OrgState } | null {
   const org = orgOf(db, ownerId);
-  return org ? { org, state: stateOf(org, usageOf(db, ownerId), now, billingSnapshot(db, org.id)) } : null;
+  return org ? { org, state: stateOf(org, usageOf(db, ownerId), now, billingSnapshot(db, org.id), deletionScheduledFor(db, ownerId)) } : null;
 }
 
 const slugify = (name: string) => name.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-").slice(0, 40) || "org";
@@ -254,7 +267,7 @@ export function listOrgs(db: DatabaseSync, now = new Date()): OrgSummary[] {
     const org = toOrg(r);
     const usage = usageOf(db, r.owner_user_id);
     const last = (db.prepare(`SELECT MAX(at) AS t FROM audit_events WHERE user_id = ?`).get(r.owner_user_id) as unknown as { t: string | null } | undefined)?.t ?? null;
-    return { ...org, ownerLogin: r.owner_login, usage, state: stateOf(org, usage, now, billingSnapshot(db, org.id)), lastActivityAt: last };
+    return { ...org, ownerLogin: r.owner_login, usage, state: stateOf(org, usage, now, billingSnapshot(db, org.id), deletionScheduledFor(db, r.owner_user_id)), lastActivityAt: last };
   });
 }
 

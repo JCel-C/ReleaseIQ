@@ -48,8 +48,26 @@ function OrgRow({ o, plans }: { o: OrgSummary; plans: { id: PlanId; name: string
     if (!r?.ok) setErr("Couldn't reset multi-factor authentication");
     router.refresh();
   };
+  /** Organisation deletion (lib/privacy): schedule, cancel, or carry out now. Each asks for the name. */
+  const deletion = async (method: "POST" | "DELETE", body?: { now?: boolean }) => {
+    let payload: Record<string, unknown> = {};
+    if (method === "POST") {
+      const typed = window.prompt(body?.now
+        ? `Delete ${o.name} and all its data NOW? This can't be undone. Download its data first if the customer needs it.\n\nType the organisation's name to confirm:`
+        : `Schedule ${o.name} for deletion in 14 days? It becomes read-only now and can be cancelled until then.\n\nType the organisation's name to confirm:`);
+      if (typed === null) return;
+      payload = { confirmName: typed, ...body };
+    } else if (!window.confirm(`Cancel the deletion of ${o.name}?`)) return;
+    setBusy(true);
+    setErr(null);
+    const r = await fetch(`/api/platform/orgs/${o.id}/deletion`, { method, headers: { "Content-Type": "application/json" }, body: method === "POST" ? JSON.stringify(payload) : undefined }).catch(() => null);
+    const b = (await r?.json().catch(() => null)) as { error?: string } | null;
+    setBusy(false);
+    if (!r?.ok) setErr(b?.error ?? "Couldn't change the deletion");
+    router.refresh();
+  };
   const s = o.state;
-  const status = s.suspended ? { t: "Suspended", c: "bg-red-50 text-red-700" } : s.trialEnded ? { t: "Trial ended", c: "bg-red-50 text-red-700" } : o.plan === "trial" ? { t: `Trial · ${s.trialDaysLeft}d left`, c: "bg-amber-50 text-amber-800" } : { t: "Active", c: "bg-emerald-50 text-emerald-700" };
+  const status = s.deletionScheduledFor ? { t: `Deleting ${new Date(s.deletionScheduledFor).toISOString().slice(0, 10)}`, c: "bg-red-50 text-red-700" } : s.suspended ? { t: "Suspended", c: "bg-red-50 text-red-700" } : s.trialEnded ? { t: "Trial ended", c: "bg-red-50 text-red-700" } : o.plan === "trial" ? { t: `Trial · ${s.trialDaysLeft}d left`, c: "bg-amber-50 text-amber-800" } : { t: "Active", c: "bg-emerald-50 text-emerald-700" };
   return (
     <li className="px-5 py-3.5">
       <div className="flex flex-wrap items-start gap-3">
@@ -75,6 +93,15 @@ function OrgRow({ o, plans }: { o: OrgSummary; plans: { id: PlanId; name: string
             <Button icon="x" onClick={() => act({ status: "suspended" }, `Suspend ${o.name}? Its people can still read, but nothing can be changed and syncs stop.`)} disabled={busy}>Suspend</Button>
           ) : (
             <Button icon="check" onClick={() => act({ status: "active" })} disabled={busy}>Reactivate</Button>
+          )}
+          <a href={`/api/platform/orgs/${o.id}/export`} className="inline-flex h-8 items-center rounded-md px-2.5 text-[12.5px] font-medium text-azure-700 ring-1 ring-inset ring-slate-300 hover:bg-azure-50">Export data</a>
+          {s.deletionScheduledFor ? (
+            <>
+              <Button onClick={() => deletion("DELETE")} disabled={busy}>Cancel deletion</Button>
+              <Button icon="x" onClick={() => deletion("POST", { now: true })} disabled={busy}>Delete now</Button>
+            </>
+          ) : (
+            <Button icon="x" onClick={() => deletion("POST")} disabled={busy}>Delete…</Button>
           )}
         </div>
       </div>

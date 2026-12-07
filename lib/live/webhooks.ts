@@ -59,6 +59,19 @@ export async function ensureWebhook(gh: GitHubClient, fullName: string): Promise
   }
 }
 
+/** Remove ReleaseIQ's webhook from a repository (by id, or found by its path). Returns an error message, or null. */
+export async function removeWebhook(gh: GitHubClient, fullName: string, hookId: number | null): Promise<string | null> {
+  try {
+    let id = hookId;
+    if (!id) id = (await gh.get<Hook[]>(`/repos/${fullName}/hooks?per_page=100`)).find((h) => h.config.url?.endsWith(HOOK_PATH))?.id ?? null;
+    if (id) await gh.send("DELETE", `/repos/${fullName}/hooks/${id}`);
+    return null;
+  } catch (e) {
+    if (e instanceof GitHubError && e.status === 404) return null; // already gone, or the repository is
+    return e instanceof Error ? e.message : String(e);
+  }
+}
+
 export function saveWebhookStatus(db: DatabaseSync, repositoryId: number, s: WebhookStatus) {
   db.prepare(
     `INSERT INTO repository_webhooks (repository_id, hook_id, url, status, last_error, updated_at)
