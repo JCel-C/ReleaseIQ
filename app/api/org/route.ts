@@ -1,7 +1,8 @@
 import { getDb } from "@/lib/db";
 import { createOrg, OrgError, orgState, PLANS, renameOrg } from "@/lib/org";
 import { error, json, withAdmin, withUser } from "@/lib/server/http";
-import { rateLimited } from "@/lib/server/rateLimit";
+import { acceptLegal } from "@/lib/legal";
+import { clientIp, rateLimited } from "@/lib/server/rateLimit";
 
 export const runtime = "nodejs";
 
@@ -13,9 +14,13 @@ export const POST = withUser(async (user, req: Request) => {
   if (!user.isOwner) return error("You're already a member of an organisation", 409);
   const limited = rateLimited(req, "signup");
   if (limited) return limited;
-  const body = (await req.json().catch(() => ({}))) as { name?: unknown };
+  const body = (await req.json().catch(() => ({}))) as { name?: unknown; acceptTerms?: unknown };
+  if (body.acceptTerms !== true) return error("Please accept the Terms of Service and Data Processing Agreement to create your organisation.", 400);
   try {
-    return json({ org: createOrg(getDb(), user.id, user.login, body) }, 201);
+    const db = getDb();
+    const org = createOrg(db, user.id, user.login, body);
+    acceptLegal(db, user.id, user.login, { ip: clientIp(req) });
+    return json({ org }, 201);
   } catch (e) {
     if (e instanceof OrgError) return error(e.message, e.status);
     throw e;

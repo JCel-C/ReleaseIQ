@@ -21,6 +21,7 @@ export default async function SignUp() {
       <a href="/api/auth/github/login" className="mt-7 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-slate-900 px-4 text-[15px] font-medium text-white hover:bg-slate-800">
         <Icon name="git" className="h-4 w-4" /> Continue with GitHub
       </a>
+      <p className="mt-3 text-center text-[12px] text-slate-500">You&apos;ll accept the <Link href="/legal/terms" className="underline hover:text-azure-700">Terms</Link> and <Link href="/legal/dpa" className="underline hover:text-azure-700">Data Processing Agreement</Link> when you create your organisation. <Link href="/legal/privacy" className="underline hover:text-azure-700">Privacy</Link></p>
       <p className="mt-4 text-center text-[13px] text-slate-500">Were you invited by your organisation? <Link href="/signin" className="font-medium text-azure-700 hover:underline">Sign in instead</Link></p>
     </div>
   );

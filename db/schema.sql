@@ -656,3 +656,14 @@ CREATE TABLE IF NOT EXISTS monitor_state (
   changed_at      TEXT    NOT NULL,
   alerted_at      TEXT
 );
+-- Acceptance of the Terms of Service / Privacy Policy / DPA (lib/legal.ts), per workspace and
+-- version. The organisation's owner accepts at sign-up, and again when a new version is published.
+CREATE TABLE IF NOT EXISTS legal_acceptances (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,   -- the workspace (owner)
+  actor           TEXT    NOT NULL,                                          -- who clicked accept
+  version         TEXT    NOT NULL,
+  accepted_at     TEXT    NOT NULL,
+  ip              TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_legal_acceptances_user ON legal_acceptances(user_id, version);

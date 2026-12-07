@@ -7,7 +7,7 @@ import { orgState } from "../org";
 import { captureError } from "../monitoring/capture";
 
 /** Changes still allowed when an organisation is read-only (trial over or suspended). */
-const READ_ONLY_ALLOWED = [/^\/api\/auth\//, /^\/api\/org(\/|$)/, /^\/api\/platform(\/|$)/, /^\/api\/repo-scope$/, /^\/api\/notifications/, /^\/api\/team\/\d+\/reset-mfa$/];
+const READ_ONLY_ALLOWED = [/^\/api\/auth\//, /^\/api\/org(\/|$)/, /^\/api\/platform(\/|$)/, /^\/api\/repo-scope$/, /^\/api\/legal\//, /^\/api\/notifications/, /^\/api\/team\/\d+\/reset-mfa$/];
 
 export function json<T>(data: T, status = 200) {
   return NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });

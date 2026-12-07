@@ -163,6 +163,10 @@ A restore first verifies the backup, stops the app, keeps the current database n
 
 Set `ALERT_WEBHOOK_URL` (Slack, Teams or Discord) and `HEARTBEAT_URL` (Healthchecks.io) in `.env.local`, so you hear about outages, failed backups, broken syncs and new errors before customers do. Setup takes 5 minutes; see `docs/MONITORING.md`. Then send a test alert from **Platform console → Monitoring**.
 
+## 9. Legal pages
+
+Terms, Privacy Policy, DPA, sub-processors and the security page are live at `/legal/*`. Put your company's legal name, registration details, contact email and governing law in `.env.local` (`LEGAL_*`, see `docs/LEGAL.md`), and have counsel review the documents.
+
 ## Configuration reference (`.env.local`)
 
 | Variable | Default | Purpose |
@@ -180,4 +184,5 @@ Set `ALERT_WEBHOOK_URL` (Slack, Teams or Discord) and `HEARTBEAT_URL` (Healthche
 | `BACKUP_KEEP` | 14 | How many backups to keep |
 | `ALERT_WEBHOOK_URL` | – | Where alerts go (Slack, Teams, Discord or any JSON webhook); see `docs/MONITORING.md` |
 | `HEARTBEAT_URL` | – | Outside heartbeat (Healthchecks.io etc.), pinged every 5 minutes |
+| `LEGAL_COMPANY_NAME`, `LEGAL_COMPANY_DETAILS`, `LEGAL_CONTACT_EMAIL`, `LEGAL_SECURITY_EMAIL`, `LEGAL_GOVERNING_LAW`, `LEGAL_HOSTING` | – | Company details shown in the legal pages (`docs/LEGAL.md`) |
 | `BACKUP_KEY` | `SESSION_SECRET` | Separate secret for encrypting backups (at least 32 characters) |

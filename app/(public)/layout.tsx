@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { legalConfig } from "@/lib/legal";
 import type { ReactNode } from "react";
 import { RequestDemoDialog } from "@/components/landing/RequestDemo";
 import { SiteHeader } from "@/components/landing/SiteHeader";
@@ -24,6 +25,16 @@ export default async function PublicLayout({ children }: { children: ReactNode }
             <Link href="/resources/faq" className="hover:text-azure-700">Help and FAQ</Link>
             <Link href="/pricing" className="hover:text-azure-700">Plans</Link>
             <Link href={signedIn ? "/dashboard" : "/signin"} className="hover:text-azure-700">{signedIn ? "Dashboard" : "Log in"}</Link>
+          </nav>
+        </div>
+        <div className="border-t border-slate-100">
+          <nav aria-label="Legal" className="mx-auto flex max-w-[1240px] flex-wrap gap-x-5 gap-y-1 px-4 py-3 text-[12.5px] text-slate-500 sm:px-6">
+            <Link href="/legal/terms" className="hover:text-azure-700">Terms</Link>
+            <Link href="/legal/privacy" className="hover:text-azure-700">Privacy</Link>
+            <Link href="/legal/dpa" className="hover:text-azure-700">Data processing</Link>
+            <Link href="/legal/subprocessors" className="hover:text-azure-700">Sub-processors</Link>
+            <Link href="/legal/security" className="hover:text-azure-700">Security</Link>
+            <span className="ml-auto">© {new Date().getFullYear()} {legalConfig().company}</span>
           </nav>
         </div>
       </footer>
