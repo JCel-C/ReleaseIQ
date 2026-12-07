@@ -56,7 +56,11 @@ export interface OrgState {
   trialDaysLeft: number | null;
   trialEnded: boolean;
   suspended: boolean;
-  /** No changes allowed: trial over or suspended. Reading stays possible. */
+  /** The paid subscription ended or went unpaid (Stripe). */
+  billingLapsed: boolean;
+  /** The last payment failed; Stripe is retrying (still usable). */
+  paymentIssue: boolean;
+  /** No changes allowed: trial over, subscription lapsed, or suspended. Reading stays possible. */
   readOnly: boolean;
   reason: string | null;
   canAddRepositories: number | null; // how many more; null = unlimited
@@ -98,12 +102,27 @@ export function usageOf(db: DatabaseSync, ownerId: number): Usage {
 }
 
 /** Pure: what the organisation may do now. */
-export function stateOf(org: Organization, usage: Usage, now: Date): OrgState {
+/** What Stripe says about the subscription (lib/billing), as far as the plan state cares. */
+export interface BillingSnapshot {
+  status: string | null;
+  plan: string | null;
+}
+const LAPSED = new Set(["unpaid", "canceled", "incomplete_expired"]);
+
+export function billingSnapshot(db: DatabaseSync, orgId: number): BillingSnapshot | null {
+  const r = db.prepare(`SELECT status, plan FROM org_billing WHERE org_id = ?`).get(orgId) as unknown as BillingSnapshot | undefined;
+  return r ?? null;
+}
+
+export function stateOf(org: Organization, usage: Usage, now: Date, billing: BillingSnapshot | null = null): OrgState {
   const plan = PLAN_BY_ID.get(org.plan) ?? PLANS[0];
   const msLeft = org.plan === "trial" && org.trialEndsAt ? Date.parse(org.trialEndsAt) - now.getTime() : null;
   const trialDaysLeft = msLeft === null ? null : Math.max(0, Math.ceil(msLeft / 86400_000));
   const trialEnded = msLeft !== null && msLeft <= 0;
   const suspended = org.status === "suspended";
+  // Lapsed only while the plan is still the one the subscription paid for (a plan ReleaseIQ set by hand wins).
+  const billingLapsed = Boolean(billing?.status && LAPSED.has(billing.status) && billing.plan === org.plan);
+  const paymentIssue = billing?.status === "past_due" && billing.plan === org.plan;
   const left = (limit: number | null, used: number) => (limit === null ? null : Math.max(0, limit - used));
   return {
     plan,
@@ -111,8 +130,16 @@ export function stateOf(org: Organization, usage: Usage, now: Date): OrgState {
     trialDaysLeft,
     trialEnded,
     suspended,
-    readOnly: trialEnded || suspended,
-    reason: suspended ? "This organisation is suspended. Contact ReleaseIQ to reactivate it." : trialEnded ? "Your free trial has ended. Request a plan to keep making changes; your data is kept." : null,
+    billingLapsed,
+    paymentIssue,
+    readOnly: trialEnded || suspended || billingLapsed,
+    reason: suspended
+      ? "This organisation is suspended. Contact ReleaseIQ to reactivate it."
+      : billingLapsed
+        ? "Your subscription has ended or a payment is overdue. Choose a plan or update your payment details to keep making changes; your data is kept."
+        : trialEnded
+          ? "Your free trial has ended. Choose a plan to keep making changes; your data is kept."
+          : null,
     canAddRepositories: left(plan.repositories, usage.repositories),
     canAddMembers: left(plan.members, usage.members),
   };
@@ -120,7 +147,7 @@ export function stateOf(org: Organization, usage: Usage, now: Date): OrgState {
 
 export function orgState(db: DatabaseSync, ownerId: number, now = new Date()): { org: Organization; state: OrgState } | null {
   const org = orgOf(db, ownerId);
-  return org ? { org, state: stateOf(org, usageOf(db, ownerId), now) } : null;
+  return org ? { org, state: stateOf(org, usageOf(db, ownerId), now, billingSnapshot(db, org.id)) } : null;
 }
 
 const slugify = (name: string) => name.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-").slice(0, 40) || "org";
@@ -227,7 +254,7 @@ export function listOrgs(db: DatabaseSync, now = new Date()): OrgSummary[] {
     const org = toOrg(r);
     const usage = usageOf(db, r.owner_user_id);
     const last = (db.prepare(`SELECT MAX(at) AS t FROM audit_events WHERE user_id = ?`).get(r.owner_user_id) as unknown as { t: string | null } | undefined)?.t ?? null;
-    return { ...org, ownerLogin: r.owner_login, usage, state: stateOf(org, usage, now), lastActivityAt: last };
+    return { ...org, ownerLogin: r.owner_login, usage, state: stateOf(org, usage, now, billingSnapshot(db, org.id)), lastActivityAt: last };
   });
 }
 
@@ -240,6 +267,8 @@ export function platformUpdate(db: DatabaseSync, orgId: number, actor: string, i
     const plan = input.plan as PlanId;
     const trialEnds = plan === "trial" ? (r.trial_ends_at && Date.parse(r.trial_ends_at) > now.getTime() ? r.trial_ends_at : new Date(now.getTime() + TRIAL_DAYS * 86400_000).toISOString()) : r.trial_ends_at;
     db.prepare(`UPDATE organizations SET plan = ?, trial_ends_at = ?, requested_plan = CASE WHEN requested_plan = ? THEN NULL ELSE requested_plan END WHERE id = ?`).run(plan, trialEnds, plan, orgId);
+    // A plan set by hand (e.g. invoiced) is no longer governed by a Stripe subscription
+    db.prepare(`UPDATE org_billing SET status = 'manual', updated_at = ? WHERE org_id = ? AND status IN ('unpaid','canceled','incomplete_expired','past_due')`).run(now.toISOString(), orgId);
     parts.push(`plan set to ${PLAN_BY_ID.get(plan)!.name}`);
   }
   if (input.extendTrialDays !== undefined) {

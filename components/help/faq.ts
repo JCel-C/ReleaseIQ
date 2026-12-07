@@ -344,12 +344,17 @@ export const FAQ: FaqSection[] = [
       {
         id: "plan",
         q: "What happens when the free trial ends?",
-        a: "Nothing is deleted. You can still see everything, but you can't make changes, and ReleaseIQ stops syncing until a plan is in place. An admin can ask for the **Team**, **Business** or **Enterprise** plan on the [Organisation](/organisation) page; ReleaseIQ then sets it up and invoices you. The page also shows how many repositories and people your plan allows and how many you use.",
+        a: "Nothing is deleted. You can still see everything, but you can't make changes, and ReleaseIQ stops syncing until a plan is in place. An admin chooses a plan on the [Organisation](/organisation) page: where card payment is available, **Subscribe** to Team or Business and the plan changes as soon as the payment goes through; otherwise ask for a plan and ReleaseIQ sets it up and invoices you. Enterprise is always arranged with ReleaseIQ. The page also shows how many repositories and people your plan allows and how many you use.",
       },
       {
         id: "limits",
         q: "I can't connect another repository or add another person",
         a: "Your plan's limit has been reached. The [Organisation](/organisation) page shows your usage; ask for a bigger plan there.",
+      },
+      {
+        id: "billing",
+        q: "How do I change plan, update our card or get invoices?",
+        a: "An admin opens the [Organisation](/organisation) page and clicks **Manage billing**. That opens Stripe's secure billing page, where you can switch between Team and Business, update the card, download invoices or cancel. Cancelling takes effect at the end of the period you've paid for; after that the organisation becomes read-only and nothing is deleted. If a payment fails, a banner asks you to update your card while Stripe retries.",
       },
     ],
   },
