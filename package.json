@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.mts"
+    "test": "tsx --test tests/*.test.mts",
+    "scan:secrets": "node scripts/scan-secrets.mjs",
+    "audit:deps": "npm audit --omit=dev --audit-level=high"
   },
   "dependencies": {
     "next": "^15.1.0",
@@ -28,5 +30,8 @@
   },
   "engines": {
     "node": ">=22.13"
+  },
+  "overrides": {
+    "postcss": "^8.5.34"
   }
 }

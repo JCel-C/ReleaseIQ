@@ -225,6 +225,8 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
             "Daily encrypted backups, checked before they are kept, and a tested restore procedure.",
             "Monitoring of availability, backups, integrations and errors, with alerts; error reports scrubbed of credentials and email addresses.",
             "Security headers (content security policy, HSTS, no framing) and least-privilege access to connected tools.",
+            "Secure development: every change reviewed through pull requests with automated tests, secret scanning, dependency audits and static security analysis; dependencies updated automatically; vulnerabilities fixed within set targets.",
+            "Access to production limited to named people with multi-factor authentication, reviewed quarterly and removed the same day someone leaves; a written incident response plan.",
           ],
         ] },
       ],
@@ -272,7 +274,9 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
         { id: "appsec", heading: "Application security", body: [[
           "Strict security headers: content security policy, HSTS, no framing, nosniff.",
           "Signed GitHub webhooks; unsigned requests are rejected.",
-          "Automated type checking, tests and builds on every change, and ReleaseIQ's own risk review on its own pull requests.",
+          "Every change by pull request with automated type checking, tests, builds, secret scanning, dependency audits and static security analysis (CodeQL), and ReleaseIQ's own risk review on its own pull requests.",
+          "Dependencies, build actions and the container image kept up to date automatically; known vulnerabilities fixed within set targets (critical within 2 days).",
+          "A written incident response plan; we tell affected customers within 48 hours of a breach affecting their personal information.",
         ]] },
         { id: "disclosure", heading: "Report a vulnerability", body: [
           c.securityEmail

@@ -158,6 +158,7 @@ A restore first verifies the backup, stops the app, keeps the current database n
 
 - **Security headers** on every response: content security policy (only this site and GitHub avatars), HSTS, no framing (`X-Frame-Options: DENY`, `frame-ancestors 'none'`), `nosniff`, strict referrer and permissions policies (`lib/server/securityHeaders.ts`). `-Check` verifies them through the tunnel.
 - **Rate limits per IP** on login starts, MFA, sign-up and Request a demo (`lib/server/rateLimit.ts`), plus a per-account pause after 10 wrong MFA codes (see `docs/LOGIN.md`). The limiter is in memory, which fits one server; it moves to a shared store if ReleaseIQ ever runs on several.
+- **Supply chain and policies:** CI runs a secret scan and a dependency audit on every change, CodeQL scans weekly, Dependabot opens update PRs, and actions are pinned to commit SHAs. In the repository's **Settings → Code security**, keep secret scanning + push protection on and turn on Dependabot alerts, security updates and private vulnerability reporting. Fill in the names in `docs/security/INCIDENT_RESPONSE.md` and the access register in `docs/security/ACCESS_CONTROL.md`, and review access every quarter.
 
 ## 8. Monitoring and alerts
 
