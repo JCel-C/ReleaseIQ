@@ -9,9 +9,12 @@
   .\deploy\start.ps1 -Logs      # follow the app log
   .\deploy\start.ps1 -Stop      # stop everything (data is kept)
   .\deploy\start.ps1 -Pull      # use the image CI published to GHCR instead of building (needs: docker login ghcr.io)
+  .\deploy\start.ps1 -Backup    # encrypted database backup now, then verify it (daily backups run by themselves)
+  .\deploy\start.ps1 -Backups   # list backups
+  .\deploy\start.ps1 -Restore latest   # (or a file name) stop the app, restore, start again
 #>
 [CmdletBinding()]
-param([switch]$Stop, [switch]$Status, [switch]$Check, [switch]$Logs, [switch]$Pull)
+param([switch]$Stop, [switch]$Status, [switch]$Check, [switch]$Logs, [switch]$Pull, [switch]$Backup, [switch]$Backups, [string]$Restore)
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
@@ -105,9 +108,39 @@ $AppPort = if (Get-EnvValue "RELEASEIQ_PORT") { [int](Get-EnvValue "RELEASEIQ_PO
 $env:RELEASEIQ_PORT = "$AppPort"
 $env:TUNNEL_METRICS_PORT = if (Get-EnvValue "TUNNEL_METRICS_PORT") { Get-EnvValue "TUNNEL_METRICS_PORT" } else { "2000" }
 $Local = "http://localhost:$AppPort"
+# Backups go to a folder on this PC (outside Docker). Set BACKUP_HOST_DIR in .env.local to a synced or
+# external folder (OneDrive, NAS, USB disk) so there is always a copy off this machine.
+$env:BACKUP_HOST_DIR = if (Get-EnvValue "BACKUP_HOST_DIR") { Get-EnvValue "BACKUP_HOST_DIR" } else { Join-Path $Root "backups" }
+New-Item -ItemType Directory -Force -Path $env:BACKUP_HOST_DIR | Out-Null
+
+function Invoke-BackupTool([string[]]$ToolArgs) {
+  $running = (& docker compose --profile (Get-Profile) ps --status running --services 2>$null) -contains "releaseiq"
+  if ($running) { & docker compose --profile (Get-Profile) exec -T releaseiq node --no-warnings scripts/backup.mjs @ToolArgs | Out-Host }
+  else { & docker compose --profile (Get-Profile) run --rm --no-deps -T releaseiq node --no-warnings scripts/backup.mjs @ToolArgs | Out-Host }
+  return ($LASTEXITCODE -eq 0)
+}
 
 if ($Stop) { Write-Step "Stopping ReleaseIQ (data is kept)"; & docker compose --profile quick --profile named down; exit 0 }
 if ($Logs) { & docker compose logs -f releaseiq; exit 0 }
+if ($Backup) {
+  Write-Step "Backing up the database to $env:BACKUP_HOST_DIR"
+  if (-not (Invoke-BackupTool @("create"))) { exit 1 }
+  if (-not (Invoke-BackupTool @("verify", "latest"))) { exit 1 }
+  exit 0
+}
+if ($Backups) { Write-Step "Backups in $env:BACKUP_HOST_DIR"; if (-not (Invoke-BackupTool @("list"))) { exit 1 }; exit 0 }
+if ($Restore) {
+  Write-Step "Restore the database from backup '$Restore'"
+  if (-not (Invoke-BackupTool @("verify", $Restore))) { Write-Bad "That backup can't be used; nothing was changed."; exit 1 }
+  Write-Host "  This replaces ALL current data with the backup. The current database is kept next to it." -ForegroundColor Yellow
+  if ((Read-Host "  Type RESTORE to continue") -cne "RESTORE") { Write-Note "Cancelled; nothing was changed."; exit 0 }
+  & docker compose --profile (Get-Profile) stop releaseiq | Out-Null
+  & docker compose --profile (Get-Profile) run --rm --no-deps -T releaseiq node --no-warnings scripts/backup.mjs restore $Restore
+  $ok = ($LASTEXITCODE -eq 0)
+  & docker compose --profile (Get-Profile) up -d | Out-Null
+  if ($ok) { Write-Ok "Restored and started again. Open the Audit screen to check the audit chain." } else { Write-Bad "Restore failed; the app was started again with the data it had." ; exit 1 }
+  exit 0
+}
 if ($Status) {
   & docker compose --profile (Get-Profile) ps
   $h = Get-Health
@@ -141,6 +174,13 @@ if ($Check) {
   }
   try { Invoke-WebRequest "$url/api/live" -TimeoutSec 10 -UseBasicParsing | Out-Null; Write-Bad "Live stream answered without sign-in"; $fail++ }
   catch { if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 401) { Write-Ok "Live stream endpoint up (requires sign-in)" } else { Write-Bad "Live stream endpoint: $($_.Exception.Message)"; $fail++ } }
+  try {
+    $hd = (Invoke-WebRequest "$url/" -TimeoutSec 15 -UseBasicParsing).Headers
+    if ($hd["Content-Security-Policy"] -and $hd["Strict-Transport-Security"] -and $hd["X-Frame-Options"]) { Write-Ok "Security headers present (CSP, HSTS, frame protection)" } else { Write-Bad "Security headers missing on $url"; $fail++ }
+  } catch { Write-Bad "Couldn't read headers from $url"; $fail++ }
+  if (-not $h.backup.scheduled) { Write-Bad "Scheduled backups are off (BACKUP_INTERVAL_HOURS=0)"; $fail++ }
+  elseif ($h.backup.stale) { Write-Bad "No recent backup (last: $(if ($h.backup.lastAt) { $h.backup.lastAt } else { 'never' })). Run: .\deploy\start.ps1 -Backup"; $fail++ }
+  else { Write-Ok "Backups: $($h.backup.count) kept, last $($h.backup.lastAt) (folder $env:BACKUP_HOST_DIR)" }
   if ($h.scheduler.started) { Write-Ok "Background sync running every $($h.scheduler.intervalSeconds)s (last: $($h.scheduler.lastSyncAt))" } else { Write-Bad "Background sync not started"; $fail++ }
   Write-Host ""
   if ($fail -eq 0) { Write-Host "All checks passed. Now run the demo script in docs/DEPLOY.md (section 4)." -ForegroundColor Green } else { Write-Host "$fail check(s) failed." -ForegroundColor Red; exit 1 }

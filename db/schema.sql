@@ -612,3 +612,12 @@ CREATE TABLE IF NOT EXISTS demo_requests (
   created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_demo_requests_email ON demo_requests(email, created_at);
+
+-- ---------------------------------------------------------------------------
+-- Wrong MFA codes per person (lib/auth/sessions.ts). Each login attempt allows 5 wrong codes; this
+-- also locks the account for a while after 10 wrong codes across attempts, browsers and IPs.
+CREATE TABLE IF NOT EXISTS auth_failures (
+  user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  at              TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_auth_failures_user ON auth_failures(user_id, at);

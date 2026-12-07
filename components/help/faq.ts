@@ -324,6 +324,11 @@ export const FAQ: FaqSection[] = [
         q: "Why was I logged out?",
         a: "For security, sessions end when you close the browser, after 30 minutes without activity, and 12 hours after you logged in. Log in again to carry on; nothing you did is lost.",
       },
+      {
+        id: "too-many",
+        q: "It says \"Too many attempts\" or \"Too many wrong codes\"",
+        a: "To stop people guessing codes, ReleaseIQ pauses logins after too many tries: five wrong codes end a login attempt, and ten wrong codes within 15 minutes pause your account for 15 minutes. Wait for the time shown and try again with a fresh code from your authenticator app. If you can't get in, a workspace admin can use **Reset MFA** on the [Team](/team) page, which also lifts the pause.",
+      },
     ],
   },
   {

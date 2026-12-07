@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
 import { beginMicrosoftSignIn } from "@/lib/entra/store";
 import { githubConfig } from "@/lib/server/config";
+import { rateLimited } from "@/lib/server/rateLimit";
 import { MS_STATE_COOKIE, msStateCookie } from "@/lib/server/session";
 import { TeamError } from "@/lib/team";
 
@@ -16,6 +17,8 @@ export async function GET(req: NextRequest) {
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   if (host && host !== new URL(appUrl).host && appUrl.startsWith("https://")) return NextResponse.redirect(`${appUrl}/api/auth/microsoft/start${req.nextUrl.search}`);
   if (!email) return NextResponse.redirect(`${appUrl}/signin`);
+  const limited = rateLimited(req, "signin", { redirectTo: `${appUrl}/signin?email=${encodeURIComponent(email)}` });
+  if (limited) return limited;
   try {
     const { url, cookie } = beginMicrosoftSignIn(getDb(), { email, ws }, appUrl);
     const res = NextResponse.redirect(url);
