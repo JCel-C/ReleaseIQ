@@ -152,7 +152,7 @@ export function MfaView({ enrolled, name, method }: { enrolled: boolean; name: s
           </>
         )}
 
-        <p className="mt-6 border-t border-slate-100 pt-4 text-[12.5px] text-slate-500">Not you? <button type="button" onClick={logout} className="font-medium text-azure-700 hover:underline">Log out</button></p>
+        <p className="mt-6 border-t border-slate-100 pt-4 text-[12.5px] text-slate-500">Not you? <button type="button" onClick={logout} className="font-medium text-azure-700 hover:underline">Log out</button>{method === "github" ? " and choose another GitHub account on the next screen." : null}</p>
       </div>
     </div>
   );

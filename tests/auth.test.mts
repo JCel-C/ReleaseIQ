@@ -139,3 +139,15 @@ test("an admin reset removes the authenticator app, recovery codes and sessions"
   assert.equal(auth.sessionStatus(db, id, T0).status, "expired");
   assert.match(listAudit(db, { userId: alice.id, action: "auth.mfa_reset" })[0].summary, /owner reset multi-factor authentication for alice/);
 });
+
+test("GitHub login always shows GitHub's account picker, so people can switch accounts", async () => {
+  process.env.GITHUB_CLIENT_ID = "test-client";
+  process.env.GITHUB_CLIENT_SECRET = "test-client-secret";
+  process.env.PUBLIC_URL = "http://localhost:3000";
+  const { GET } = await import("../app/api/auth/github/login/route");
+  const res = await GET(new Request("http://localhost:3000/api/auth/github/login", { headers: { "x-forwarded-for": "203.0.113.77" } }));
+  const loc = new URL(res.headers.get("location")!);
+  assert.equal(loc.origin + loc.pathname, "https://github.com/login/oauth/authorize");
+  assert.equal(loc.searchParams.get("prompt"), "select_account");
+  assert.ok(loc.searchParams.get("state"));
+});
