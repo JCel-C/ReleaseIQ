@@ -9,12 +9,17 @@ const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).spli
 const findings = [];
 for (const f of files) {
   let text = "";
+  let fd;
   try {
-    const st = fs.statSync(f);
+    // Open once and check/read through the same handle, so the file can't change in between.
+    fd = fs.openSync(f, "r");
+    const st = fs.fstatSync(fd);
     if (!st.isFile() || st.size > 2_000_000) continue;
-    text = fs.readFileSync(f, "utf8");
+    text = fs.readFileSync(fd, "utf8");
   } catch {
     continue;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
   }
   findings.push(...scanText(f, text));
 }
