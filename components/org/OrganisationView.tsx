@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/format";
+import type { BillingState } from "@/lib/billing";
 import type { Organization, OrgState, Plan } from "@/lib/org";
 import { Icon } from "../ui/Icon";
 import { Button, Card, CardHeader, Progress } from "../ui/primitives";
@@ -12,12 +13,43 @@ const fmtDate = (iso: string) => {
   return `${d.getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 };
 
-/** The organisation's name, plan, usage against its limits, trial, and plan requests. */
-export function OrganisationView({ org, state, plans, admin }: { org: Organization; state: OrgState; plans: Plan[]; admin: boolean }) {
+const money = (amount: number | null, currency: string | null) =>
+  amount === null || !currency ? null : new Intl.NumberFormat("en-GB", { style: "currency", currency: currency.toUpperCase(), minimumFractionDigits: amount % 100 ? 2 : 0 }).format(amount / 100);
+
+const STATUS: Record<string, { label: string; tone: string }> = {
+  active: { label: "Active", tone: "bg-emerald-50 text-emerald-700" },
+  trialing: { label: "Active", tone: "bg-emerald-50 text-emerald-700" },
+  past_due: { label: "Payment failed", tone: "bg-amber-50 text-amber-800" },
+  incomplete: { label: "Waiting for payment", tone: "bg-amber-50 text-amber-800" },
+  unpaid: { label: "Unpaid", tone: "bg-red-50 text-red-700" },
+  canceled: { label: "Ended", tone: "bg-slate-100 text-slate-700" },
+  incomplete_expired: { label: "Not started", tone: "bg-slate-100 text-slate-700" },
+  manual: { label: "Set by ReleaseIQ", tone: "bg-slate-100 text-slate-700" },
+};
+
+/** The organisation's name, plan, usage against its limits, trial, subscription and plan requests. */
+export function OrganisationView({ org, state, plans, admin, billing, returned }: { org: Organization; state: OrgState; plans: Plan[]; admin: boolean; billing: BillingState; returned: "success" | "cancelled" | null }) {
   const router = useRouter();
   const [name, setName] = useState(org.name);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(
+    returned === "success" ? { ok: true, text: "Thank you. Your payment went through; your plan updates as soon as Stripe confirms it (usually within a minute)." } : returned === "cancelled" ? { ok: false, text: "Checkout was cancelled. Nothing was charged." } : null,
+  );
   const [busy, setBusy] = useState(false);
+  const hasYearly = billing.prices.some((p) => p.interval === "year");
+  const [interval, setInterval] = useState<"month" | "year">("month");
+
+  /** Checkout and the customer portal answer with a Stripe URL to go to. */
+  const go = async (url: string, body: unknown) => {
+    setBusy(true);
+    setMsg(null);
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const b = (await r?.json().catch(() => null)) as { url?: string; error?: string } | null;
+    if (r?.ok && b?.url) return void (window.location.href = b.url);
+    setBusy(false);
+    setMsg({ ok: false, text: b?.error ?? "Couldn't reach billing. Try again in a moment." });
+  };
+  const priceOf = (plan: string) => billing.prices.find((p) => p.plan === plan && p.interval === interval) ?? null;
+  const sub = billing.subscription;
 
   const send = async (url: string, method: "PATCH" | "POST", body: unknown, ok: string) => {
     setBusy(true);
@@ -67,8 +99,30 @@ export function OrganisationView({ org, state, plans, admin }: { org: Organizati
           </form>
         </Card>
       </div>
+      {(sub || billing.hasCustomer) && (
+        <Card>
+          <CardHeader icon="shield" title="Subscription" description={billing.testMode ? "Stripe test mode: no real payments are taken." : "Billed by Stripe. Change plan, update your card, download invoices or cancel in Manage billing."} action={sub?.status ? <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-medium", STATUS[sub.status]?.tone ?? "bg-slate-100 text-slate-700")}>{STATUS[sub.status]?.label ?? sub.status}</span> : undefined} />
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-5 text-[13px] text-slate-700">
+            <p>
+              {sub ? <>{plans.find((p) => p.id === sub.plan)?.name ?? "Unknown"} plan{sub.interval ? `, billed ${sub.interval === "year" ? "yearly" : "monthly"}` : ""}. </> : "No subscription yet. "}
+              {sub?.currentPeriodEnd && (sub.status === "active" || sub.status === "trialing" || sub.status === "past_due") && (sub.cancelAtPeriodEnd ? <span className="text-amber-800">Ends on {fmtDate(sub.currentPeriodEnd)}; after that the organisation becomes read-only.</span> : <>Renews on {fmtDate(sub.currentPeriodEnd)}.</>)}
+              {sub?.status === "past_due" && <span className="block text-amber-800">The last payment failed. Update your card in Manage billing; Stripe retries automatically.</span>}
+            </p>
+            {admin && billing.hasCustomer && <Button variant="secondary" disabled={busy} onClick={() => go("/api/billing/portal", {})}>Manage billing</Button>}
+          </div>
+        </Card>
+      )}
       <Card>
-        <CardHeader icon="layers" title="Plans" description={admin ? "Ask for a plan and ReleaseIQ will set it up and invoice you. Your data stays as it is." : "Only admins can ask for a plan."} />
+        <CardHeader
+          icon="layers"
+          title="Plans"
+          description={!admin ? "Only admins can choose a plan." : billing.canSubscribe ? "Subscribe to Team or Business by card with Stripe; your plan changes as soon as the payment goes through. For Enterprise, ask and we'll be in touch. Your data stays as it is." : billing.enabled ? "Change or cancel your subscription in Manage billing. For Enterprise, ask and we'll be in touch." : "Ask for a plan and ReleaseIQ will set it up and invoice you. Your data stays as it is."}
+          action={billing.canSubscribe && hasYearly ? (
+            <div role="group" aria-label="Billing period" className="inline-flex rounded-lg bg-slate-100 p-0.5 text-[12px] font-medium">
+              {(["month", "year"] as const).map((i) => <button key={i} type="button" aria-pressed={interval === i} onClick={() => setInterval(i)} className={cn("rounded-md px-2.5 py-1", interval === i ? "bg-white text-slate-900 shadow-sm" : "text-slate-600")}>{i === "month" ? "Monthly" : "Yearly"}</button>)}
+            </div>
+          ) : undefined}
+        />
         <div className="grid gap-3 px-5 pb-5 sm:grid-cols-2 lg:grid-cols-4">
           {plans.map((p) => {
             const current = p.id === org.plan;
@@ -77,7 +131,10 @@ export function OrganisationView({ org, state, plans, admin }: { org: Organizati
                 <div className="flex items-center justify-between"><span className="text-[14px] font-semibold text-slate-900">{p.name}</span>{current && <span className="rounded-full bg-azure-600 px-2 py-0.5 text-[10.5px] font-semibold text-white">Current</span>}</div>
                 <p className="mt-1 flex-1 text-[12.5px] leading-relaxed text-slate-600">{p.summary}</p>
                 <p className="mt-2 text-[12px] text-slate-700">{p.repositories ?? "Unlimited"} repositories · {p.members ?? "Unlimited"} people</p>
-                {admin && p.id !== "trial" && !current && (
+                {billing.enabled && priceOf(p.id) && <p className="mt-1 text-[13px] font-semibold text-slate-900">{money(priceOf(p.id)!.amount, priceOf(p.id)!.currency) ?? ""}{priceOf(p.id)!.amount !== null && <span className="font-normal text-slate-500"> per {interval}</span>}</p>}
+                {admin && !current && billing.canSubscribe && priceOf(p.id) ? (
+                  <Button className="mt-3" variant="primary" disabled={busy} onClick={() => go("/api/billing/checkout", { plan: p.id, interval })}>Subscribe to {p.name}</Button>
+                ) : admin && p.id !== "trial" && !current && !(billing.enabled && p.id !== "enterprise") && (
                   <Button className="mt-3" variant={org.requestedPlan === p.id ? "secondary" : "primary"} disabled={busy || org.requestedPlan === p.id} onClick={() => send("/api/org/request", "POST", { plan: p.id }, `Thanks. We've sent your request for the ${p.name} plan to ReleaseIQ.`)}>
                     {org.requestedPlan === p.id ? "Requested" : `Request ${p.name}`}
                   </Button>

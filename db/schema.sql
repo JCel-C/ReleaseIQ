@@ -667,3 +667,27 @@ CREATE TABLE IF NOT EXISTS legal_acceptances (
   ip              TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_legal_acceptances_user ON legal_acceptances(user_id, version);
+-- Billing with Stripe (lib/billing). One row per organisation once it has a Stripe customer.
+-- The plan comes from the subscription's price; status mirrors Stripe's subscription status.
+-- status 'manual' = ReleaseIQ set the plan by hand (invoice), so Stripe no longer governs it.
+CREATE TABLE IF NOT EXISTS org_billing (
+  org_id               INTEGER PRIMARY KEY REFERENCES organizations(id) ON DELETE CASCADE,
+  customer_id          TEXT    NOT NULL UNIQUE,
+  subscription_id      TEXT,
+  price_id             TEXT,
+  plan                 TEXT,                    -- team | business, from the price
+  interval             TEXT,                    -- month | year
+  status               TEXT,                    -- active | trialing | past_due | unpaid | canceled | incomplete | incomplete_expired | manual
+  current_period_end   TEXT,
+  cancel_at_period_end INTEGER NOT NULL DEFAULT 0,
+  updated_at           TEXT    NOT NULL
+);
+
+-- Stripe webhook events already handled (Stripe can deliver the same event more than once).
+CREATE TABLE IF NOT EXISTS stripe_events (
+  id              TEXT    PRIMARY KEY,
+  type            TEXT    NOT NULL,
+  org_id          INTEGER,
+  outcome         TEXT,
+  received_at     TEXT    NOT NULL
+);

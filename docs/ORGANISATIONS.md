@@ -50,6 +50,10 @@ A test in `tests/pages.test.mts` fails if a menu item points at an app screen.
 - **Banner:** above every page of the app, in the last 7 days of the trial, and whenever the organisation is read-only.
 - **Organisation page** (`/organisation`): name (admins can rename it), plan, trial countdown, usage against limits, and **Request** buttons for Team, Business or Enterprise. A request is stored on the organisation, audited (`organisation.plan_requested`) and shown in the platform console. Billing is manual for now: you invoice the customer and set the plan in the console. Card payments can be added later without changing the data.
 
+### Paying by card
+
+With Stripe set up, admins subscribe to Team or Business on the Organisation page and the plan changes as soon as the payment goes through; a lapsed subscription makes the organisation read-only like an ended trial. See `docs/BILLING.md`.
+
 ## Platform console (`/platform`)
 
 Only for the people listed in `PLATFORM_ADMINS` (GitHub usernames or Microsoft work emails, comma separated) in `.env.local`. Everyone else gets a 404.

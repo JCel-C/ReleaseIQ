@@ -167,6 +167,10 @@ Set `ALERT_WEBHOOK_URL` (Slack, Teams or Discord) and `HEARTBEAT_URL` (Healthche
 
 Terms, Privacy Policy, DPA, sub-processors and the security page are live at `/legal/*`. Put your company's legal name, registration details, contact email and governing law in `.env.local` (`LEGAL_*`, see `docs/LEGAL.md`), and have counsel review the documents.
 
+## 10. Billing with Stripe (optional)
+
+Set the `STRIPE_*` variables and add a Stripe webhook endpoint at `https://<your URL>/api/billing/webhook`; organisations can then subscribe to Team or Business by card and manage billing themselves. Without them, plans are requested and set by hand. Step-by-step: `docs/BILLING.md`.
+
 ## Configuration reference (`.env.local`)
 
 | Variable | Default | Purpose |
@@ -181,6 +185,7 @@ Terms, Privacy Policy, DPA, sub-processors and the security page are live at `/l
 | `RELEASEIQ_DISABLE_SCHEDULER` | false | Turn off background sync (webhooks still work) |
 | `BACKUP_HOST_DIR` | `.\backups` | Folder on this PC that receives the encrypted backups. Point it at a synced or external folder |
 | `BACKUP_INTERVAL_HOURS` | 24 | How often to back up (0 turns scheduled backups off) |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_TEAM`, `STRIPE_PRICE_BUSINESS` | – | Card payments for Team and Business (`docs/BILLING.md`). Optional: `STRIPE_PRICE_TEAM_YEARLY`, `STRIPE_PRICE_BUSINESS_YEARLY`, `STRIPE_AUTOMATIC_TAX` |
 | `BACKUP_KEEP` | 14 | How many backups to keep |
 | `ALERT_WEBHOOK_URL` | – | Where alerts go (Slack, Teams, Discord or any JSON webhook); see `docs/MONITORING.md` |
 | `HEARTBEAT_URL` | – | Outside heartbeat (Healthchecks.io etc.), pinged every 5 minutes |

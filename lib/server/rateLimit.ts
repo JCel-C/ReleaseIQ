@@ -16,6 +16,7 @@ export const LIMITS = {
   demo: { limit: 10, windowMs: 60 * 60_000 }, // "Request a demo"
   signup: { limit: 10, windowMs: 60 * 60_000 }, // creating an organisation
   clientError: { limit: 30, windowMs: 10 * 60_000 }, // error reports from browsers
+  stripe: { limit: 600, windowMs: 10 * 60_000 }, // Stripe webhooks (signed; a cap against floods only)
 } satisfies Record<string, Limit>;
 
 const MAX_KEYS = 50_000;
