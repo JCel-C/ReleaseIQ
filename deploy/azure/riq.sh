@@ -48,8 +48,10 @@ env_line() {
 # ------------------------------------------------------------------ plumbing
 load_conf() {
   [ -f "$CONF" ] || die "$CONF missing (the VM wasn't set up by main.bicep)"
+  set -a
   # shellcheck source=/dev/null
-  set -a; . "$CONF"; set +a
+  . "$CONF"
+  set +a
 }
 compose() { docker compose -p releaseiq -f "$DIR/compose.yml" --env-file "$STATE/image.env" "$@"; }
 current_image() { [ -f "$STATE/image.env" ] && sed -n 's/^RELEASEIQ_IMAGE=//p' "$STATE/image.env" || true; }
