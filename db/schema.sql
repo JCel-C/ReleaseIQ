@@ -621,3 +621,38 @@ CREATE TABLE IF NOT EXISTS auth_failures (
   at              TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_auth_failures_user ON auth_failures(user_id, at);
+
+-- ---------------------------------------------------------------------------
+-- Monitoring (lib/monitoring). Errors from the server and from browsers, grouped by fingerprint so
+-- one bug is one row however often it happens. Messages and stacks are scrubbed of tokens and
+-- email addresses before they are stored.
+CREATE TABLE IF NOT EXISTS error_groups (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  fingerprint     TEXT    NOT NULL UNIQUE,
+  source          TEXT    NOT NULL,                     -- server | client
+  message         TEXT    NOT NULL,
+  route           TEXT,
+  sample_stack    TEXT,
+  count           INTEGER NOT NULL DEFAULT 0,
+  first_seen_at   TEXT    NOT NULL,
+  last_seen_at    TEXT    NOT NULL,
+  resolved_at     TEXT,                                 -- set by a platform admin; cleared if it happens again
+  resolved_by     TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_error_groups_seen ON error_groups(last_seen_at DESC);
+
+-- Recent occurrences (timestamps only), for spike detection. Pruned to 24 hours.
+CREATE TABLE IF NOT EXISTS error_hits (
+  group_id        INTEGER NOT NULL REFERENCES error_groups(id) ON DELETE CASCADE,
+  at              TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_error_hits_at ON error_hits(at);
+
+-- Health checks and alert throttling: one row per check / alert key.
+CREATE TABLE IF NOT EXISTS monitor_state (
+  key             TEXT    PRIMARY KEY,
+  state           TEXT    NOT NULL,                     -- ok | failing (checks) or sent (alerts)
+  detail          TEXT,
+  changed_at      TEXT    NOT NULL,
+  alerted_at      TEXT
+);

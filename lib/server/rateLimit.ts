@@ -15,6 +15,7 @@ export const LIMITS = {
   mfa: { limit: 30, windowMs: 10 * 60_000 }, // codes per IP (accounts also have their own lockout)
   demo: { limit: 10, windowMs: 60 * 60_000 }, // "Request a demo"
   signup: { limit: 10, windowMs: 60 * 60_000 }, // creating an organisation
+  clientError: { limit: 30, windowMs: 10 * 60_000 }, // error reports from browsers
 } satisfies Record<string, Limit>;
 
 const MAX_KEYS = 50_000;
