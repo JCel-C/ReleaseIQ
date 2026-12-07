@@ -25,7 +25,9 @@ Everyone signs in with GitHub or Microsoft plus MFA; sessions end after 30 minut
 
 | System | Gives access to | Who may have it | Control |
 |---|---|---|---|
-| Production server (today: the PC running Docker) and its disk | Database, backups, `.env.local` | Service owner | Disk encryption (BitLocker), OS account with a strong password and MFA/Windows Hello, screen lock, no other users |
+| Azure subscription (resource group `rg-releaseiq-prod`: VM, data disk, Key Vault, backup storage) | Database, backups, all settings | Service owner (Owner role) | Entra ID account with MFA; no inbound ports; Key Vault and storage by role only (no keys); Owner kept to named people; Activity log reviewed quarterly |
+| GitHub `production` environment | Deploy, roll back, restore on the VM (OIDC, no stored password) | Service owner as required reviewer | Every run needs approval; only `main` and `v*` tags may deploy |
+| Desktop PC (until moving day, then development only) | A copy of the database, backups, `.env.local` | Service owner | Disk encryption (BitLocker), OS account with a strong password and MFA/Windows Hello, screen lock, no other users |
 | `PLATFORM_ADMINS` | Platform console: every organisation's name, plan, usage; plan changes, suspension, MFA resets, data export, deletion | Service owner, named support staff | Listed by login in `.env.local`; every action audited in the organisation's log |
 | GitHub (JCel-C/ReleaseIQ) | Source code, CI, releases, the OAuth App and its secret | Engineers | Organisation/account MFA; branch protection on `main` (PR + passing checks); admin only for the owner |
 | Cloudflare | DNS, tunnel, TLS | Service owner | MFA; tunnel token only in `.env.local` |

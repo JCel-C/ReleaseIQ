@@ -39,3 +39,20 @@ jobs:
         run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+
+  azure:
+    name: Azure deployment files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Compile the Bicep template
+        run: az bicep build --file deploy/azure/main.bicep --stdout > /dev/null
+      - name: Lint the shell scripts
+        run: shellcheck -S warning deploy/azure/riq.sh deploy/azure/cloud-init.sh
+      - name: Validate the compose file
+        run: |
+          sudo mkdir -p /srv/releaseiq/config && sudo touch /srv/releaseiq/config/app.env /srv/releaseiq/config/tunnel.env
+          RELEASEIQ_IMAGE=example/releaseiq:test docker compose -f deploy/azure/compose.yml config --quiet

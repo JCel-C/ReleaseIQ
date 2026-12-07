@@ -27,7 +27,7 @@ Left out: encrypted secrets (GitHub tokens, connector tokens, client secrets, au
    - alerts ReleaseIQ (`ALERT_WEBHOOK_URL`).
 
    GitHub and Stripe calls are best effort: a failure is recorded as a warning and never stops the deletion.
-4. Encrypted backups containing the organisation roll off within the backup retention (14 by default).
+4. Encrypted backups containing the organisation roll off within the backup retention: 14 on the server, 30 days in the off-site copy on Azure (plus a 7-day recovery window), so at most 40 days. The legal pages promise this; change them before lengthening any retention.
 
 Platform admins can schedule a deletion with a shorter grace period, cancel one, or **Delete now** (typing the name again). The Platform console keeps a short record of deletions (organisation name, date, counts; no one's name).
 
