@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/db";
 import { DemoRequestError, saveDemoRequest, validateDemoRequest } from "@/lib/demoRequests";
 import { error, json } from "@/lib/server/http";
+import { rateLimited } from "@/lib/server/rateLimit";
 
 export const runtime = "nodejs";
 
@@ -8,6 +9,8 @@ export const runtime = "nodejs";
 // Public (the home page's "Request a demo"). A filled-in hidden "website" field means a bot: we
 // answer as if it worked and store nothing.
 export async function POST(req: Request) {
+  const limited = rateLimited(req, "demo");
+  if (limited) return limited;
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return error("Send your details as JSON");
   if (typeof body.website === "string" && body.website.trim()) return json({ ok: true }, 201);

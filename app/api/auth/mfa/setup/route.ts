@@ -2,12 +2,15 @@ import { NextResponse } from "next/server";
 import QRCode from "qrcode";
 import { getDb } from "@/lib/db";
 import { beginEnrolment } from "@/lib/auth/sessions";
+import { rateLimited } from "@/lib/server/rateLimit";
 import { authError, pendingSessionId } from "../_shared";
 
 export const runtime = "nodejs";
 
 // POST /api/auth/mfa/setup → a new authenticator secret for this pending login, as a QR code (shown once)
-export async function POST() {
+export async function POST(req: Request) {
+  const limited = rateLimited(req, "mfa");
+  if (limited) return limited;
   const id = await pendingSessionId();
   if (typeof id !== "string") return id;
   try {

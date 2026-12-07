@@ -21,6 +21,9 @@ export const SESSION_MAX_MS = 12 * 3600_000;
 export const IDLE_MS = 30 * 60_000;
 const TOUCH_EVERY_MS = 60_000;
 export const MAX_FAILED = 5;
+/** Wrong codes for one person, across login attempts, before the account pauses. */
+export const ACCOUNT_MAX_FAILED = 10;
+export const ACCOUNT_LOCK_MINUTES = 15;
 const RECOVERY_CODES = 10;
 
 export type MfaLevel = "pending" | "provider" | "totp" | "recovery";
@@ -133,7 +136,20 @@ function satisfied(db: DatabaseSync, sessionId: string, level: MfaLevel, now: nu
   db.prepare(`UPDATE session_state SET mfa = ?, mfa_at = ?, last_seen_at = ?, failed_attempts = 0 WHERE session_id = ?`).run(level, iso(now), iso(now), sessionId);
 }
 
-function failed(db: DatabaseSync, sessionId: string, user: UserRow, st: StateRow, what: string): never {
+/** Throws while the person has had too many wrong codes recently (any login attempt, any browser). */
+function assertAccountNotLocked(db: DatabaseSync, user: UserRow, now: number) {
+  const since = iso(now - ACCOUNT_LOCK_MINUTES * 60_000);
+  const r = db.prepare(`SELECT COUNT(*) AS n, MIN(at) AS first FROM auth_failures WHERE user_id = ? AND at > ?`).get(user.id, since) as unknown as { n: number; first: string | null };
+  if (r.n < ACCOUNT_MAX_FAILED || !r.first) return;
+  const minutes = Math.max(1, Math.ceil((Date.parse(r.first) + ACCOUNT_LOCK_MINUTES * 60_000 - now) / 60_000));
+  throw new AuthError(`Too many wrong codes for this account. Please wait ${minutes} minute${minutes === 1 ? "" : "s"} and try again.`, 429);
+}
+
+function failed(db: DatabaseSync, sessionId: string, user: UserRow, st: StateRow, what: string, now: number): never {
+  db.prepare(`INSERT INTO auth_failures (user_id, at) VALUES (?, ?)`).run(user.id, iso(now));
+  db.prepare(`DELETE FROM auth_failures WHERE at < ?`).run(iso(now - 24 * 3600_000));
+  const recent = (db.prepare(`SELECT COUNT(*) AS n FROM auth_failures WHERE user_id = ? AND at > ?`).get(user.id, iso(now - ACCOUNT_LOCK_MINUTES * 60_000)) as unknown as { n: number }).n;
+  if (recent === ACCOUNT_MAX_FAILED) audit(db, { userId: workspaceOf(db, user), actor: user.login, action: "auth.account_locked", summary: `${user.login}'s account paused for ${ACCOUNT_LOCK_MINUTES} minutes after ${ACCOUNT_MAX_FAILED} wrong codes` });
   const n = st.failed_attempts + 1;
   audit(db, { userId: workspaceOf(db, user), actor: user.login, action: "auth.mfa_failed", summary: `Wrong ${what} for ${user.login} (attempt ${n} of ${MAX_FAILED})` });
   if (n >= MAX_FAILED) {
@@ -148,10 +164,11 @@ function failed(db: DatabaseSync, sessionId: string, user: UserRow, st: StateRow
 /** Finish setting up: the first code proves the app works. Returns the one-time recovery codes. */
 export function confirmEnrolment(db: DatabaseSync, sessionId: string, code: string, now = Date.now()): { recoveryCodes: string[]; next: string | null } {
   const { user, st } = pendingFor(db, sessionId, now);
+  assertAccountNotLocked(db, user, now);
   const m = db.prepare(`SELECT secret_enc, confirmed_at FROM user_mfa WHERE user_id = ?`).get(user.id) as unknown as { secret_enc: string; confirmed_at: string | null } | undefined;
   if (!m || m.confirmed_at) throw new AuthError("Start setting up your authenticator app again.", 409);
   const step = verifyCode(decrypt(m.secret_enc), code, now);
-  if (step === null) failed(db, sessionId, user, st, "authenticator code");
+  if (step === null) failed(db, sessionId, user, st, "authenticator code", now);
   db.prepare(`UPDATE user_mfa SET confirmed_at = ?, last_step = ? WHERE user_id = ?`).run(iso(now), step, user.id);
   const recoveryCodes = newRecoveryCodes(db, user.id);
   satisfied(db, sessionId, "totp", now);
@@ -163,11 +180,12 @@ export function confirmEnrolment(db: DatabaseSync, sessionId: string, code: stri
 /** Verify a returning person: an authenticator code, or one of their recovery codes. */
 export function verifyMfa(db: DatabaseSync, sessionId: string, input: { code?: string; recoveryCode?: string }, now = Date.now()): { next: string | null; recoveryCodesLeft?: number } {
   const { user, st } = pendingFor(db, sessionId, now);
+  assertAccountNotLocked(db, user, now);
   const how = st.method === "github" ? "GitHub" : "Microsoft";
   if (input.recoveryCode) {
     const h = hashCode(input.recoveryCode);
     const r = db.prepare(`UPDATE mfa_recovery_codes SET used_at = ? WHERE user_id = ? AND code_hash = ? AND used_at IS NULL`).run(iso(now), user.id, h);
-    if (!r.changes) failed(db, sessionId, user, st, "recovery code");
+    if (!r.changes) failed(db, sessionId, user, st, "recovery code", now);
     satisfied(db, sessionId, "recovery", now);
     const left = (db.prepare(`SELECT COUNT(*) AS n FROM mfa_recovery_codes WHERE user_id = ? AND used_at IS NULL`).get(user.id) as unknown as { n: number }).n;
     audit(db, { userId: workspaceOf(db, user), actor: user.login, action: "auth.signin", summary: `${user.login} logged in with ${how} and a recovery code (${left} left)` });
@@ -176,7 +194,7 @@ export function verifyMfa(db: DatabaseSync, sessionId: string, input: { code?: s
   const m = db.prepare(`SELECT secret_enc, last_step FROM user_mfa WHERE user_id = ? AND confirmed_at IS NOT NULL`).get(user.id) as unknown as { secret_enc: string; last_step: number } | undefined;
   if (!m) throw new AuthError("Set up your authenticator app first.", 409);
   const step = verifyCode(decrypt(m.secret_enc), input.code ?? "", now, m.last_step);
-  if (step === null) failed(db, sessionId, user, st, "authenticator code");
+  if (step === null) failed(db, sessionId, user, st, "authenticator code", now);
   db.prepare(`UPDATE user_mfa SET last_step = ? WHERE user_id = ?`).run(step, user.id);
   satisfied(db, sessionId, "totp", now);
   audit(db, { userId: workspaceOf(db, user), actor: user.login, action: "auth.signin", summary: `${user.login} logged in with ${how} and an authenticator code` });
@@ -189,6 +207,7 @@ export function resetMfa(db: DatabaseSync, userId: number, actor: string, worksp
   if (!u) throw new AuthError("Person not found", 404);
   db.prepare(`DELETE FROM user_mfa WHERE user_id = ?`).run(userId);
   db.prepare(`DELETE FROM mfa_recovery_codes WHERE user_id = ?`).run(userId);
+  db.prepare(`DELETE FROM auth_failures WHERE user_id = ?`).run(userId); // an admin reset also lifts a lockout
   db.prepare(`DELETE FROM sessions WHERE user_id = ?`).run(userId);
   audit(db, { userId: workspaceId, actor, action: "auth.mfa_reset", subject: u.login, summary: `${actor} reset multi-factor authentication for ${u.login}; they set up an authenticator app again at their next login` });
 }

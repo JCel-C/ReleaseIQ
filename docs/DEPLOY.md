@@ -127,7 +127,37 @@ If the tunnel drops mid-demo, run `.\deploy\start.ps1` (about 30 seconds). As a 
 | No webhook on the repository | You need admin rights on the repo. Status: `GET /api/live/status`. The 2-minute sync still updates the dashboards. |
 | Webhook deliveries fail (red) on GitHub | The URL changed while the app was down. Re-run `start.ps1`; webhooks are re-pointed within 30 seconds. |
 | Score didn't change after a push | Draft PRs aren't scored. Mark the PR ready for review. |
-| Start over with an empty database | `docker compose --profile quick down -v` (deletes the volume), then `start.ps1` |
+| Start over with an empty database | Back up first (`-Backup`), then `docker compose --profile quick down -v` (deletes the volume), then `start.ps1` |
+| Data lost or damaged | `.\deploy\start.ps1 -Restore latest` (section 6) |
+| "Too many attempts. Please wait N minutes" | Rate limit per IP (section 7). Wait, or restart the app to clear the counters |
+
+## 6. Backups and restore
+
+ReleaseIQ backs up its database by itself: **every 24 hours** (and a minute after it starts, if the last backup is older than that). Each backup is:
+
+- a consistent snapshot of the live database (safe while people use the app),
+- checked before it is kept: SQLite integrity and the **audit hash chain**,
+- compressed and **encrypted** (AES-256-GCM) with `BACKUP_KEY`, or `SESSION_SECRET` when that isn't set,
+- written with a manifest (`.json`: time, sizes, SHA-256, checks) to a folder **on this PC, outside Docker** (`.\backups` by default),
+- kept until there are more than 14 (the oldest are removed).
+
+**Keep a copy off this PC.** Set `BACKUP_HOST_DIR` in `.env.local` to a synced or external folder, for example `BACKUP_HOST_DIR=C:\Users\you\OneDrive\ReleaseIQ-backups`, then run `start.ps1`. Also keep `.env.local` (above all `SESSION_SECRET` / `BACKUP_KEY`) in your password manager: backups and stored tokens can't be decrypted without it.
+
+| Task | Command |
+|---|---|
+| Back up now and verify it | `.\deploy\start.ps1 -Backup` |
+| List backups | `.\deploy\start.ps1 -Backups` |
+| Restore the newest (asks you to type RESTORE) | `.\deploy\start.ps1 -Restore latest` |
+| Restore a specific one | `.\deploy\start.ps1 -Restore releaseiq-2026-12-07T02-00-00Z.riqbak` |
+
+A restore first verifies the backup, stops the app, keeps the current database next to it (`releaseiq.db.before-restore-<time>`), restores, and starts the app again. Afterwards, open **Audit** to confirm the chain is intact. `-Check` fails when there's no backup from the last two days. Platform admins see backup health, the newest backups and **Back up now** in the Platform console.
+
+**Test a restore once a month.** `-Backup` already decrypts and checks every new backup; a real restore on a spare PC (copy the folder, same `.env.local`, `-Restore latest`) proves the whole path.
+
+## 7. Security hardening (built in)
+
+- **Security headers** on every response: content security policy (only this site and GitHub avatars), HSTS, no framing (`X-Frame-Options: DENY`, `frame-ancestors 'none'`), `nosniff`, strict referrer and permissions policies (`lib/server/securityHeaders.ts`). `-Check` verifies them through the tunnel.
+- **Rate limits per IP** on login starts, MFA, sign-up and Request a demo (`lib/server/rateLimit.ts`), plus a per-account pause after 10 wrong MFA codes (see `docs/LOGIN.md`). The limiter is in memory, which fits one server; it moves to a shared store if ReleaseIQ ever runs on several.
 
 ## Configuration reference (`.env.local`)
 
@@ -141,3 +171,7 @@ If the tunnel drops mid-demo, run `.\deploy\start.ps1` (about 30 seconds). As a 
 | `SYNC_INTERVAL_SECONDS` | 120 | Background sync interval (minimum 30) |
 | `GITHUB_SCOPES` | `repo read:user` | `repo` includes repository webhooks |
 | `RELEASEIQ_DISABLE_SCHEDULER` | false | Turn off background sync (webhooks still work) |
+| `BACKUP_HOST_DIR` | `.\backups` | Folder on this PC that receives the encrypted backups. Point it at a synced or external folder |
+| `BACKUP_INTERVAL_HOURS` | 24 | How often to back up (0 turns scheduled backups off) |
+| `BACKUP_KEEP` | 14 | How many backups to keep |
+| `BACKUP_KEY` | `SESSION_SECRET` | Separate secret for encrypting backups (at least 32 characters) |

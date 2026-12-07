@@ -24,7 +24,11 @@ ENV NODE_ENV=production \
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/db ./db
-RUN mkdir -p /data && chown node:node /data
+# Backup tool (deploy/start.ps1 -Backup / -Restore): plain JavaScript, Node built-ins only
+COPY --from=build --chown=node:node /app/lib/backup/codec.mjs ./lib/backup/codec.mjs
+COPY --from=build --chown=node:node /app/scripts/backup.mjs ./scripts/backup.mjs
+ENV BACKUP_DIR=/backups
+RUN mkdir -p /data /backups && chown node:node /data /backups
 USER node
 VOLUME ["/data"]
 EXPOSE 3000

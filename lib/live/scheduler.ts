@@ -1,3 +1,4 @@
+import { backupDue, backupIntervalHours, runBackup } from "../backup";
 import { getDb } from "../db";
 import { publicUrl, refreshPublicUrl } from "./publicUrl";
 import { ensureAllWebhooks, pruneSyncRuns, syncRepository } from "./sync";
@@ -6,6 +7,7 @@ import { ensureAllWebhooks, pruneSyncRuns, syncRepository } from "./sync";
  * Background services started once per server (instrumentation.ts):
  *  - discover the tunnel's public URL and (re)point every repository webhook at it
  *  - safety-net sync of every connected repository every SYNC_INTERVAL_SECONDS (default 120)
+ *  - encrypted database backup every BACKUP_INTERVAL_HOURS (default 24; lib/backup)
  */
 const g = globalThis as unknown as { __releaseiqScheduler?: { started: boolean; lastSyncAt: string | null; lastUrl: string | null } };
 const state = (g.__releaseiqScheduler ??= { started: false, lastSyncAt: null, lastUrl: null });
@@ -53,9 +55,23 @@ export function startLiveServices() {
     }
   };
 
+  const backupIfDue = () => {
+    try {
+      if (!backupDue()) return;
+      const b = runBackup(getDb(), { reason: "schedule" });
+      log(`backup ${b.file} (${Math.round(b.bytes / 1024)} KB${b.pruned.length ? `, removed ${b.pruned.length} old` : ""})`);
+    } catch (e) {
+      log(`backup failed: ${e instanceof Error ? e.message : e}`);
+    }
+  };
+
   setTimeout(checkUrl, 2_000);
   setInterval(checkUrl, 30_000).unref();
   setTimeout(syncAll, 15_000);
   setInterval(syncAll, syncInterval() * 1000).unref();
-  log(`live services started (sync every ${syncInterval()}s)`);
+  if (backupIntervalHours() > 0) {
+    setTimeout(backupIfDue, 60_000); // shortly after start, if the last backup is old enough
+    setInterval(backupIfDue, 15 * 60_000).unref(); // checks often, backs up once per interval
+  }
+  log(`live services started (sync every ${syncInterval()}s, backups ${backupIntervalHours() > 0 ? `every ${backupIntervalHours()}h` : "off"})`);
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { githubConfig } from "@/lib/server/config";
 import { randomToken } from "@/lib/server/crypto";
+import { rateLimited } from "@/lib/server/rateLimit";
 import { oauthStateCookie } from "@/lib/server/session";
 
 export const runtime = "nodejs";
@@ -14,6 +15,9 @@ export async function GET(req: Request) {
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   const publicHost = new URL(cfg.appUrl).host;
   if (host && host !== publicHost && cfg.appUrl.startsWith("https://")) return NextResponse.redirect(`${cfg.appUrl}/api/auth/github/login`);
+
+  const limited = rateLimited(req, "signin", { redirectTo: `${cfg.appUrl}/signin` });
+  if (limited) return limited;
 
   const state = randomToken(24);
   const url = new URL("https://github.com/login/oauth/authorize");

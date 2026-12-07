@@ -19,8 +19,12 @@ services:
     environment:
       DATABASE_PATH: /data/releaseiq.db
       TUNNEL_METRICS_URL: http://tunnel:2000   # quick tunnel URL discovery (ignored when PUBLIC_URL is set)
+      BACKUP_DIR: /backups
     volumes:
       - releaseiq-data:/data   # SQLite database survives restarts and rebuilds
+      # Encrypted daily backups land in a folder on this PC, outside Docker. Point BACKUP_HOST_DIR at a
+      # synced or external folder (OneDrive, a NAS, a USB disk) so a copy lives off this machine.
+      - ${BACKUP_HOST_DIR:-./backups}:/backups
     restart: unless-stopped
 
   tunnel:

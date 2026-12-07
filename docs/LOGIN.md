@@ -14,6 +14,8 @@ Every login to ReleaseIQ is confirmed with multi-factor authentication (MFA), fo
      - **First time:** scan a QR code (or type the key), enter the first code, then save **10 one-time recovery codes**. They are shown once and can be downloaded or copied.
      - **Lost phone:** use a recovery code; each works once.
      - **Five wrong codes** end the login attempt (`auth.mfa_locked`).
+     - **Ten wrong codes in 15 minutes**, across login attempts, browsers and networks, pause the account for 15 minutes, even for the right code or a recovery code (`auth.account_locked`, table `auth_failures`). An admin's MFA reset lifts the pause.
+   - **Rate limits per IP** (`lib/server/rateLimit.ts`): 20 login starts and 30 MFA requests per 10 minutes. Over the limit, people see "Too many attempts. Please wait N minutes" (429 with `Retry-After`, or back on `/signin` with the message).
 
 Until MFA is done, the session is *pending*. It can't open any page or API except the MFA step. The app pages send it to `/signin/mfa`.
 
@@ -53,6 +55,7 @@ A reset removes the authenticator app and recovery codes and logs the person out
 | Logged in, including how (authenticator code, recovery code with how many are left, or Microsoft MFA) | `auth.signin` |
 | Wrong code | `auth.mfa_failed` |
 | Too many wrong codes | `auth.mfa_locked` |
+| Account paused (10 wrong codes in 15 minutes) | `auth.account_locked` |
 | Reset | `auth.mfa_reset` |
 | Log out | `auth.signout` |
 
