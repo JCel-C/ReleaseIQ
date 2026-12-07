@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { appConfig } from "@/lib/github/app";
 import { githubConfig } from "@/lib/server/config";
 import { randomToken } from "@/lib/server/crypto";
 import { rateLimited } from "@/lib/server/rateLimit";
@@ -23,7 +24,8 @@ export async function GET(req: Request) {
   const url = new URL("https://github.com/login/oauth/authorize");
   url.searchParams.set("client_id", cfg.clientId);
   url.searchParams.set("redirect_uri", cfg.redirectUri);
-  url.searchParams.set("scope", cfg.scopes);
+  // A GitHub App's login has no scopes (the app's permissions apply); an OAuth App needs them.
+  if (!appConfig().configured) url.searchParams.set("scope", cfg.scopes);
   url.searchParams.set("state", state);
   url.searchParams.set("allow_signup", "false");
   // Without this GitHub silently reuses whichever account is logged in on github.com, so logging out of

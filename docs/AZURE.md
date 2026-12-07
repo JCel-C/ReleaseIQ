@@ -81,6 +81,8 @@ az login
 
 The script copies every setting from `.env.local` except the desktop-only ones (`BACKUP_HOST_DIR` and similar). It also sets `LEGAL_HOSTING` to "Microsoft Azure, South Africa North region (Johannesburg)" for the sub-processor list, unless you already set it. Values go straight to Key Vault and are never printed.
 
+If you've set up the GitHub App (`docs/GITHUB_INTEGRATION.md`), `GITHUB_APP_PRIVATE_KEY` goes across as its one-line base64 form, like any other value.
+
 **`SESSION_SECRET` and `BACKUP_KEY` must stay exactly as they are.** Stored connector tokens and your backups are encrypted with them.
 
 Change one value later with:
@@ -145,4 +147,4 @@ Everything goes through Actions → **Deploy** → Run workflow:
 
 ## Staging (later)
 
-Deploy the same template to `rg-releaseiq-staging` with `-p name=riq-stg githubEnvironment=staging`, plus its own Cloudflare tunnel hostname and its own Key Vault values (a different `SESSION_SECRET`, a separate GitHub OAuth app). Then add a `staging` environment in GitHub. The workflow currently targets `production`; adding staging is one input.
+Deploy the same template to `rg-releaseiq-staging` with `-p name=riq-stg githubEnvironment=staging`, plus its own Cloudflare tunnel hostname and its own Key Vault values (a different `SESSION_SECRET`, a separate GitHub App). Then add a `staging` environment in GitHub. The workflow currently targets `production`; adding staging is one input.

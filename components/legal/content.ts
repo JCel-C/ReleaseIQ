@@ -165,6 +165,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
           [
             "**riq_session:** keeps you logged in. It ends when you close the browser, and after 30 minutes without activity.",
             "**riq_oauth_state, riq_ms_state:** protect sign-in with GitHub or Microsoft (10 minutes).",
+            "**riq_gh_install:** protects adding the ReleaseIQ GitHub App to your GitHub organisation (10 minutes).",
             "**riq_repos:** remembers which repositories you chose to view.",
           ],
           "There are no analytics, advertising or third-party tracking cookies.",
@@ -259,7 +260,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
         { id: "data", heading: "Data protection", body: [[
           "Each organisation's data is separated in every query.",
           "TLS encryption in transit; tokens and secrets for connected tools encrypted at rest with AES-256-GCM and never shown again.",
-          "Least-privilege access to your tools. ReleaseIQ doesn't store your source code, apart from dependency manifests and .releaseiq.yml.",
+          "Least-privilege access to your tools. On GitHub, your organisation installs the ReleaseIQ GitHub App on the repositories it chooses, with read-only permissions and tokens that expire after an hour; you can remove it from GitHub at any time. ReleaseIQ doesn't store your source code, apart from dependency manifests and .releaseiq.yml.",
           "No analytics or advertising trackers; error reports are scrubbed of credentials and email addresses.",
         ]] },
         { id: "integrity", heading: "Audit and integrity", body: [[

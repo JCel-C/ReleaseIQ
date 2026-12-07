@@ -307,6 +307,22 @@ CREATE TABLE IF NOT EXISTS repository_webhooks (
   updated_at       TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
+-- GitHub App installations a workspace added (lib/github/app.ts). The installation on a repository's
+-- owner is used to read it; GitHub sends installation webhooks by installation id.
+CREATE TABLE IF NOT EXISTS github_installations (
+  user_id              INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,  -- workspace
+  installation_id      INTEGER NOT NULL,
+  account_login        TEXT    NOT NULL,
+  account_type         TEXT    NOT NULL,   -- Organization | User
+  repository_selection TEXT    NOT NULL,   -- all | selected
+  suspended_at         TEXT,
+  added_by             TEXT,
+  created_at           TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at           TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (user_id, installation_id)
+);
+CREATE INDEX IF NOT EXISTS idx_github_installations_id ON github_installations(installation_id);
+
 -- ---------------------------------------------------------------------------
 -- Governance (lib/governance): policies, approvals, tamper-evident audit log.
 -- ---------------------------------------------------------------------------

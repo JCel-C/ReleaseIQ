@@ -31,6 +31,7 @@ export const SCOPED_TABLES: ScopedTable[] = [
   { table: "legal_acceptances", where: `user_id IN ${PEOPLE}` },
   { table: "repositories", where: `user_id = ?` },
   { table: "repository_webhooks", where: REPOS },
+  { table: "github_installations", where: `user_id = ?` },
   { table: "repository_methodology", where: REPOS },
   { table: "repository_manifests", where: REPOS },
   { table: "sync_runs", where: REPOS },

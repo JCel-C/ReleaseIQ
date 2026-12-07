@@ -2,7 +2,7 @@ import { getDb } from "@/lib/db";
 import { getRepository, hasRunningSync } from "@/lib/db/queries";
 import { error, json, parseId, withUser } from "@/lib/server/http";
 import { importRepository } from "@/lib/server/importer";
-import { githubFor } from "@/lib/server/session";
+import { accessForRepo, installHint } from "@/lib/github/app";
 import { publish } from "@/lib/live/bus";
 import { audit } from "@/lib/governance/audit";
 import { syncApprovals } from "@/lib/governance/store";
@@ -24,8 +24,9 @@ export const POST = withUser(async (user, req: Request, { params }: Ctx) => {
   const scope = { pulls: body.pulls !== false, commits: body.commits !== false, releases: body.releases !== false, manifests: body.manifests !== false };
   if (!scope.pulls && !scope.commits && !scope.releases) return error("Select at least one of pulls, commits, releases");
 
-  const gh = githubFor(user.id);
-  if (!gh) return error("GitHub is not connected", 401);
+  const access = await accessForRepo(db, { ...repo, user_id: user.id });
+  if (!access) return error(`GitHub is not connected.${installHint(repo.full_name)}`, 401);
+  const gh = access.client;
 
   const result = await importRepository(db, gh, repo, scope);
   audit(db, { userId: user.id, actor: user.login, action: result.status === "succeeded" ? "sync.import" : "sync.failed", repositoryId: repo.id, subject: repo.full_name, summary: result.status === "succeeded" ? `Imported ${result.pulls} PRs, ${result.commits} commits, ${result.releases} releases (${result.assessments?.assessed ?? 0} assessed)` : `Import failed: ${result.error}` });

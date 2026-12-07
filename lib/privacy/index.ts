@@ -6,7 +6,9 @@ import { createZip } from "../delivery/zip";
 import { audit, erasureDigest, type ErasedLink } from "../governance/audit";
 import { publish } from "../live/bus";
 import { clientForUser } from "../live/sync";
+import { appConfig, deleteInstallation, listInstallations, workspacesForInstallation } from "../github/app";
 import { removeWebhook } from "../live/webhooks";
+import { GitHubError } from "../server/github";
 import { sendAlert } from "../monitoring/alerts";
 import { consoleUrl } from "../monitoring/capture";
 import { isPlatformAdmin, orgOf, type Organization } from "../org";
@@ -196,9 +198,20 @@ export async function purgeOrganisation(db: DatabaseSync, deletionId: number, ac
   const gh = clientForUser(db, ownerId);
   const repos = db.prepare(`SELECT r.id, r.full_name, w.hook_id FROM repositories r LEFT JOIN repository_webhooks w ON w.repository_id = r.id WHERE r.user_id = ?`).all(ownerId) as unknown as { id: number; full_name: string; hook_id: number | null }[];
   for (const r of repos) {
-    if (!gh) break;
+    if (!gh || !r.hook_id) continue; // repositories read through the GitHub App have no repository webhook
     const err = await removeWebhook(gh, r.full_name, r.hook_id);
     if (err) warnings.push(`GitHub webhook on ${r.full_name}: ${err}`);
+  }
+  // Uninstall the GitHub App where no other workspace still uses that installation.
+  if (appConfig().configured) {
+    for (const i of listInstallations(db, ownerId)) {
+      if (workspacesForInstallation(db, i.installation_id).some((w) => w !== ownerId)) continue;
+      try {
+        await deleteInstallation(i.installation_id);
+      } catch (e) {
+        if (!(e instanceof GitHubError && e.status === 404)) warnings.push(`GitHub App on ${i.account_login}: ${e instanceof Error ? e.message : e}`);
+      }
+    }
   }
   // 2. End the subscription now (Stripe keeps its own financial records).
   const b = db.prepare(`SELECT subscription_id, status FROM org_billing WHERE org_id = ?`).get(d.org_id) as unknown as { subscription_id: string | null; status: string | null } | undefined;

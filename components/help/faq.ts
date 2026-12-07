@@ -37,7 +37,12 @@ export const FAQ: FaqSection[] = [
       {
         id: "connect",
         q: "How do I connect a repository?",
-        a: "Open [Connect repository](/connect), sign in with GitHub if you haven't, and pick a repository. ReleaseIQ imports its pull requests, commits and releases, scores them, and adds a webhook so new changes are scored as they happen. Adding the webhook needs admin rights on the repository.",
+        a: "Open [Connect repository](/connect) and choose **Add the GitHub App**. GitHub asks which organisation and which repositories ReleaseIQ may read; it only gets read access. Back in ReleaseIQ, pick the repositories to connect. ReleaseIQ imports their pull requests, commits and releases, scores them, and scores new changes as they happen. If your GitHub organisation only lets owners install apps, GitHub sends them a request to approve.",
+      },
+      {
+        id: "github-app-access",
+        q: "What can ReleaseIQ see on GitHub?",
+        a: "Only the repositories your GitHub organisation chose when it installed the ReleaseIQ GitHub App, with read-only access to code, pull requests, Actions runs and deployments. It can't change anything on GitHub. Its tokens belong to your organisation and expire after an hour. To change the repositories or remove the app, use **Manage on GitHub** on the [Connect repository](/connect) page.",
       },
       {
         id: "pick-repos",
