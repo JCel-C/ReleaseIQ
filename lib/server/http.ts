@@ -4,9 +4,10 @@ import type { Viewer } from "../team";
 import { currentViewer } from "./session";
 import { getDb } from "../db";
 import { orgState } from "../org";
+import { captureError } from "../monitoring/capture";
 
 /** Changes still allowed when an organisation is read-only (trial over, subscription lapsed or suspended): paying is one of them. */
-const READ_ONLY_ALLOWED = [/^\/api\/auth\//, /^\/api\/org(\/|$)/, /^\/api\/billing\//, /^\/api\/platform(\/|$)/, /^\/api\/repo-scope$/, /^\/api\/notifications/, /^\/api\/team\/\d+\/reset-mfa$/];
+const READ_ONLY_ALLOWED = [/^\/api\/auth\//, /^\/api\/org(\/|$)/, /^\/api\/billing\//, /^\/api\/platform(\/|$)/, /^\/api\/repo-scope$/, /^\/api\/legal\//, /^\/api\/notifications/, /^\/api\/team\/\d+\/reset-mfa$/];
 
 export function json<T>(data: T, status = 200) {
   return NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -35,6 +36,8 @@ export function withUser<A extends unknown[]>(handler: (user: Viewer, ...args: A
     } catch (e) {
       if (e instanceof GitHubError) return error(e.message, e.status === 401 ? 401 : 502, { github: true, rateLimitResetAt: e.rateLimitResetAt });
       console.error("[releaseiq]", e);
+      const req = args[0] instanceof Request ? args[0] : null;
+      captureError(e, { source: "server", route: req ? `${req.method} ${new URL(req.url).pathname}` : null });
       return error(e instanceof Error ? e.message : "Unexpected error", 500);
     }
   };

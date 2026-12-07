@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { handleStripeEvent, type StripeEvent } from "@/lib/billing";
 import { stripeConfig, verifyStripeSignature } from "@/lib/billing/stripe";
+import { captureError } from "@/lib/monitoring/capture";
 import { rateLimited } from "@/lib/server/rateLimit";
 
 export const runtime = "nodejs";
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ received: true, ...r });
   } catch (e) {
     // 500 makes Stripe retry later (the event isn't recorded, so the retry is processed in full).
-    console.error("[releaseiq] Stripe webhook failed", e);
+    captureError(e, { source: "server", route: "POST /api/billing/webhook" });
     return NextResponse.json({ error: "Couldn't process the event" }, { status: 500 });
   }
 }

@@ -185,6 +185,8 @@ if ($Check) {
   if (-not $h.backup.scheduled) { Write-Bad "Scheduled backups are off (BACKUP_INTERVAL_HOURS=0)"; $fail++ }
   elseif ($h.backup.stale) { Write-Bad "No recent backup (last: $(if ($h.backup.lastAt) { $h.backup.lastAt } else { 'never' })). Run: .\deploy\start.ps1 -Backup"; $fail++ }
   else { Write-Ok "Backups: $($h.backup.count) kept, last $($h.backup.lastAt) (folder $env:BACKUP_HOST_DIR)" }
+  if ($h.monitoring.alertsConfigured) { Write-Ok "Alerts go to your ALERT_WEBHOOK_URL channel (test it in the Platform console)" } else { Write-Host "  [NOTE] No alert channel: set ALERT_WEBHOOK_URL (Slack, Teams or Discord webhook) in .env.local" -ForegroundColor Yellow }
+  if ($h.monitoring.heartbeatConfigured) { Write-Ok "Heartbeat configured (an outside service notices if this PC goes quiet)" } else { Write-Host "  [NOTE] No heartbeat: set HEARTBEAT_URL so you hear about it when this PC is off (docs/MONITORING.md)" -ForegroundColor Yellow }
   if ($h.scheduler.started) { Write-Ok "Background sync running every $($h.scheduler.intervalSeconds)s (last: $($h.scheduler.lastSyncAt))" } else { Write-Bad "Background sync not started"; $fail++ }
   Write-Host ""
   if ($fail -eq 0) { Write-Host "All checks passed. Now run the demo script in docs/DEPLOY.md (section 4)." -ForegroundColor Green } else { Write-Host "$fail check(s) failed." -ForegroundColor Red; exit 1 }

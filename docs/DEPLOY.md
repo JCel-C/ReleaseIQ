@@ -159,7 +159,15 @@ A restore first verifies the backup, stops the app, keeps the current database n
 - **Security headers** on every response: content security policy (only this site and GitHub avatars), HSTS, no framing (`X-Frame-Options: DENY`, `frame-ancestors 'none'`), `nosniff`, strict referrer and permissions policies (`lib/server/securityHeaders.ts`). `-Check` verifies them through the tunnel.
 - **Rate limits per IP** on login starts, MFA, sign-up and Request a demo (`lib/server/rateLimit.ts`), plus a per-account pause after 10 wrong MFA codes (see `docs/LOGIN.md`). The limiter is in memory, which fits one server; it moves to a shared store if ReleaseIQ ever runs on several.
 
-## Billing with Stripe (optional)
+## 8. Monitoring and alerts
+
+Set `ALERT_WEBHOOK_URL` (Slack, Teams or Discord) and `HEARTBEAT_URL` (Healthchecks.io) in `.env.local`, so you hear about outages, failed backups, broken syncs and new errors before customers do. Setup takes 5 minutes; see `docs/MONITORING.md`. Then send a test alert from **Platform console → Monitoring**.
+
+## 9. Legal pages
+
+Terms, Privacy Policy, DPA, sub-processors and the security page are live at `/legal/*`. Put your company's legal name, registration details, contact email and governing law in `.env.local` (`LEGAL_*`, see `docs/LEGAL.md`), and have counsel review the documents.
+
+## 10. Billing with Stripe (optional)
 
 Set the `STRIPE_*` variables and add a Stripe webhook endpoint at `https://<your URL>/api/billing/webhook`; organisations can then subscribe to Team or Business by card and manage billing themselves. Without them, plans are requested and set by hand. Step-by-step: `docs/BILLING.md`.
 
@@ -179,4 +187,7 @@ Set the `STRIPE_*` variables and add a Stripe webhook endpoint at `https://<your
 | `BACKUP_INTERVAL_HOURS` | 24 | How often to back up (0 turns scheduled backups off) |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_TEAM`, `STRIPE_PRICE_BUSINESS` | – | Card payments for Team and Business (`docs/BILLING.md`). Optional: `STRIPE_PRICE_TEAM_YEARLY`, `STRIPE_PRICE_BUSINESS_YEARLY`, `STRIPE_AUTOMATIC_TAX` |
 | `BACKUP_KEEP` | 14 | How many backups to keep |
+| `ALERT_WEBHOOK_URL` | – | Where alerts go (Slack, Teams, Discord or any JSON webhook); see `docs/MONITORING.md` |
+| `HEARTBEAT_URL` | – | Outside heartbeat (Healthchecks.io etc.), pinged every 5 minutes |
+| `LEGAL_COMPANY_NAME`, `LEGAL_COMPANY_DETAILS`, `LEGAL_CONTACT_EMAIL`, `LEGAL_SECURITY_EMAIL`, `LEGAL_GOVERNING_LAW`, `LEGAL_HOSTING` | – | Company details shown in the legal pages (`docs/LEGAL.md`) |
 | `BACKUP_KEY` | `SESSION_SECRET` | Separate secret for encrypting backups (at least 32 characters) |
