@@ -6,6 +6,10 @@ import { canonicalJson } from "../delivery/evidence";
  * Tamper-evident audit log. Every event is chained to the previous one:
  *   hash = sha256(prev_hash + canonical JSON of the event)
  * so changing or deleting any row breaks verification from that row on.
+ *
+ * The one sanctioned removal is deleting an organisation (lib/privacy): its events are removed and
+ * only their chain links are kept in audit_erasures, sealed by a digest in the organisation.deleted
+ * event. Verification walks those links, so the chain still proves nothing else was touched.
  */
 
 export const GENESIS = "0".repeat(64);
@@ -43,7 +47,7 @@ export const chainHash = (prev: string, e: Parameters<typeof body>[0]) => create
 /** Append one event. Never throws: auditing must not break the action being audited. */
 export function audit(db: DatabaseSync, e: AuditInput): AuditRow | null {
   try {
-    const last = db.prepare(`SELECT hash FROM audit_events ORDER BY id DESC LIMIT 1`).get() as unknown as { hash: string } | undefined;
+    const last = chainHead(db);
     const row = {
       at: e.at ?? new Date().toISOString(),
       user_id: e.userId,
@@ -54,7 +58,7 @@ export function audit(db: DatabaseSync, e: AuditInput): AuditRow | null {
       summary: e.summary,
       details: canonicalJson(e.details ?? {}, 0).trim(),
     };
-    const prev = last?.hash ?? GENESIS;
+    const prev = last ?? GENESIS;
     const hash = chainHash(prev, row);
     const res = db
       .prepare(`INSERT INTO audit_events (at, user_id, actor, action, repository_id, subject, summary, details, prev_hash, hash) VALUES (?,?,?,?,?,?,?,?,?,?)`)
@@ -66,24 +70,62 @@ export function audit(db: DatabaseSync, e: AuditInput): AuditRow | null {
   }
 }
 
+/** The newest link in the chain: the last event, or the last erased event's link if that is newer. */
+function chainHead(db: DatabaseSync): string | null {
+  const r = db.prepare(`SELECT hash FROM (SELECT id, hash FROM audit_events UNION ALL SELECT event_id AS id, hash FROM audit_erasures) ORDER BY id DESC LIMIT 1`).get() as unknown as { hash: string } | undefined;
+  return r?.hash ?? null;
+}
+
+export interface ErasedLink {
+  event_id: number;
+  prev_hash: string;
+  hash: string;
+}
+
+/** Seal for a batch of erased events (recorded in the organisation.deleted event's details). */
+export const erasureDigest = (links: ErasedLink[]) =>
+  createHash("sha256").update([...links].sort((a, b) => a.event_id - b.event_id).map((l) => `${l.event_id}:${l.prev_hash}:${l.hash}`).join("\n")).digest("hex");
+
 export interface ChainVerification {
   ok: boolean;
   checked: number;
+  /** Events removed when an organisation was deleted (links verified, content gone by design). */
+  erased: number;
   brokenAt: number | null;
   reason?: string;
   head: string | null;
 }
 
-/** Recompute the whole chain. */
+/** Recompute the whole chain, including the links of erased events and the seal of each erasure. */
 export function verifyAuditChain(db: DatabaseSync): ChainVerification {
   const rows = db.prepare(`SELECT * FROM audit_events ORDER BY id`).all() as unknown as AuditRow[];
+  const erased = db.prepare(`SELECT event_id, prev_hash, hash, deletion_id FROM audit_erasures ORDER BY event_id`).all() as unknown as (ErasedLink & { deletion_id: number })[];
+  const head = chainHead(db);
+  const fail = (brokenAt: number, reason: string): ChainVerification => ({ ok: false, checked: rows.length, erased: erased.length, brokenAt, reason, head });
   let prev = GENESIS;
-  for (const r of rows) {
-    if (r.prev_hash !== prev) return { ok: false, checked: rows.length, brokenAt: r.id, reason: "An earlier event was removed or altered (link mismatch).", head: rows.at(-1)?.hash ?? null };
-    if (chainHash(prev, r) !== r.hash) return { ok: false, checked: rows.length, brokenAt: r.id, reason: "This event's content was altered after it was recorded.", head: rows.at(-1)?.hash ?? null };
+  let i = 0;
+  let j = 0;
+  while (i < rows.length || j < erased.length) {
+    if (j < erased.length && (i >= rows.length || erased[j].event_id < rows[i].id)) {
+      const e = erased[j++];
+      if (e.prev_hash !== prev) return fail(e.event_id, "An event was removed or altered around a deleted organisation's records (link mismatch).");
+      prev = e.hash;
+      continue;
+    }
+    const r = rows[i++];
+    if (r.prev_hash !== prev) return fail(r.id, "An earlier event was removed or altered (link mismatch).");
+    if (chainHash(prev, r) !== r.hash) return fail(r.id, "This event's content was altered after it was recorded.");
     prev = r.hash;
   }
-  return { ok: true, checked: rows.length, brokenAt: null, head: rows.at(-1)?.hash ?? null };
+  // Each erasure batch must match the seal recorded when the organisation was deleted.
+  const batches = new Map<number, ErasedLink[]>();
+  for (const e of erased) batches.set(e.deletion_id, [...(batches.get(e.deletion_id) ?? []), e]);
+  for (const [deletionId, links] of batches) {
+    const sealed = rows.find((r) => r.action === "organisation.deleted" && (JSON.parse(r.details) as { deletionId?: number }).deletionId === deletionId);
+    const digest = sealed ? (JSON.parse(sealed.details) as { erasureDigest?: string }).erasureDigest : undefined;
+    if (digest !== erasureDigest(links)) return fail(links[0].event_id, "The record of a deleted organisation's audit events doesn't match its seal.");
+  }
+  return { ok: true, checked: rows.length, erased: erased.length, brokenAt: null, head };
 }
 
 export interface AuditQuery {

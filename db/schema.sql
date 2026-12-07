@@ -691,3 +691,28 @@ CREATE TABLE IF NOT EXISTS stripe_events (
   outcome         TEXT,
   received_at     TEXT    NOT NULL
 );
+
+-- Organisation deletion (lib/privacy): requested by the owner or ReleaseIQ, carried out after a grace period.
+CREATE TABLE IF NOT EXISTS org_deletions (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  org_id          INTEGER NOT NULL,          -- no foreign key: the record outlives the organisation
+  owner_user_id   INTEGER NOT NULL,
+  org_name        TEXT    NOT NULL,
+  requested_by    TEXT,                      -- cleared once the deletion is done
+  requested_at    TEXT    NOT NULL,
+  delete_after    TEXT    NOT NULL,
+  cancelled_by    TEXT,
+  cancelled_at    TEXT,
+  completed_at    TEXT,
+  result          TEXT                       -- JSON: rows deleted, audit events erased, warnings
+);
+CREATE INDEX IF NOT EXISTS idx_org_deletions_pending ON org_deletions(delete_after) WHERE cancelled_at IS NULL AND completed_at IS NULL;
+
+-- Audit events erased when an organisation is deleted. Only the chain links are kept (no content), so
+-- the hash chain still verifies; each batch is sealed by a digest in the organisation.deleted event.
+CREATE TABLE IF NOT EXISTS audit_erasures (
+  event_id        INTEGER PRIMARY KEY,       -- the erased audit_events.id
+  prev_hash       TEXT    NOT NULL,
+  hash            TEXT    NOT NULL,
+  deletion_id     INTEGER NOT NULL
+);

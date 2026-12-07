@@ -28,7 +28,7 @@ export function AuditView({ events, verification, owner, filter }: { events: Aud
           <div className="flex-1">
             <strong>{verification.ok ? "Integrity verified." : "Integrity check failed."}</strong>{" "}
             {verification.ok
-              ? `All ${verification.checked} events are hash-chained and unaltered. Each entry's SHA-256 covers its content and the previous entry, so any edit or deletion is detectable.`
+              ? `All ${verification.checked} events are hash-chained and unaltered. Each entry's SHA-256 covers its content and the previous entry, so any edit or deletion is detectable.${verification.erased ? ` ${verification.erased} event${verification.erased === 1 ? " was" : "s were"} removed when an organisation was deleted; their links are kept and sealed, so the chain still verifies.` : ""}`
               : `Event #${verification.brokenAt}: ${verification.reason} Treat entries from this point as untrusted.`}
             {verification.head && <div className="mt-1 font-mono text-[11px] opacity-70">Chain head: {verification.head}</div>}
           </div>

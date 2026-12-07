@@ -12,6 +12,8 @@ import { isPlatformAdmin, listOrgs, PLANS } from "@/lib/org";
 import { currentViewer } from "@/lib/server/session";
 import { missingLegalDetails } from "@/lib/legal";
 import Link from "next/link";
+import { Deletions } from "@/components/org/Deletions";
+import { listDeletions } from "@/lib/privacy";
 
 export const metadata = { title: "Platform console · ReleaseIQ" };
 export const dynamic = "force-dynamic";
@@ -36,6 +38,7 @@ export default async function Page() {
       )}
       <Monitoring status={monitoringStatus(getDb())} />
       <Backups status={backupStatus()} />
+      <Deletions rows={listDeletions(getDb(), 20)} />
       <DemoRequests requests={demos} />
       <PlatformConsole orgs={orgs} plans={PLANS.map((p) => ({ id: p.id, name: p.name }))} />
     </>

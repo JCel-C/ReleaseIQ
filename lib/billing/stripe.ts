@@ -59,10 +59,10 @@ export class StripeError extends Error {
   }
 }
 
-export async function stripeRequest<T>(cfg: StripeConfig, method: "GET" | "POST", path: string, params: Record<string, unknown> = {}, o: { fetch?: typeof fetch; idempotencyKey?: string } = {}): Promise<T> {
+export async function stripeRequest<T>(cfg: StripeConfig, method: "GET" | "POST" | "DELETE", path: string, params: Record<string, unknown> = {}, o: { fetch?: typeof fetch; idempotencyKey?: string } = {}): Promise<T> {
   if (!cfg.secretKey) throw new StripeError("Stripe isn't set up (STRIPE_SECRET_KEY)", 503);
   const body = formEncode(params);
-  const url = `https://api.stripe.com${path}${method === "GET" && body ? `?${body}` : ""}`;
+  const url = `https://api.stripe.com${path}${method !== "POST" && body ? `?${body}` : ""}`;
   const headers: Record<string, string> = { Authorization: `Bearer ${cfg.secretKey}`, "Stripe-Version": STRIPE_API_VERSION };
   if (method === "POST") headers["Content-Type"] = "application/x-www-form-urlencoded";
   if (o.idempotencyKey) headers["Idempotency-Key"] = o.idempotencyKey;

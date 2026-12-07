@@ -96,7 +96,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
         ] },
         { id: "termination", heading: "14. Ending the agreement", body: [
           "You can stop using ReleaseIQ and cancel at any time. We may end the agreement with 30 days' notice, or straight away if the other party materially breaches it and doesn't fix that within 14 days of notice.",
-          "After the agreement ends you can ask for an export of your data within 30 days. We then delete your organisation's data; copies in encrypted backups roll off within the backup retention period (14 days by default).",
+          "Admins can download all of your organisation's data at any time from the Organisation page, and the owner can delete the organisation there: it becomes read-only and is deleted 14 days later unless an admin cancels. After the agreement ends you can ask for an export of your data within 30 days. We then delete your organisation's data; copies in encrypted backups roll off within the backup retention period (14 days by default).",
         ] },
         { id: "changes", heading: "15. Changes to these Terms", body: [
           "We'll tell you at least 30 days before a material change takes effect, and your organisation's owner will be asked to accept the new version in the app. If you don't agree, you can cancel before it takes effect.",
@@ -145,7 +145,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
         ] },
         { id: "retention", heading: "How long we keep it", body: [
           [
-            "Account and organisation data: while the organisation is active, then deleted within 30 days of it ending.",
+            "Account and organisation data: while the organisation is active, then deleted within 30 days of it ending, or 14 days after the owner deletes the organisation in the app.",
             "Audit log: for the life of the organisation. It is tamper-evident by design, so entries are never edited.",
             "Encrypted backups: the newest 14 (two weeks with daily backups), then overwritten.",
             "Error reports: deleted 90 days after the error was last seen.",
@@ -210,7 +210,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
           "Where personal information is transferred to a country without an adequacy decision, we rely on appropriate safeguards, such as the EU Standard Contractual Clauses (and the UK Addendum), or the conditions of POPIA section 72.",
         ] },
         { id: "deletion", heading: "10. Return and deletion", body: [
-          "When the Terms end, the Customer can export its data for 30 days. We then delete it, unless the law requires us to keep it. Encrypted backups are overwritten within the backup retention period (14 days by default).",
+          "The Customer can export all its data at any time (Organisation page) and its owner can delete the organisation, which happens 14 days later unless cancelled. When the Terms end, the Customer can export its data for 30 days. We then delete it, unless the law requires us to keep it. Encrypted backups are overwritten within the backup retention period (14 days by default).",
         ] },
         { id: "audits", heading: "11. Audits", body: [
           "We make available the information needed to show we comply with this DPA, including security documentation and answers to reasonable security questionnaires. The Customer (or an independent auditor bound by confidentiality) may audit our compliance once a year with 30 days' notice, at its own cost, in a way that doesn't disrupt the service or other customers.",
@@ -221,7 +221,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
             "Encryption in transit (TLS through Cloudflare); stored credentials encrypted with AES-256-GCM; backups encrypted with AES-256-GCM.",
             "Multi-factor authentication for every user; sessions end after 30 minutes idle and 12 hours at most; accounts pause after repeated wrong codes; per-IP rate limits on sign-in.",
             "Role-based access within each organisation; organisations' data separated in every query.",
-            "Tamper-evident, hash-chained audit log of significant actions, which is never edited or deleted.",
+            "Tamper-evident, hash-chained audit log of significant actions, which is never edited. When an organisation is deleted, its entries are removed and only their hash links are kept (sealed), so the log still verifies.",
             "Daily encrypted backups, checked before they are kept, and a tested restore procedure.",
             "Monitoring of availability, backups, integrations and errors, with alerts; error reports scrubbed of credentials and email addresses.",
             "Security headers (content security policy, HSTS, no framing) and least-privilege access to connected tools.",
