@@ -325,6 +325,11 @@ export const FAQ: FaqSection[] = [
         a: "For security, sessions end when you close the browser, after 30 minutes without activity, and 12 hours after you logged in. Log in again to carry on; nothing you did is lost.",
       },
       {
+        id: "security-report",
+        q: "How is ReleaseIQ kept secure, and how do I report a problem?",
+        a: "Every change to ReleaseIQ goes through automated tests, secret scanning, dependency audits and static security analysis before it ships, and dependencies are kept up to date automatically. Access to production is limited to named people with multi-factor authentication, and there's a written incident response plan: we tell you within 48 hours if a breach affects your personal information. The [Security page](/legal/security) has the details. To report a vulnerability, use the contact on that page; please don't post it publicly.",
+      },
+      {
         id: "too-many",
         q: "It says \"Too many attempts\" or \"Too many wrong codes\"",
         a: "To stop people guessing codes, ReleaseIQ pauses logins after too many tries: five wrong codes end a login attempt, and ten wrong codes within 15 minutes pause your account for 15 minutes. Wait for the time shown and try again with a fresh code from your authenticator app. If you can't get in, a workspace admin can use **Reset MFA** on the [Team](/team) page, which also lifts the pause.",

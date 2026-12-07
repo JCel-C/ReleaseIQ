@@ -183,7 +183,9 @@ test("FAQ: unique ids, non-empty answers, and every link points at a real page",
       for (const [, href] of f.a.matchAll(/\]\((\/[^)]*)\)/g)) {
         // Pages live in route groups: app/(app)/… (the app) and app/(public)/… (landing, sign-in)
         const path = href === "/" ? "" : href.split(/[?#]/)[0];
-        const routes = ["app", "app/(app)", "app/(public)"].map((d) => `${d}${path}/page.tsx`);
+        // …or a dynamic segment such as /legal/[slug] (the slug itself is checked by the legal tests)
+        const parent = path.replace(/\/[^/]+$/, "");
+        const routes = ["app", "app/(app)", "app/(public)"].flatMap((d) => [`${d}${path}/page.tsx`, `${d}${parent}/[slug]/page.tsx`]);
         assert.ok(routes.some((r) => existsSync(r)), `${id} links to ${href}, but no page exists for it`);
       }
     }
