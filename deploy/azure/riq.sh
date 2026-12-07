@@ -46,7 +46,11 @@ env_line() {
 }
 
 # ------------------------------------------------------------------ plumbing
-load_conf() { [ -f "$CONF" ] || die "$CONF missing (the VM wasn't set up by main.bicep)"; set -a; . "$CONF"; set +a; }
+load_conf() {
+  [ -f "$CONF" ] || die "$CONF missing (the VM wasn't set up by main.bicep)"
+  # shellcheck source=/dev/null
+  set -a; . "$CONF"; set +a
+}
 compose() { docker compose -p releaseiq -f "$DIR/compose.yml" --env-file "$STATE/image.env" "$@"; }
 current_image() { [ -f "$STATE/image.env" ] && sed -n 's/^RELEASEIQ_IMAGE=//p' "$STATE/image.env" || true; }
 previous_image() { [ -f "$STATE/previous.env" ] && sed -n 's/^RELEASEIQ_IMAGE=//p' "$STATE/previous.env" || true; }
@@ -60,8 +64,8 @@ token() { # managed identity token for a resource (no keys on this machine)
 
 healthy() { curl -fsS --max-time 5 "$LOCAL/api/health" 2>/dev/null | jq -e '.ok == true' >/dev/null 2>&1; }
 wait_healthy() {
-  local i
-  for i in $(seq 1 "${1:-36}"); do healthy && return 0; sleep 5; done
+  local _
+  for _ in $(seq 1 "${1:-36}"); do healthy && return 0; sleep 5; done
   return 1
 }
 
@@ -156,7 +160,8 @@ cmd_deploy() {
     die "There's no database on this server yet. Restore your backup first (action: restore), or deploy with allow_empty to start with no data."
   fi
   cmd_secrets
-  local image="$IMAGE_REPOSITORY:$(image_tag "$version")" prev
+  local image prev
+  image="$IMAGE_REPOSITORY:$(image_tag "$version")"
   prev=$(current_image)
   pull "$image"
   if [ -n "$prev" ] && running; then
