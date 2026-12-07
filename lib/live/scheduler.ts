@@ -1,5 +1,6 @@
 import { backupDue, backupIntervalHours, runBackup } from "../backup";
 import { getDb } from "../db";
+import { runMonitoring } from "../monitoring/checks";
 import { publicUrl, refreshPublicUrl } from "./publicUrl";
 import { ensureAllWebhooks, pruneSyncRuns, syncRepository } from "./sync";
 
@@ -8,6 +9,7 @@ import { ensureAllWebhooks, pruneSyncRuns, syncRepository } from "./sync";
  *  - discover the tunnel's public URL and (re)point every repository webhook at it
  *  - safety-net sync of every connected repository every SYNC_INTERVAL_SECONDS (default 120)
  *  - encrypted database backup every BACKUP_INTERVAL_HOURS (default 24; lib/backup)
+ *  - health checks, alerts and the heartbeat every MONITOR_INTERVAL_SECONDS (default 300; lib/monitoring)
  */
 const g = globalThis as unknown as { __releaseiqScheduler?: { started: boolean; lastSyncAt: string | null; lastUrl: string | null } };
 const state = (g.__releaseiqScheduler ??= { started: false, lastSyncAt: null, lastUrl: null });
@@ -69,6 +71,22 @@ export function startLiveServices() {
   setInterval(checkUrl, 30_000).unref();
   setTimeout(syncAll, 15_000);
   setInterval(syncAll, syncInterval() * 1000).unref();
+  let monitoring = false;
+  const monitor = async () => {
+    if (monitoring) return;
+    monitoring = true;
+    try {
+      await runMonitoring(getDb());
+    } catch (e) {
+      log(`monitoring error: ${e instanceof Error ? e.message : e}`);
+    } finally {
+      monitoring = false;
+    }
+  };
+  const monitorEvery = Math.max(60, Number(process.env.MONITOR_INTERVAL_SECONDS ?? 300) || 300);
+  setTimeout(monitor, 90_000); // after the tunnel URL is known and the first sync ran
+  setInterval(monitor, monitorEvery * 1000).unref();
+
   if (backupIntervalHours() > 0) {
     setTimeout(backupIfDue, 60_000); // shortly after start, if the last backup is old enough
     setInterval(backupIfDue, 15 * 60_000).unref(); // checks often, backs up once per interval

@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { PlatformConsole } from "@/components/org/PlatformConsole";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Backups } from "@/components/org/Backups";
+import { Monitoring } from "@/components/org/Monitoring";
+import { monitoringStatus } from "@/lib/monitoring";
 import { DemoRequests } from "@/components/org/DemoRequests";
 import { backupStatus } from "@/lib/backup";
 import { getDb } from "@/lib/db";
@@ -32,6 +34,7 @@ export default async function Page() {
           </p>
         </div>
       )}
+      <Monitoring status={monitoringStatus(getDb())} />
       <Backups status={backupStatus()} />
       <DemoRequests requests={demos} />
       <PlatformConsole orgs={orgs} plans={PLANS.map((p) => ({ id: p.id, name: p.name }))} />
