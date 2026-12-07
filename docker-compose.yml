@@ -8,6 +8,11 @@
 #   quick  Free Cloudflare quick tunnel (random https://*.trycloudflare.com URL, new on each tunnel restart).
 #          ReleaseIQ discovers the URL itself and re-points its GitHub webhooks at it.
 #   named  Your own Cloudflare tunnel (stable hostname). Set TUNNEL_TOKEN and PUBLIC_URL in .env.local.
+# Explicit project name: keeps container and volume names stable (releaseiq_releaseiq-data) whatever the
+# folder is called or however it is reached (e.g. C:\dev\releaseIQ vs C:\dev\ReleaseIQ), and stops the
+# "project has been loaded without an explicit name" warning.
+name: releaseiq
+
 services:
   releaseiq:
     image: ${RELEASEIQ_IMAGE:-releaseiq:local}
