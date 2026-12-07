@@ -114,6 +114,9 @@ $env:BACKUP_HOST_DIR = if (Get-EnvValue "BACKUP_HOST_DIR") { Get-EnvValue "BACKU
 New-Item -ItemType Directory -Force -Path $env:BACKUP_HOST_DIR | Out-Null
 
 function Invoke-BackupTool([string[]]$ToolArgs) {
+  # Windows PowerShell turns anything docker writes to stderr (even a warning) into an error; with
+  # "Stop" that would end the script before the backup tool runs. Judge success by the exit code.
+  $ErrorActionPreference = "Continue"
   $running = (& docker compose --profile (Get-Profile) ps --status running --services 2>$null) -contains "releaseiq"
   if ($running) { & docker compose --profile (Get-Profile) exec -T releaseiq node --no-warnings scripts/backup.mjs @ToolArgs | Out-Host }
   else { & docker compose --profile (Get-Profile) run --rm --no-deps -T releaseiq node --no-warnings scripts/backup.mjs @ToolArgs | Out-Host }
@@ -134,6 +137,7 @@ if ($Restore) {
   if (-not (Invoke-BackupTool @("verify", $Restore))) { Write-Bad "That backup can't be used; nothing was changed."; exit 1 }
   Write-Host "  This replaces ALL current data with the backup. The current database is kept next to it." -ForegroundColor Yellow
   if ((Read-Host "  Type RESTORE to continue") -cne "RESTORE") { Write-Note "Cancelled; nothing was changed."; exit 0 }
+  $ErrorActionPreference = "Continue"   # docker warnings on stderr must not stop a restore half-way
   & docker compose --profile (Get-Profile) stop releaseiq | Out-Null
   & docker compose --profile (Get-Profile) run --rm --no-deps -T releaseiq node --no-warnings scripts/backup.mjs restore $Restore
   $ok = ($LASTEXITCODE -eq 0)
