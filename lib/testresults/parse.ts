@@ -44,7 +44,7 @@ export const MAX_FAILING = 20;
 
 interface Tag {
   name: string;
-  attrs: Record<string, string>;
+  attrs: Map<string, string>;
   close: boolean;
   selfClose: boolean;
   /** Text right after this tag, up to the next tag (failure messages). */
@@ -57,15 +57,13 @@ const codePoint = (n: number) => (Number.isInteger(n) && n > 0 && n <= 0x10ffff 
 const decode = (s: string) =>
   s.includes("&") ? s.replace(/&(#x[0-9a-f]{1,8}|#\d{1,10}|amp|lt|gt|quot|apos);/gi, (_, e: string) => (e[0] === "#" ? codePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : ENT[e.toLowerCase()])) : s;
 
-/** Attribute names that must never become object keys (prototype pollution). */
-const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const MAX_TEXT = 2000;
 const isNameChar = (c: string) => /[\w:.-]/.test(c);
 const isSpace = (c: string) => c === " " || c === "\n" || c === "\t" || c === "\r";
 
-/** Attributes of one tag body (between the name and ">"), in one pass. */
-function parseAttrs(body: string, from: number): Record<string, string> {
-  const attrs = Object.create(null) as Record<string, string>;
+/** Attributes of one tag body (between the name and ">"), in one pass. A Map, so names from the upload never become object keys. */
+function parseAttrs(body: string, from: number): Map<string, string> {
+  const attrs = new Map<string, string>();
   let j = from;
   const n = body.length;
   while (j < n) {
@@ -93,7 +91,7 @@ function parseAttrs(body: string, from: number): Record<string, string> {
       while (j < n && !isSpace(body[j])) j++;
       value = body.slice(vs, j);
     }
-    if (!UNSAFE_KEYS.has(name)) attrs[name] = decode(value);
+    attrs.set(name, decode(value));
   }
   return attrs;
 }
@@ -155,7 +153,7 @@ function* tags(xml: string): Generator<Tag> {
     if (pending) yield { ...pending, text: decode(pending.text) };
     if (close) depth--;
     const rawName = body.slice(nameStart, k);
-    pending = { name: rawName.slice(rawName.lastIndexOf(":") + 1), attrs: close ? (Object.create(null) as Record<string, string>) : parseAttrs(body, k), close, selfClose, text: "", depth };
+    pending = { name: rawName.slice(rawName.lastIndexOf(":") + 1), attrs: close ? new Map<string, string>() : parseAttrs(body, k), close, selfClose, text: "", depth };
     if (!close && !selfClose) depth++;
   }
   if (pending) yield { ...pending, text: decode(pending.text) };
@@ -199,23 +197,23 @@ export function parseJUnit(xml: string): TestRun {
       if (suiteDepth < 0 || t.depth <= suiteDepth) {
         suiteDepth = t.depth;
         suiteTotals.seen = true;
-        suiteTotals.tests += num(t.attrs.tests) ?? 0;
-        suiteTotals.failed += (num(t.attrs.failures) ?? 0) + (num(t.attrs.errors) ?? 0);
-        suiteTotals.skipped += (num(t.attrs.skipped) ?? num(t.attrs.disabled) ?? 0);
-        suiteTotals.time += num(t.attrs.time) ?? 0;
+        suiteTotals.tests += num(t.attrs.get("tests")) ?? 0;
+        suiteTotals.failed += (num(t.attrs.get("failures")) ?? 0) + (num(t.attrs.get("errors")) ?? 0);
+        suiteTotals.skipped += (num(t.attrs.get("skipped")) ?? num(t.attrs.get("disabled")) ?? 0);
+        suiteTotals.time += num(t.attrs.get("time")) ?? 0;
       }
     } else if (t.name === "testcase") {
       if (t.close) finish();
       else {
         finish();
         sawCase = true;
-        current = { name: t.attrs.name ?? "", classname: t.attrs.classname ?? t.attrs.class ?? null, state: "pass", message: null };
-        duration += num(t.attrs.time) ?? 0;
+        current = { name: t.attrs.get("name") ?? "", classname: t.attrs.get("classname") ?? t.attrs.get("class") ?? null, state: "pass", message: null };
+        duration += num(t.attrs.get("time")) ?? 0;
         if (t.selfClose) finish();
       }
     } else if (current && !t.close && (t.name === "failure" || t.name === "error")) {
       current.state = "fail";
-      current.message ??= t.attrs.message || t.text || t.attrs.type || null;
+      current.message ??= t.attrs.get("message") || t.text || t.attrs.get("type") || null;
     } else if (current && !t.close && t.name === "skipped" && current.state !== "fail") {
       current.state = "skip";
     }
@@ -235,8 +233,8 @@ export function parseCobertura(xml: string): CoverageRun {
     if (t.name !== "coverage" || t.close) continue;
     const a = t.attrs;
     // Counts when present (exact); otherwise the rates, scaled to a per-mille ratio.
-    const lines = ratio(num(a["lines-covered"]), num(a["lines-valid"])) ?? (num(a["line-rate"]) !== null ? { covered: Math.round(num(a["line-rate"])! * 1000), total: 1000 } : null);
-    const branches = ratio(num(a["branches-covered"]), num(a["branches-valid"])) ?? (num(a["branch-rate"]) !== null && num(a["branches-valid"]) !== 0 ? { covered: Math.round(num(a["branch-rate"])! * 1000), total: 1000 } : null);
+    const lines = ratio(num(a.get("lines-covered")), num(a.get("lines-valid"))) ?? (num(a.get("line-rate")) !== null ? { covered: Math.round(num(a.get("line-rate"))! * 1000), total: 1000 } : null);
+    const branches = ratio(num(a.get("branches-covered")), num(a.get("branches-valid"))) ?? (num(a.get("branch-rate")) !== null && num(a.get("branches-valid")) !== 0 ? { covered: Math.round(num(a.get("branch-rate"))! * 1000), total: 1000 } : null);
     return { lines, branches };
   }
   throw new ReportError("No <coverage> element found. Is this a Cobertura XML report?");
@@ -249,10 +247,10 @@ export function parseJaCoCo(xml: string): CoverageRun {
   for (const t of tags(xml)) {
     if (t.name === "report" && !t.close) reportDepth = t.depth;
     else if (t.name === "counter" && !t.close && reportDepth >= 0 && t.depth === reportDepth + 1) {
-      const missed = num(t.attrs.missed) ?? 0;
-      const covered = num(t.attrs.covered) ?? 0;
-      if (t.attrs.type === "LINE") out.lines = ratio(covered, covered + missed);
-      if (t.attrs.type === "BRANCH") out.branches = ratio(covered, covered + missed);
+      const missed = num(t.attrs.get("missed")) ?? 0;
+      const covered = num(t.attrs.get("covered")) ?? 0;
+      if (t.attrs.get("type") === "LINE") out.lines = ratio(covered, covered + missed);
+      if (t.attrs.get("type") === "BRANCH") out.branches = ratio(covered, covered + missed);
     }
   }
   if (reportDepth < 0) throw new ReportError("No <report> element found. Is this a JaCoCo XML report?");
