@@ -71,9 +71,20 @@ export function decideDeployment(input: { settings: ProtectionSettings; environm
 export function parseCallbackUrl(url: unknown, fullName: string): number | null {
   if (typeof url !== "string" || url.length > 300) return null;
   const m = url.match(/^https:\/\/api\.github\.com\/repos\/([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100})\/actions\/runs\/(\d{1,15})\/deployment_protection_rule$/);
-  if (!m || `${m[1]}/${m[2]}`.toLowerCase() !== fullName.toLowerCase()) return null;
+  if (!m || m[1].startsWith(".") || m[2].startsWith(".") || `${m[1]}/${m[2]}`.toLowerCase() !== fullName.toLowerCase()) return null;
   const id = Number(m[3]);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+/**
+ * The callback URL to answer on, rebuilt from GitHub's fixed API host and the checked parts of the stored URL, so
+ * nothing outside api.github.com can ever be requested. Null when the stored URL isn't a valid callback.
+ */
+export function callbackTarget(url: unknown): string | null {
+  if (typeof url !== "string" || url.length > 300) return null;
+  const m = url.match(/^https:\/\/api\.github\.com\/repos\/([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100})\/actions\/runs\/(\d{1,15})\/deployment_protection_rule$/);
+  if (!m || m[1].startsWith(".") || m[2].startsWith(".")) return null;
+  return `https://api.github.com/repos/${encodeURIComponent(m[1])}/${encodeURIComponent(m[2])}/actions/runs/${Number(m[3])}/deployment_protection_rule`;
 }
 
 /** Validates settings from the Organisation page. */

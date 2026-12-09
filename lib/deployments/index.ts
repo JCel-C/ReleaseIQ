@@ -4,7 +4,7 @@ import { getPolicySettings, governanceFor, listSubjects, type Subject } from "..
 import { appConfig, installationFor, installationToken } from "../github/app";
 import { publish } from "../live/bus";
 import { publicUrl } from "../live/publicUrl";
-import { DEFAULT_PROTECTION, decideDeployment, parseCallbackUrl, parseSettings, protects, type MatchedChange, type ProtectionSettings } from "./decide";
+import { DEFAULT_PROTECTION, callbackTarget, decideDeployment, parseCallbackUrl, parseSettings, protects, type MatchedChange, type ProtectionSettings } from "./decide";
 
 export { DEFAULT_PROTECTION, type ProtectionSettings } from "./decide";
 
@@ -172,9 +172,11 @@ function describe(db: DatabaseSync, userId: number, s: Subject): MatchedChange {
 
 /** Answer GitHub on the run's callback URL with an installation token. */
 async function respond(installationId: number, callbackUrl: string, environment: string, state: "approved" | "rejected", comment: string): Promise<{ ok: boolean; status: number; error?: string }> {
+  const target = callbackTarget(callbackUrl);
+  if (!target) return { ok: false, status: 400, error: "Not a GitHub deployment callback URL" };
   try {
     const token = await installationToken(installationId);
-    const res = await fetch(callbackUrl, {
+    const res = await fetch(target, {
       method: "POST",
       headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "ReleaseIQ", "Content-Type": "application/json" },
       body: JSON.stringify({ environment_name: environment, state, comment }),

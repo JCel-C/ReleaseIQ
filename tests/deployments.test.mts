@@ -61,6 +61,10 @@ test("callback URLs must be GitHub's, for the same repository; settings are vali
   assert.equal(dd.parseCallbackUrl("https://evil.example.com/repos/contoso/payments/actions/runs/9001/deployment_protection_rule", "contoso/payments"), null);
   assert.equal(dd.parseCallbackUrl("http://api.github.com/repos/contoso/payments/actions/runs/9001/deployment_protection_rule", "contoso/payments"), null);
   assert.equal(dd.parseCallbackUrl(42, "contoso/payments"), null);
+  assert.equal(dd.parseCallbackUrl("https://api.github.com/repos/../payments/actions/runs/1/deployment_protection_rule", "../payments"), null, "no dot segments");
+  assert.equal(dd.callbackTarget("https://api.github.com/repos/contoso/payments/actions/runs/9001/deployment_protection_rule"), "https://api.github.com/repos/contoso/payments/actions/runs/9001/deployment_protection_rule");
+  assert.equal(dd.callbackTarget("https://api.github.com.evil.example/repos/contoso/payments/actions/runs/9001/deployment_protection_rule"), null);
+  assert.equal(dd.callbackTarget("https://api.github.com/repos/contoso/payments/actions/runs/9001/deployment_protection_rule?x=1"), null);
   assert.equal(typeof dd.parseSettings({ maxWaitHours: 721 }, dd.DEFAULT_PROTECTION), "string");
   assert.equal(typeof dd.parseSettings({ environments: ["prod;rm -rf"] }, dd.DEFAULT_PROTECTION), "string");
   assert.equal(typeof dd.parseSettings({ unknownChanges: "maybe" }, dd.DEFAULT_PROTECTION), "string");
