@@ -2,6 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { audit } from "../governance/audit";
 import { publish } from "../live/bus";
 import { decrypt, encrypt } from "../server/crypto";
+import { azureIterationPlan, flattenIterations, jiraSprintPlan, jiraVersionPlan, type IterationDates, type PlanInfo, type PlanKind } from "./planParse";
 import { levelOf, type TrackerKind, type WorkItemRef, type WorkLevel } from "./refs";
 
 /**
@@ -43,7 +44,7 @@ export class ConnectorError extends Error {
   }
 }
 
-interface Row {
+export interface Row {
   id: number;
   user_id: number;
   kind: TrackerKind;
@@ -70,11 +71,11 @@ const parseProjects = (s: string): string[] => {
   }
 };
 
-const rowOf = (db: DatabaseSync, userId: number, kind: TrackerKind) => db.prepare(`SELECT * FROM work_item_connectors WHERE user_id = ? AND kind = ?`).get(userId, kind) as unknown as Row | undefined;
-const rows = (db: DatabaseSync, userId: number) => db.prepare(`SELECT * FROM work_item_connectors WHERE user_id = ? ORDER BY kind`).all(userId) as unknown as Row[];
+export const rowOf = (db: DatabaseSync, userId: number, kind: TrackerKind) => db.prepare(`SELECT * FROM work_item_connectors WHERE user_id = ? AND kind = ?`).get(userId, kind) as unknown as Row | undefined;
+export const connectorRows = (db: DatabaseSync, userId: number) => db.prepare(`SELECT * FROM work_item_connectors WHERE user_id = ? ORDER BY kind`).all(userId) as unknown as Row[];
 
 export function listConnectors(db: DatabaseSync, userId: number): ConnectorView[] {
-  return rows(db, userId).map((r) => ({
+  return connectorRows(db, userId).map((r) => ({
     id: r.id,
     kind: r.kind,
     baseUrl: r.base_url,
@@ -140,8 +141,10 @@ const authHeader = (r: Row) => {
   return r.username ? `Basic ${Buffer.from(`${r.username}:${secret}`).toString("base64")}` : `Bearer ${secret}`;
 };
 
-async function call(r: Row, path: string): Promise<{ status: number; body: unknown }> {
-  const res = await fetch(`${r.base_url}${path}`, { headers: { Authorization: authHeader(r), Accept: "application/json" }, signal: AbortSignal.timeout(15_000) });
+export async function call(r: Row, path: string, init: { method?: "GET" | "POST"; body?: unknown } = {}): Promise<{ status: number; body: unknown }> {
+  const headers: Record<string, string> = { Authorization: authHeader(r), Accept: "application/json" };
+  if (init.body !== undefined) headers["Content-Type"] = "application/json";
+  const res = await fetch(`${r.base_url}${path}`, { method: init.method ?? "GET", headers, body: init.body === undefined ? undefined : JSON.stringify(init.body), signal: AbortSignal.timeout(15_000) });
   const text = await res.text();
   let body: unknown = null;
   try {
@@ -152,7 +155,7 @@ async function call(r: Row, path: string): Promise<{ status: number; body: unkno
   return { status: res.status, body };
 }
 
-const httpError = (kind: TrackerKind, status: number) =>
+export const httpError = (kind: TrackerKind, status: number) =>
   status === 401 ? `${NAME[kind]} rejected the credentials (401). Check the ${kind === "jira" ? "email and API token" : "personal access token"}.`
   : status === 403 ? `${NAME[kind]} refused access (403). The token needs permission to read work items.`
   : status === 404 ? `Not found (404). Check the ${kind === "jira" ? "Jira site" : "organisation"} URL.`
@@ -195,52 +198,159 @@ const category = (state: string): WorkItem["statusCategory"] => {
   return "doing";
 };
 
-async function fetchJira(r: Row, keys: string[]): Promise<{ items: Omit<WorkItem, "kind" | "missing">[]; missing: string[] }> {
-  const v = r.username ? 3 : 2;
-  const items: Omit<WorkItem, "kind" | "missing">[] = [];
+export type FetchedItem = Omit<WorkItem, "kind" | "missing"> & { plans: PlanInfo[]; planKinds: PlanKind[] };
+
+const today = () => new Date().toISOString().slice(0, 10);
+export const jiraApi = (r: Row) => (r.username ? 3 : 2);
+
+// The sprint field is a custom field whose id differs per Jira site; found once per connector and process.
+const g = globalThis as unknown as { __riqSprintField?: Map<number, { id: string | null; at: number }>; __riqIterations?: Map<string, { dates: Map<string, IterationDates>; at: number }> };
+const sprintFields = (g.__riqSprintField ??= new Map());
+const iterationCache = (g.__riqIterations ??= new Map());
+
+export async function sprintField(r: Row): Promise<string | null> {
+  const hit = sprintFields.get(r.id);
+  if (hit && Date.now() - hit.at < 60 * 60_000) return hit.id;
+  let id: string | null = null;
+  try {
+    const res = await call(r, `/rest/api/${jiraApi(r)}/field`);
+    if (res.status === 200 && Array.isArray(res.body)) {
+      const f = (res.body as { id?: string; schema?: { custom?: string } }[]).find((x) => x.schema?.custom === "com.pyxis.greenhopper.jira:gh-sprint");
+      id = f?.id && /^customfield_\d{1,8}$/.test(f.id) ? f.id : null;
+    }
+  } catch {
+    id = null;
+  }
+  sprintFields.set(r.id, { id, at: Date.now() });
+  return id;
+}
+
+export const jiraFields = (sprint: string | null) => `summary,issuetype,status,parent,fixVersions,project${sprint ? `,${sprint}` : ""}`;
+
+type JiraIssue = { key: string; fields?: { summary?: string; issuetype?: { name?: string }; status?: { name?: string; statusCategory?: { key?: string } }; parent?: { key?: string }; fixVersions?: unknown[]; project?: { key?: string } } & Record<string, unknown> };
+
+/** One Jira issue (from GET issue or a JQL search) as a cached item with its fix versions and sprints. */
+export function jiraItem(r: Row, issue: JiraIssue, sprint: string | null, day = today()): FetchedItem {
+  const f = issue.fields ?? {};
+  const sc = f.status?.statusCategory?.key;
+  const type = f.issuetype?.name ?? "Issue";
+  const project = f.project?.key ?? issue.key.split("-")[0] ?? null;
+  const plans: PlanInfo[] = [];
+  for (const v of Array.isArray(f.fixVersions) ? f.fixVersions.slice(0, 20) : []) {
+    const p = jiraVersionPlan(v, project, r.base_url, day);
+    if (p) plans.push(p);
+  }
+  const sv = sprint ? f[sprint] : undefined;
+  for (const v of Array.isArray(sv) ? sv.slice(0, 20) : []) {
+    const p = jiraSprintPlan(v, project, day);
+    if (p) plans.push(p);
+  }
+  return {
+    key: issue.key,
+    type,
+    level: levelOf(type),
+    title: f.summary ?? issue.key,
+    status: f.status?.name ?? "Unknown",
+    statusCategory: sc === "done" ? "done" : sc === "indeterminate" ? "doing" : sc === "new" ? "todo" : category(f.status?.name ?? ""),
+    parentKey: f.parent?.key ?? null,
+    url: `${r.base_url}/browse/${issue.key}`,
+    plans,
+    planKinds: sprint ? ["version", "sprint"] : ["version"],
+  };
+}
+
+async function fetchJira(r: Row, keys: string[]): Promise<{ items: FetchedItem[]; missing: string[] }> {
+  const items: FetchedItem[] = [];
   const missing: string[] = [];
+  const sprint = await sprintField(r);
   for (const key of keys) {
-    const res = await call(r, `/rest/api/${v}/issue/${encodeURIComponent(key)}?fields=summary,issuetype,status,parent`);
+    const res = await call(r, `/rest/api/${jiraApi(r)}/issue/${encodeURIComponent(key)}?fields=${jiraFields(sprint)}`);
     if (res.status === 404 || res.status === 403) {
       missing.push(key);
       continue;
     }
     if (res.status !== 200) throw new ConnectorError(httpError("jira", res.status), 502);
-    const f = (res.body as { key: string; fields: { summary?: string; issuetype?: { name?: string }; status?: { name?: string; statusCategory?: { key?: string } }; parent?: { key?: string } } }).fields ?? {};
-    const sc = f.status?.statusCategory?.key;
-    const type = f.issuetype?.name ?? "Issue";
-    items.push({
-      key,
-      type,
-      level: levelOf(type),
-      title: f.summary ?? key,
-      status: f.status?.name ?? "Unknown",
-      statusCategory: sc === "done" ? "done" : sc === "indeterminate" ? "doing" : sc === "new" ? "todo" : category(f.status?.name ?? ""),
-      parentKey: f.parent?.key ?? null,
-      url: `${r.base_url}/browse/${key}`,
-    });
+    items.push(jiraItem(r, { ...(res.body as JiraIssue), key }, sprint));
   }
   return { items, missing };
 }
 
-async function fetchAzure(r: Row, keys: string[]): Promise<{ items: Omit<WorkItem, "kind" | "missing">[]; missing: string[] }> {
-  const items: Omit<WorkItem, "kind" | "missing">[] = [];
+/** Iteration dates for an Azure DevOps project (cached for an hour; empty when they can't be read). */
+export async function iterationDates(r: Row, project: string): Promise<Map<string, IterationDates>> {
+  const k = `${r.id}:${project}`;
+  const hit = iterationCache.get(k);
+  if (hit && Date.now() - hit.at < 60 * 60_000) return hit.dates;
+  let dates = new Map<string, IterationDates>();
+  try {
+    const res = await call(r, `/${encodeURIComponent(project)}/_apis/wit/classificationnodes/Iterations?$depth=6&api-version=7.1`);
+    if (res.status === 200) dates = flattenIterations(res.body);
+  } catch {
+    dates = new Map();
+  }
+  iterationCache.set(k, { dates, at: Date.now() });
+  return dates;
+}
+
+/** Forget cached sprint fields and iteration dates (tests). */
+export function clearPlanCaches() {
+  sprintFields.clear();
+  iterationCache.clear();
+}
+
+type AzureItem = { id: number; fields: Record<string, string>; relations?: { rel: string; url: string }[] };
+
+export async function fetchAzureIds(r: Row, keys: string[]): Promise<{ items: FetchedItem[]; missing: string[] }> {
+  const items: FetchedItem[] = [];
   const found = new Set<string>();
   for (let i = 0; i < keys.length; i += 200) {
     const batch = keys.slice(i, i + 200);
     const res = await call(r, `/_apis/wit/workitems?ids=${batch.join(",")}&$expand=relations&errorPolicy=omit&api-version=7.1`);
     if (res.status !== 200) throw new ConnectorError(httpError("azure", res.status), 502);
-    for (const w of ((res.body as { value?: (null | { id: number; fields: Record<string, string>; relations?: { rel: string; url: string }[] })[] }).value ?? [])) {
+    for (const w of ((res.body as { value?: (null | AzureItem)[] }).value ?? [])) {
       if (!w) continue;
       const parent = w.relations?.find((x) => x.rel === "System.LinkTypes.Hierarchy-Reverse")?.url.match(/workItems\/(\d+)$/i)?.[1] ?? null;
       const type = w.fields["System.WorkItemType"] ?? "Work item";
       const project = w.fields["System.TeamProject"] ?? "";
       const state = w.fields["System.State"] ?? "Unknown";
+      const path = w.fields["System.IterationPath"];
+      const plan = path && project ? azureIterationPlan(path, (await iterationDates(r, project)).get(path), r.base_url, today()) : null;
       found.add(String(w.id));
-      items.push({ key: String(w.id), type, level: levelOf(type), title: w.fields["System.Title"] ?? `#${w.id}`, status: state, statusCategory: category(state), parentKey: parent, url: `${r.base_url}/${encodeURIComponent(project)}/_workitems/edit/${w.id}` });
+      items.push({ key: String(w.id), type, level: levelOf(type), title: w.fields["System.Title"] ?? `#${w.id}`, status: state, statusCategory: category(state), parentKey: parent, url: `${r.base_url}/${encodeURIComponent(project)}/_workitems/edit/${w.id}`, plans: plan ? [plan] : [], planKinds: ["iteration"] });
     }
   }
   return { items, missing: keys.filter((k) => !found.has(k)) };
+}
+
+/** Save fetched items (and their plans), plus placeholders for the ones the tracker didn't return. */
+export function storeItems(db: DatabaseSync, r: Row, items: FetchedItem[], missing: string[] = []) {
+  const up = db.prepare(
+    `INSERT INTO work_items (connector_id, key, type, level, title, status, status_category, parent_key, url, fetched_at, missing) VALUES (?,?,?,?,?,?,?,?,?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?)
+     ON CONFLICT(connector_id, key) DO UPDATE SET type = excluded.type, level = excluded.level, title = excluded.title, status = excluded.status, status_category = excluded.status_category, parent_key = excluded.parent_key, url = excluded.url, fetched_at = excluded.fetched_at, missing = excluded.missing`,
+  );
+  for (const w of items) {
+    up.run(r.id, w.key, w.type, w.level, w.title, w.status, w.statusCategory, w.parentKey, w.url, 0);
+    recordPlans(db, r.id, w.key, w.plans, w.planKinds);
+  }
+  for (const k of missing) up.run(r.id, k, "Unknown", "other", k, "Not found", "todo", null, r.kind === "jira" ? `${r.base_url}/browse/${k}` : r.base_url, 1);
+}
+
+/** Upsert the plans an item is in and replace its memberships for the plan kinds that were read. */
+export function recordPlans(db: DatabaseSync, connectorId: number, itemKey: string, plans: PlanInfo[], kinds: PlanKind[]) {
+  savePlans(db, connectorId, plans);
+  if (kinds.length) {
+    db.prepare(`DELETE FROM work_item_plan_members WHERE connector_id = ? AND item_key = ? AND plan_key IN (SELECT plan_key FROM work_item_plans WHERE connector_id = ? AND kind IN (${kinds.map(() => "?").join(",")}))`).run(connectorId, itemKey, connectorId, ...kinds);
+  }
+  const ins = db.prepare(`INSERT OR IGNORE INTO work_item_plan_members (connector_id, plan_key, item_key) VALUES (?, ?, ?)`);
+  for (const p of plans) ins.run(connectorId, p.planKey, itemKey);
+}
+
+export function savePlans(db: DatabaseSync, connectorId: number, plans: PlanInfo[]) {
+  const up = db.prepare(
+    `INSERT INTO work_item_plans (connector_id, plan_key, kind, name, project, state, start_date, end_date, url, updated_at) VALUES (?,?,?,?,?,?,?,?,?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+     ON CONFLICT(connector_id, plan_key) DO UPDATE SET name = excluded.name, project = COALESCE(excluded.project, project), state = excluded.state,
+       start_date = COALESCE(excluded.start_date, start_date), end_date = COALESCE(excluded.end_date, end_date), url = COALESCE(excluded.url, url), updated_at = excluded.updated_at`,
+  );
+  for (const p of plans) up.run(connectorId, p.planKey, p.kind, p.name, p.project, p.state, p.startDate, p.endDate, p.url);
 }
 
 /**
@@ -250,7 +360,7 @@ async function fetchAzure(r: Row, keys: string[]): Promise<{ items: Omit<WorkIte
 export async function refreshWorkItems(db: DatabaseSync, userId: number, refs: WorkItemRef[], opts: { force?: boolean } = {}): Promise<{ fetched: number; errors: string[] }> {
   let fetched = 0;
   const errors: string[] = [];
-  for (const r of rows(db, userId)) {
+  for (const r of connectorRows(db, userId)) {
     const wanted = new Set(refs.filter((x) => x.kind === r.kind).map((x) => x.key));
     if (!wanted.size) continue;
     try {
@@ -265,13 +375,8 @@ export async function refreshWorkItems(db: DatabaseSync, userId: number, refs: W
           const c = db.prepare(`SELECT fetched_at FROM work_items WHERE connector_id = ? AND key = ?`).get(r.id, k) as unknown as { fetched_at: string } | undefined;
           return !c || c.fetched_at < cutoff;
         }).slice(0, MAX_FETCH - fetched);
-        const got = stale.length ? await (r.kind === "jira" ? fetchJira(r, stale) : fetchAzure(r, stale)) : { items: [], missing: [] };
-        const up = db.prepare(
-          `INSERT INTO work_items (connector_id, key, type, level, title, status, status_category, parent_key, url, fetched_at, missing) VALUES (?,?,?,?,?,?,?,?,?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?)
-           ON CONFLICT(connector_id, key) DO UPDATE SET type = excluded.type, level = excluded.level, title = excluded.title, status = excluded.status, status_category = excluded.status_category, parent_key = excluded.parent_key, url = excluded.url, fetched_at = excluded.fetched_at, missing = excluded.missing`,
-        );
-        for (const w of got.items) up.run(r.id, w.key, w.type, w.level, w.title, w.status, w.statusCategory, w.parentKey, w.url, 0);
-        for (const k of got.missing) up.run(r.id, k, "Unknown", "other", k, "Not found", "todo", null, r.kind === "jira" ? `${r.base_url}/browse/${k}` : r.base_url, 1);
+        const got = stale.length ? await (r.kind === "jira" ? fetchJira(r, stale) : fetchAzureIds(r, stale)) : { items: [], missing: [] };
+        storeItems(db, r, got.items, got.missing);
         fetched += got.items.length + got.missing.length;
         // next level: parents of everything at this level, cached or just fetched
         const parents = todo
@@ -292,7 +397,7 @@ export async function refreshWorkItems(db: DatabaseSync, userId: number, refs: W
 /** Cached items for these references plus all their ancestors, keyed "kind:key". */
 export function cachedWorkItems(db: DatabaseSync, userId: number, refs: WorkItemRef[]): Map<string, WorkItem> {
   const out = new Map<string, WorkItem>();
-  const byKind = new Map(rows(db, userId).map((r) => [r.kind, r]));
+  const byKind = new Map(connectorRows(db, userId).map((r) => [r.kind, r]));
   const get = (kind: TrackerKind, key: string, depth: number) => {
     const r = byKind.get(kind);
     if (!r || depth > MAX_DEPTH + 1 || out.has(`${kind}:${key}`)) return;

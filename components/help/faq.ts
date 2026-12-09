@@ -275,6 +275,11 @@ export const FAQ: FaqSection[] = [
         q: "Can I require every change to be linked to a work item?",
         a: "Yes: switch on the **Changes linked to work items** policy on [Policies](/policies) and set how many pull requests must reference a work item. The Scrum, BDD, Waterfall and SAFe presets switch it on for you, and those methodologies also check \"work traced to stories\" in their conformance score.",
       },
+      {
+        id: "readiness",
+        q: "Can I see whether a sprint or fix version is ready to release?",
+        a: "Yes: open [Release readiness](/readiness). It lists your active, upcoming and recently closed Jira sprints and fix versions and Azure DevOps iterations. For each one it shows every work item in it, the pull requests and releases that carry them (including through sub-tasks), and their risk, policy gate, pending approvals and test results.\n\nThe verdict is **Not ready** when a linked change is blocked by a gate, ReleaseIQ recommends blocking it, its tests fail, or the end date has passed with work open; **At risk** when approvals are pending, a gate needs action, a change is high risk, or work is open with two days or less to go; otherwise **Ready**. **Refresh** lists the items from your tracker; active sprints also refresh after every GitHub sync.",
+      },
     ],
   },
   {
