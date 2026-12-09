@@ -10,6 +10,7 @@ import { LinkedWorkCard } from "../insights/LinkedWorkCard";
 import { PipelinesCard } from "../insights/PipelinesCard";
 import { TestsCard } from "../insights/TestsCard";
 import { PageHeader } from "../shell/PageHeader";
+import { AssistantPanel } from "./AssistantPanel";
 import { Icon } from "../ui/Icon";
 import { Card, CardHeader } from "../ui/primitives";
 import { DownloadMenu, SyncNowButton } from "./actions";
@@ -28,7 +29,7 @@ const DECISION_ICON: Record<string, "check" | "alert" | "clock" | "block"> = { A
  * and the full explanation for the selected one. Server-rendered from the stored assessments; the
  * live provider re-renders it whenever a change is scored, synced or approved.
  */
-export function LiveAnalysis({ queue, sel, owner, repositoryIds }: { queue: LiveItem[]; sel: AnalysisSelection | null; owner: string; repositoryIds: number[] }) {
+export function LiveAnalysis({ queue, sel, owner, repositoryIds, admin = false }: { queue: LiveItem[]; sel: AnalysisSelection | null; owner: string; repositoryIds: number[]; admin?: boolean }) {
   const selected = sel?.slug;
   return (
     <>
@@ -75,7 +76,7 @@ export function LiveAnalysis({ queue, sel, owner, repositoryIds }: { queue: Live
                 })}
               </ul>
             </Card>
-            <Detail sel={sel} />
+            <Detail sel={sel} admin={admin} />
           </div>
         )}
       </div>
@@ -83,7 +84,7 @@ export function LiveAnalysis({ queue, sel, owner, repositoryIds }: { queue: Live
   );
 }
 
-function Detail({ sel }: { sel: AnalysisSelection }) {
+function Detail({ sel, admin }: { sel: AnalysisSelection; admin: boolean }) {
   const { d, governance, similar } = sel;
   const a = d.assessment;
   const n = a.narrative;
@@ -232,6 +233,8 @@ function Detail({ sel }: { sel: AnalysisSelection }) {
           {similar?.insight.lessons.length ? <ul className="space-y-1 border-t border-slate-100 px-5 py-3 text-[12px] text-slate-600">{similar.insight.lessons.slice(0, 3).map((l) => <li key={l}>· {l}</li>)}</ul> : null}
         </Card>
       </div>
+
+      <AssistantPanel key={sel.slug} slug={sel.slug} admin={admin} />
 
       <p className="flex items-center gap-1.5 text-[11px] text-slate-400">
         <Icon name="shield" className="h-3.5 w-3.5" />

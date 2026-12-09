@@ -19,6 +19,8 @@ export interface WorkspaceSettings {
   currency: Currency;
   defaultMethodology: string | null;
   costByCriticality: CostDefaults;
+  /** AI analysis with Claude (lib/assistant). Off until an admin turns it on: it sends change data to Anthropic. */
+  aiEnabled: boolean;
 }
 
 export class SettingsError extends Error {
@@ -27,7 +29,7 @@ export class SettingsError extends Error {
   }
 }
 
-const DEFAULTS: WorkspaceSettings = { currency: "USD", defaultMethodology: null, costByCriticality: { ...DEFAULT_COSTS } };
+const DEFAULTS: WorkspaceSettings = { currency: "USD", defaultMethodology: null, costByCriticality: { ...DEFAULT_COSTS }, aiEnabled: false };
 
 const changed = (db: DatabaseSync, userId: number, actor: string, action: string, subject: string, summary: string, details: Record<string, unknown>) => {
   audit(db, { userId, actor, action, subject, summary, details });
@@ -46,6 +48,7 @@ export function getSettings(db: DatabaseSync, userId: number): WorkspaceSettings
     currency: (CURRENCIES as readonly string[]).includes(s.currency as string) ? (s.currency as Currency) : DEFAULTS.currency,
     defaultMethodology: s.defaultMethodology && resolveMethodology(db, userId, s.defaultMethodology) ? s.defaultMethodology : null,
     costByCriticality: { ...DEFAULTS.costByCriticality, ...(s.costByCriticality ?? {}) },
+    aiEnabled: s.aiEnabled === true,
   };
 }
 
@@ -74,11 +77,16 @@ export function saveSettings(db: DatabaseSync, userId: number, actor: string, in
     if (!c || typeof c !== "object") throw new SettingsError("costByCriticality must be an object");
     for (const k of ["high", "medium", "low"] as const) if (c[k] !== undefined) next.costByCriticality[k] = money(c[k], `Default cost for ${k} criticality`);
   }
+  if (input.aiEnabled !== undefined) {
+    if (typeof input.aiEnabled !== "boolean") throw new SettingsError("aiEnabled must be true or false");
+    next.aiEnabled = input.aiEnabled;
+  }
   db.prepare(`INSERT INTO workspace_settings (user_id, settings, updated_by, updated_at) VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(user_id) DO UPDATE SET settings = excluded.settings, updated_by = excluded.updated_by, updated_at = excluded.updated_at`).run(userId, JSON.stringify(next), actor);
   const parts: string[] = [];
   if (next.currency !== before.currency) parts.push(`currency ${before.currency} → ${next.currency}`);
   if (next.defaultMethodology !== before.defaultMethodology) parts.push(`default methodology ${name(db, userId, before.defaultMethodology)} → ${name(db, userId, next.defaultMethodology)}`);
   for (const k of ["high", "medium", "low"] as const) if (next.costByCriticality[k] !== before.costByCriticality[k]) parts.push(`${k}-criticality cost/h ${before.costByCriticality[k]} → ${next.costByCriticality[k]}`);
+  if (next.aiEnabled !== before.aiEnabled) parts.push(`AI analysis ${next.aiEnabled ? "turned on" : "turned off"}`);
   if (parts.length) changed(db, userId, actor, "settings.updated", "Workspace settings", `Settings: ${parts.join("; ")}`, { before, after: next });
   return next;
 }

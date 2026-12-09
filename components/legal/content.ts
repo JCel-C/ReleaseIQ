@@ -33,6 +33,7 @@ export function subProcessors(c: LegalConfig): SubProcessor[] {
   return [
     { name: "Cloudflare, Inc.", purpose: "Secure network edge: TLS encryption in transit, the tunnel to our servers, protection against attacks", data: "All traffic to and from ReleaseIQ passes through it encrypted; nothing is stored", location: "Global network" },
     { name: "Stripe, Inc. (and Stripe Payments Europe)", purpose: "Subscription billing and payment processing", data: "Billing contact name and email, organisation name, payment details (held by Stripe; ReleaseIQ never sees card numbers)", location: "United States, European Union" },
+    { name: "Anthropic, PBC", purpose: "AI analysis (only for organisations that turn it on): Claude writes release briefs and answers questions about a change", data: "The record of the change asked about: titles and descriptions of pull requests, work items and pipeline runs, risk factors, policy results, approvals and usernames; no source code. Not used to train models", location: "United States" },
     { name: "Hosting", purpose: "Runs the ReleaseIQ application and stores its database and encrypted backups", data: "All customer data", location: c.hosting },
   ];
 }
@@ -132,6 +133,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
             "**To provide the service** you or your organisation signed up for (performance of a contract).",
             "**To keep it secure:** multi-factor authentication, rate limits, audit logs and monitoring (our legitimate interest in security, and your organisation's).",
             "**To bill** and keep financial records (contract and legal obligation).",
+            "**For AI analysis, if your organisation turns it on:** the record of the release or pull request someone asks about is sent to Anthropic, whose Claude models write the brief or answer (performance of a contract, on your organisation's instructions). ReleaseIQ keeps the result with your organisation's data.",
             "**To answer demo requests** and support questions (legitimate interest, or your request).",
             "**To meet legal obligations** and defend legal claims.",
           ],
@@ -263,6 +265,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
           "Least-privilege access to your tools. On GitHub, your organisation installs the ReleaseIQ GitHub App on the repositories it chooses, with read-only permissions and tokens that expire after an hour; you can remove it from GitHub at any time. ReleaseIQ doesn't store your source code, apart from dependency manifests and .releaseiq.yml.",
           "No analytics or advertising trackers; error reports are scrubbed of credentials and email addresses.",
           "CI upload tokens can only send test results; they can't read anything, are stored only as a hash, and can be revoked at any time.",
+          "AI analysis is off until an admin turns it on. It sends only the record of the change being asked about (no source code) to Anthropic, which doesn't train on it; every request is in the audit log, and AI never changes a risk score, decision or approval.",
         ]] },
         { id: "integrity", heading: "Audit and integrity", body: [[
           "Every significant action (approvals, policy changes, logins, team changes) is written to a hash-chained audit log that shows any tampering.",

@@ -22,5 +22,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
     );
 
   const { queue, sel } = analysisFor(db, user.id, id, 15, scope);
-  return <LiveAnalysis queue={queue} sel={sel} owner={owner} repositoryIds={repositoryIds} />;
+  return <LiveAnalysis queue={queue} sel={sel} owner={owner} repositoryIds={repositoryIds} admin={user.admin} />;
 }
