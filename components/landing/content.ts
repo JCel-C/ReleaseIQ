@@ -39,12 +39,12 @@ export const ROLES: { id: RoleId; title: string; focus: string; icon: IconName; 
 export const PILLARS: { id: PillarId; title: string; icon: IconName; headline: string; points: string[]; integrations: IntegrationId[] }[] = [
   {
     id: "governance", title: "Governance", icon: "shield", headline: "Policies, approvals and stage gates",
-    points: ["Release policies checked automatically, with the reason for every pass or fail", "The right people approve: Security, DBA, SRE, CAB", "Approvals tied to the exact change, so a new commit needs a new sign-off"],
+    points: ["Release policies checked automatically, with the reason for every pass or fail", "The right people approve: Security, DBA, SRE, CAB", "Approvals tied to the exact change, and GitHub deployments can wait until it passes"],
     integrations: ["github", "azure-devops", "entra"],
   },
   {
     id: "risk", title: "Risk", icon: "chart", headline: "A risk score you can explain",
-    points: ["Every pull request and release scored 0 to 100", "A plain-English reason for every point, and the same inputs always give the same score", "Blast radius, similar past releases and the cost of downtime"],
+    points: ["Every pull request and release scored 0 to 100, including your CI test results", "A plain-English reason for every point, and the same inputs always give the same score", "Blast radius, similar past releases and the cost of downtime"],
     integrations: ["github", "aws", "azure-devops"],
   },
   {
@@ -60,8 +60,8 @@ export const PILLARS: { id: PillarId; title: string; icon: IconName; headline: s
 ];
 
 export const INTEGRATIONS: { id: IntegrationId; name: string; short: string; icon: IconName; reads: string; soon?: boolean }[] = [
-  { id: "azure-devops", name: "Azure DevOps", short: "Azure DevOps", icon: "rocket", reads: "Work items and their parents, and Azure Pipelines runs" },
-  { id: "jira", name: "Jira", short: "Jira", icon: "flag", reads: "Issues, epics and their status, linked from branch names, titles and commits" },
+  { id: "azure-devops", name: "Azure DevOps", short: "Azure DevOps", icon: "rocket", reads: "Work items, their parents and iterations, and Azure Pipelines runs" },
+  { id: "jira", name: "Jira", short: "Jira", icon: "flag", reads: "Issues, epics, sprints and fix versions, linked from branch names, titles and commits" },
   { id: "github", name: "GitHub", short: "GitHub", icon: "git", reads: "Pull requests, releases, commits, Actions runs and deployments, in real time" },
   { id: "aws", name: "AWS", short: "AWS", icon: "server", reads: "CodePipeline, CodeBuild and CodeDeploy runs matched to each change" },
   { id: "servicenow", name: "ServiceNow", short: "ServiceNow", icon: "clock", reads: "Change requests, opened and updated from ReleaseIQ", soon: true },

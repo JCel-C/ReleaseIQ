@@ -14,10 +14,10 @@ export default function Page() {
         eyebrow="Integrations"
         icon="git"
         title="Works with the tools your teams already use"
-        intro="ReleaseIQ reads from source control, work tracking, CI/CD and your identity provider. Nobody changes how they work: ReleaseIQ brings it together for every release."
+        intro="ReleaseIQ reads from source control, work tracking, CI/CD (including test results) and your identity provider. Nobody changes how they work: ReleaseIQ brings it together for every release."
         source="integrations"
         secondary={{ href: "#all", label: "See every integration" }}
-        aside={<Highlight title="Read-only by design" icon="shield" points={["ReleaseIQ reads your tools; it doesn't change your code, tickets or pipelines", "Tokens are encrypted and never shown again after you save them", "A failing connector never stops scoring: it's retried after the next sync"]} />}
+        aside={<Highlight title="Read-only by design" icon="shield" points={["ReleaseIQ reads your tools; it doesn't change your code, tickets or pipelines. The one exception is optional: approving or rejecting a GitHub deployment that waits for it", "Tokens are encrypted and never shown again after you save them", "A failing connector never stops scoring: it's retried after the next sync"]} />}
       />
       <Section id="all" eyebrow="Integrations" title="Everything ReleaseIQ connects to" intro="Pick a kind, then open one to see what it reads and how to connect it.">
         <IntegrationsGrid />
