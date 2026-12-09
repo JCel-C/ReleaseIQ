@@ -14,6 +14,7 @@ const nav: { section: string; items: { href: string; label: string; icon: IconNa
     items: [
       { href: "/dashboard", label: "Dashboard", icon: "home" },
       { href: "/releases", label: "Releases", icon: "rocket", badge: "9" },
+      { href: "/readiness", label: "Release readiness", icon: "calendar" },
       { href: "/analysis", label: "AI Analysis", icon: "sparkles" },
       { href: "/analytics", label: "Analytics", icon: "chart" },
     ],

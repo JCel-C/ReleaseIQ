@@ -460,6 +460,32 @@ CREATE TABLE IF NOT EXISTS work_items (
   PRIMARY KEY (connector_id, key)
 );
 
+-- Sprints, fix versions (Jira) and iterations (Azure DevOps) that work items are planned in (lib/readiness).
+-- Learnt from the items ReleaseIQ fetches, from each Jira project's versions and each Azure project's iterations.
+CREATE TABLE IF NOT EXISTS work_item_plans (
+  connector_id    INTEGER NOT NULL REFERENCES work_item_connectors(id) ON DELETE CASCADE,
+  plan_key        TEXT    NOT NULL,          -- version:10010 | sprint:37 | iteration:Payments\Sprint 12
+  kind            TEXT    NOT NULL,          -- version | sprint | iteration
+  name            TEXT    NOT NULL,
+  project         TEXT,                      -- Jira project key / Azure DevOps project
+  state           TEXT    NOT NULL,          -- future | active | closed
+  start_date      TEXT,                      -- YYYY-MM-DD
+  end_date        TEXT,                      -- YYYY-MM-DD (sprint end, version release date, iteration finish)
+  url             TEXT,
+  members_fetched_at TEXT,                   -- when every item in it was last listed from the tracker
+  updated_at      TEXT    NOT NULL,
+  PRIMARY KEY (connector_id, plan_key)
+);
+
+-- Which cached work items are in which plan.
+CREATE TABLE IF NOT EXISTS work_item_plan_members (
+  connector_id    INTEGER NOT NULL REFERENCES work_item_connectors(id) ON DELETE CASCADE,
+  plan_key        TEXT    NOT NULL,
+  item_key        TEXT    NOT NULL,
+  PRIMARY KEY (connector_id, plan_key, item_key)
+);
+CREATE INDEX IF NOT EXISTS idx_plan_members_item ON work_item_plan_members(connector_id, item_key);
+
 -- ---------------------------------------------------------------------------
 -- CI/CD pipelines (lib/pipelines/): connectors for AWS Developer Tools, Azure Pipelines, Jenkins and
 -- GitLab CI (GitHub Actions uses the GitHub connection). Secrets encrypted with SESSION_SECRET.

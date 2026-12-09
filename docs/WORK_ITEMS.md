@@ -34,3 +34,7 @@ Read-only. Tokens are encrypted with `SESSION_SECRET`, never returned by the API
 - **Methodology** practice "Work traced to stories" in Scrum, BDD, Waterfall and SAFe.
 
 Code: `lib/workitems/refs.ts` (pure), `connectors.ts`, `links.ts`, `tree.ts`, `demo.ts`. Tests: `tests/workitems.test.mts`.
+
+## Sprints and fix versions
+
+Each fetched item's fix versions and sprints (Jira) or iteration (Azure DevOps) are saved too. They feed **Release readiness**: see `docs/READINESS.md`.

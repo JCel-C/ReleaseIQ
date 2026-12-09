@@ -2,6 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { listConnectors, refreshWorkItems } from "../workitems/connectors";
 import { recentRepoRefs } from "../workitems/links";
 import { reviewPending } from "../deployments";
+import { afterSync } from "../readiness";
 import { refreshPipelines } from "../pipelines/store";
 import { orgState } from "../org";
 import { getDb } from "../db";
@@ -120,6 +121,7 @@ async function runSync(db: DatabaseSync, repositoryId: number, opts: SyncOptions
     if (listConnectors(db, repo.user_id).length) {
       const wi = await refreshWorkItems(db, repo.user_id, recentRepoRefs(db, repo.user_id, repositoryId)).catch((e) => ({ fetched: 0, errors: [String(e)] }));
       if (wi.errors.length) console.warn(`[releaseiq] work items: ${wi.errors.join("; ")}`);
+      await afterSync(db, repo.user_id); // sprints and fix versions for Release readiness
     }
     // CI/CD runs for the tracked commits (GitHub Actions + connected tools). Never fails the sync.
     const pl = await refreshPipelines(db, repo.user_id, { github: { client: gh, repoFullName: repo.full_name } }).catch((e) => ({ runs: 0, errors: [String(e)] }));
