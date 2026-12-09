@@ -42,7 +42,7 @@ export const FAQ: FaqSection[] = [
       {
         id: "github-app-access",
         q: "What can ReleaseIQ see on GitHub?",
-        a: "Only the repositories your GitHub organisation chose when it installed the ReleaseIQ GitHub App, with read-only access to code, pull requests, Actions runs and deployments. It can't change anything on GitHub. Its tokens belong to your organisation and expire after an hour. To change the repositories or remove the app, use **Manage on GitHub** on the [Connect repository](/connect) page.",
+        a: "Only the repositories your GitHub organisation chose when it installed the ReleaseIQ GitHub App, with read-only access to code, pull requests and Actions runs. The only thing it can do on GitHub is approve or reject a deployment that waits for it, and only in environments where you add ReleaseIQ as a protection rule (see [deployment protection](/help#pipelines-deployments)). Its tokens belong to your organisation and expire after an hour. To change the repositories or remove the app, use **Manage on GitHub** on the [Connect repository](/connect) page.",
       },
       {
         id: "pick-repos",
@@ -306,6 +306,11 @@ export const FAQ: FaqSection[] = [
         id: "tests",
         q: "Can ReleaseIQ use our test results and coverage?",
         a: "Yes. Add one step to your pipeline that uploads the test report (JUnit XML, which almost every test runner can write) and, if you have it, coverage (Cobertura, JaCoCo, LCOV or Istanbul). An admin creates the upload token and copies the step from [Connectors](/connectors#tests). It works with any CI tool.\n\nResults count towards the risk score of the release or pull request they belong to: failing tests add up to 20 points and **delay** the change until they pass, low coverage adds a little, and passing tests with good coverage lower the score. The **Tests** card on Release Details shows each suite, its coverage and the failing tests. To make passing tests a rule, switch on **Tests passed in CI** on [Policies](/policies), optionally with a minimum coverage.",
+      },
+      {
+        id: "deployments",
+        q: "Can ReleaseIQ hold a deployment until the release is approved?",
+        a: "Yes, for GitHub Actions deployments to a GitHub environment. ReleaseIQ becomes a **deployment protection rule** on that environment: when a job deploys to it, GitHub waits for ReleaseIQ's answer.\n\n- **Approved** when the release or pull request the commit belongs to passes its policy gate\n- **Rejected** when the gate is blocked, naming the policies that block it\n- **Waiting** while approvals are still to come; it's decided as soon as the last one is given, and rejected after the longest wait you set (24 hours by default)\n\nA commit ReleaseIQ can't match to a change gets 10 minutes for a sync, then is rejected unless you choose to let it through. ReleaseIQ doesn't run or start anything: your pipeline stays where it is.\n\nTo set it up, an admin turns on **Deployment protection** on [Organisation](/organisation#deployments) and chooses the environments, then on GitHub adds ReleaseIQ under the repository's **Settings → Environments → Deployment protection rules**. Every request and answer is in the [audit log](/audit) and on the change's Release Details page.",
       },
     ],
   },

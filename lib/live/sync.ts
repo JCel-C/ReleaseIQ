@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { listConnectors, refreshWorkItems } from "../workitems/connectors";
 import { recentRepoRefs } from "../workitems/links";
+import { reviewPending } from "../deployments";
 import { refreshPipelines } from "../pipelines/store";
 import { orgState } from "../org";
 import { getDb } from "../db";
@@ -23,7 +24,7 @@ import { ensureWebhook, saveWebhookStatus } from "./webhooks";
  * scheduler (safety net). Runs are serialised per repository and coalesced.
  */
 
-export type SyncReason = "webhook" | "schedule" | "connect" | "manual" | "tests";
+export type SyncReason = "webhook" | "schedule" | "connect" | "manual" | "tests" | "deployment";
 
 /** Small limits: live syncs only need what changed recently. Full history comes from the Connect import. */
 export const LIVE_LIMITS = { pulls: 40, commits: 150, releases: 30 };
@@ -124,6 +125,7 @@ async function runSync(db: DatabaseSync, repositoryId: number, opts: SyncOptions
     const pl = await refreshPipelines(db, repo.user_id, { github: { client: gh, repoFullName: repo.full_name } }).catch((e) => ({ runs: 0, errors: [String(e)] }));
     if (pl.errors.length) console.warn(`[releaseiq] pipelines: ${pl.errors.join("; ")}`);
     const gov = syncApprovals(db, repo.user_id);
+    await reviewPending(db, repo.user_id).catch(() => 0); // deployments waiting on a change that just got (re)assessed
     if (gov.requested || gov.superseded) publish({ ...ev, type: "governance.changed", title: `${gov.requested} approval${gov.requested === 1 ? "" : "s"} requested`, detail: gov.superseded ? `${gov.superseded} superseded after re-assessment` : repo.full_name, href: "/approvals" });
     const summary: SyncSummary = { ...base, status: "succeeded", releasesChanged, prsAssessed: prs.assessed, prsClosed: prs.closed, durationMs: Date.now() - t0 };
     if (opts.reason !== "schedule" || releasesChanged || prs.assessed || prs.closed) {

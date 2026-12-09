@@ -17,7 +17,7 @@ Requires **Node.js 22.13+**: the database uses Node's built-in `node:sqlite`, so
 With an OAuth App, ReleaseIQ reads repositories with the token of the person who connected them, using the `repo` scope. That scope covers **every** private repository the person can reach, in every organisation, with write access. Security reviewers at banks and insurers rightly push back. With the **GitHub App**:
 
 - the customer's GitHub organisation installs it on the repositories it chooses, and can change or remove that on GitHub at any time;
-- permissions are read-only and limited to what ReleaseIQ uses;
+- permissions are limited to what ReleaseIQ uses and are read-only, except that it can approve or reject deployments that wait for it (only where you add it as a deployment protection rule, see [DEPLOYMENTS.md](DEPLOYMENTS.md));
 - ReleaseIQ reads with **installation tokens** that belong to the organisation and expire after an hour, so syncing keeps working when the person who connected it leaves;
 - GitHub sends webhooks for the whole installation, so nobody needs repository admin rights.
 
@@ -36,9 +36,9 @@ github.com → your organisation (or your account) → **Settings → Developer 
 | Request user authorization (OAuth) during installation | **off** (ReleaseIQ's own login handles it) |
 | Setup URL | `<public URL>/api/github/app/setup`, with **Redirect on update** ticked |
 | Webhook | active. URL `<public URL>/api/webhooks/github`, secret = your `WEBHOOK_SECRET` |
-| Repository permissions | **Contents: Read-only**, **Pull requests: Read-only**, **Actions: Read-only**, **Deployments: Read-only** (Metadata: Read-only is added automatically) |
+| Repository permissions | **Contents: Read-only**, **Pull requests: Read-only**, **Actions: Read-only**, **Deployments: Read and write** (only used to answer deployment protection rules; Metadata: Read-only is added automatically) |
 | Organization and account permissions | none |
-| Subscribe to events | **Push**, **Pull request**, **Release** |
+| Subscribe to events | **Push**, **Pull request**, **Release**, **Deployment protection rule** |
 | Where can this GitHub App be installed? | **Any account** (customers install it on their own organisations) |
 
 Then on the app's page:
@@ -135,7 +135,7 @@ curl -X POST http://localhost:3000/api/repositories/1/import \
 - **CSRF:** the OAuth `state` is random, kept in an httpOnly cookie for 10 minutes and checked on callback.
 - **Tokens:** GitHub access tokens are encrypted with AES-256-GCM (key derived from `SESSION_SECRET`) and never sent to the browser.
 - **Sessions:** random 256-bit IDs in an httpOnly, `SameSite=Lax` cookie (`Secure` when `APP_URL` is https). They expire after 30 days.
-- **Read-only:** ReleaseIQ only reads from GitHub. With the GitHub App, permissions are read-only and limited to the repositories each customer chooses. Without it (OAuth App), the `repo` scope is needed for private repos; set `GITHUB_SCOPES="public_repo read:user"` for public-only.
+- **Read-only, with one exception:** ReleaseIQ only reads from GitHub, apart from approving or rejecting a deployment that waits for it as a deployment protection rule (GitHub App only, and only for environments where the customer added the rule and turned protection on; see [DEPLOYMENTS.md](DEPLOYMENTS.md)). With the GitHub App, the other permissions are read-only and limited to the repositories each customer chooses. Without it (OAuth App), the `repo` scope is needed for private repos; set `GITHUB_SCOPES="public_repo read:user"` for public-only.
 - **App key:** `GITHUB_APP_PRIVATE_KEY` signs a 9-minute JWT to ask GitHub for installation tokens (cached in memory, never stored). Keep it in Key Vault or `.env.local` only; rotate it on the app's page if it leaks.
 - **Isolation:** every query is scoped by `user_id`, so users only see repositories they connected.
 

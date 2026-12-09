@@ -15,6 +15,7 @@ import { Icon } from "../ui/Icon";
 import { Badge, Button, Card, CardHeader } from "../ui/primitives";
 import { DownloadMenu, SyncNowButton } from "./actions";
 import { AssistantPanel } from "./AssistantPanel";
+import type { ReviewView } from "@/lib/deployments";
 import { ago, DecisionBadge, LiveStatus } from "./parts";
 import type { SubjectGovernance } from "@/lib/governance/store";
 import { ApprovalActions } from "../governance/actions";
@@ -27,7 +28,7 @@ const CONTROL: Record<string, string> = {
   "Action required": "bg-red-50 text-red-700 ring-red-600/20",
 };
 
-export function LiveReleaseDetail({ d, similar, governance, me, myRoles, holders, insights, admin }: { d: LiveDetail; similar: SimilarityResult | null; governance: SubjectGovernance; me: string; myRoles: string[]; holders: Record<string, string[]>; insights: ChangeInsights; admin: boolean }) {
+export function LiveReleaseDetail({ d, similar, governance, me, myRoles, holders, insights, admin, deployments = [] }: { d: LiveDetail; similar: SimilarityResult | null; governance: SubjectGovernance; me: string; myRoles: string[]; holders: Record<string, string[]>; insights: ChangeInsights; admin: boolean; deployments?: ReviewView[] }) {
   const a = d.assessment;
   const n = a.narrative;
   const label = d.kind === "pr" ? `PR #${d.prNumber}` : a.tagName;
@@ -95,6 +96,8 @@ export function LiveReleaseDetail({ d, similar, governance, me, myRoles, holders
         </div>
 
         <AssistantPanel slug={d.kind === "pr" ? `pr-${d.repositoryId}-${d.prNumber}` : `live-${d.releaseId}`} admin={admin} />
+
+        {deployments.length > 0 && <DeploymentsCard reviews={deployments} />}
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
           <Card className="xl:col-span-2">
@@ -219,5 +222,40 @@ export function LiveReleaseDetail({ d, similar, governance, me, myRoles, holders
         <p className="break-words text-center text-[11px] text-slate-400 [overflow-wrap:anywhere]">Engine v{a.engineVersion} · narrative v{n.version} · input <span className="font-mono">{a.inputHash.slice(0, 16)}</span> · {n.auditNarrative.reproducibility}</p>
       </div>
     </>
+  );
+}
+
+const DEPLOY_STATUS: Record<ReviewView["status"], string> = {
+  waiting: "bg-amber-50 text-amber-800 ring-amber-600/20",
+  approved: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+  rejected: "bg-red-50 text-red-700 ring-red-600/20",
+  closed: "bg-slate-100 text-slate-600 ring-slate-300",
+};
+
+/** GitHub deployments of this change that asked ReleaseIQ (deployment protection). */
+function DeploymentsCard({ reviews }: { reviews: ReviewView[] }) {
+  const waiting = reviews.filter((r) => r.status === "waiting");
+  return (
+    <Card>
+      <CardHeader
+        icon="rocket"
+        title="Deployments"
+        description={waiting.length ? `${waiting.map((r) => r.environment).join(", ")} ${waiting.length === 1 ? "is" : "are"} waiting for this change's gate to pass` : "GitHub environments that asked ReleaseIQ before deploying this change"}
+        action={<Link href="/organisation#deployments" className="text-[12px] font-medium text-azure-700 hover:underline">Deployment protection</Link>}
+      />
+      <ul className="divide-y divide-slate-100">
+        {reviews.map((r) => (
+          <li key={r.id} className="px-5 py-2.5">
+            <div className="flex flex-wrap items-center gap-2 text-[13px]">
+              <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ring-1 ring-inset ${DEPLOY_STATUS[r.status]}`}>{r.status}</span>
+              <span className="font-medium text-slate-900">{r.environment}</span>
+              <a href={r.runUrl} target="_blank" rel="noopener noreferrer" className="text-[12px] font-medium text-azure-700 hover:underline">Workflow run</a>
+              <span className="ml-auto text-[11.5px] text-slate-400">{ago(r.decidedAt ?? r.requestedAt)}</span>
+            </div>
+            {r.reason && <p className="mt-1 text-[12px] text-slate-500">{r.reason}</p>}
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

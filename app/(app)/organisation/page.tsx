@@ -1,5 +1,8 @@
 import { GovernanceSignIn } from "@/components/governance/SignInPrompt";
 import { AiSettings } from "@/components/org/AiSettings";
+import { DeploymentProtection } from "@/components/org/DeploymentProtection";
+import { getProtection, listReviews } from "@/lib/deployments";
+import { appConfig } from "@/lib/github/app";
 import { DataRights } from "@/components/org/DataRights";
 import { OrganisationView } from "@/components/org/OrganisationView";
 import { PageHeader } from "@/components/shell/PageHeader";
@@ -24,6 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
       <OrganisationView org={org} state={orgStatus} plans={PLANS} admin={user.admin} billing={billing} returned={returned === "success" || returned === "cancelled" ? returned : null} />
       <div className="mx-auto max-w-[1100px] space-y-5 px-4 pb-6 sm:px-6">
         <AiSettings state={aiState(db, user.id)} admin={user.admin} />
+        <DeploymentProtection settings={getProtection(db, user.id)} reviews={listReviews(db, user.id, { limit: 10 })} appConfigured={appConfig().configured} appSlug={appConfig().slug || null} admin={user.admin} />
         <DataRights orgName={org.name} admin={user.admin} owner={user.isOwner} deletionAt={orgStatus.deletionScheduledFor} graceDays={DELETION_GRACE_DAYS} />
       </div>
     </>
