@@ -20,6 +20,9 @@ const FAKES: [string, string][] = [
   ["discord-webhook", `https://discord.com/api/webhooks/123456/${x(64, "d")}`],
   ["cloudflare-tunnel-token", `${"eyJhIjoi"}${x(80, "M")}`],
   ["env-secret", `${"SESSION" + "_SECRET"}=${x(40, "s")}`],
+  ["releaseiq-upload-token", `RELEASEIQ_UPLOAD_TOKEN: ${"riq" + "_up_"}${x(43, "u")}`],
+  ["anthropic-api-key", `const key = "${"sk-" + "ant-api03-"}${x(90, "K")}";`],
+  ["env-secret", `${"ANTHROPIC" + "_API_KEY"}=${x(40, "z")}`],
 ];
 
 test("the scanner finds every kind of credential ReleaseIQ handles", () => {

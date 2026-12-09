@@ -63,6 +63,8 @@ export const METRICS: Metric[] = [
   { id: "reverts_and_hotfixes", label: "Reverts and hotfixes", unit: "count", value: (c) => c.signals.reverts + c.signals.hotfixes },
   { id: "breaking_changes", label: "Breaking changes", unit: "count", value: (c) => c.signals.breakingChanges },
   { id: "test_ratio", label: "Share of changes with tests", unit: "ratio", value: (c) => (changes(c) ? Math.min(1, c.signals.testChanges / changes(c)) : null) },
+  { id: "tests_failed", label: "Failing tests in CI", unit: "count", value: (c) => (c.signals.testResults ? c.signals.testResults.failed : null) },
+  { id: "line_coverage", label: "Line coverage from CI", unit: "ratio", value: (c) => (c.signals.testResults?.lineCoverage != null ? c.signals.testResults.lineCoverage / 100 : null) },
   { id: "flagged_changes", label: "Changes behind a feature flag", unit: "count", value: (c) => c.signals.flaggedChanges },
   { id: "traceability_ratio", label: "Share of pull requests linked to a work item", unit: "ratio", value: (c) => (c.traceability && c.traceability.total ? c.traceability.linked / c.traceability.total : null) },
   { id: "pipeline_pass_ratio", label: "Share of pipelines passing", unit: "ratio", value: (c) => (c.pipelines && c.pipelines.runs ? c.pipelines.passed / c.pipelines.runs : null) },

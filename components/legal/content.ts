@@ -121,7 +121,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
             "**Account details:** name, username, email address and profile picture from GitHub or Microsoft when you sign in, and your role in your organisation.",
             "**Security details:** your authenticator app's secret (encrypted), one-time recovery codes (stored only as hashes), session records, and the time and method of each login.",
             "**Activity:** a tamper-evident audit log of actions such as approvals, policy changes and logins, as part of the service's purpose.",
-            "**Data from your organisation's tools:** pull request and commit titles, descriptions and messages, author names, usernames and email addresses, release notes, work item titles and pipeline runs.",
+            "**Data from your organisation's tools:** pull request and commit titles, descriptions and messages, author names, usernames and email addresses, release notes, work item titles, pipeline runs, and test results your pipelines upload (counts, coverage and the names of failing tests).",
             "**Demo requests:** the name, work email, company, role and message you send us.",
             "**Billing:** billing contact and subscription details. Card details go straight to Stripe and never reach us.",
             "**Technical data:** your IP address, held briefly in memory to protect logins from abuse; error reports, with tokens and email addresses removed before they are stored.",
@@ -262,6 +262,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
           "TLS encryption in transit; tokens and secrets for connected tools encrypted at rest with AES-256-GCM and never shown again.",
           "Least-privilege access to your tools. On GitHub, your organisation installs the ReleaseIQ GitHub App on the repositories it chooses, with read-only permissions and tokens that expire after an hour; you can remove it from GitHub at any time. ReleaseIQ doesn't store your source code, apart from dependency manifests and .releaseiq.yml.",
           "No analytics or advertising trackers; error reports are scrubbed of credentials and email addresses.",
+          "CI upload tokens can only send test results; they can't read anything, are stored only as a hash, and can be revoked at any time.",
         ]] },
         { id: "integrity", heading: "Audit and integrity", body: [[
           "Every significant action (approvals, policy changes, logins, team changes) is written to a hash-chained audit log that shows any tampering.",

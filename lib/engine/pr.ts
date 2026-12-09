@@ -1,6 +1,6 @@
 import { assessRelease } from "./assess";
 import { renderPrComment as renderPrCommentFromDelivery } from "../delivery/formats";
-import type { Assessment, ReleaseContext } from "./types";
+import type { Assessment, ReleaseContext, TestEvidence } from "./types";
 
 /**
  * Pull-request mode: assess an open PR as a release candidate (used by the GitHub Action).
@@ -32,6 +32,8 @@ export function buildPullRequestContext(input: {
   commits: CommitPayload[];
   latestRelease: { tag_name: string; name?: string | null; published_at: string | null; created_at: string } | null;
   priorCommits: CommitPayload[]; // recent commits on the base branch before the PR
+  /** Test results uploaded from CI for the PR's commits (lib/testresults). */
+  tests?: TestEvidence;
 }): ReleaseContext {
   const { pr } = input;
   const toCommit = (c: CommitPayload) => ({
@@ -70,6 +72,7 @@ export function buildPullRequestContext(input: {
     ],
     commits,
     linkedShas: commits.map((c) => c.sha),
+    ...(input.tests?.suites.length ? { tests: input.tests } : {}),
     priorAuthors: new Set(prior.map((c) => c.author).filter((a): a is string => !!a)),
     oldestImportedCommitAt: allDates[0] ?? null,
   };

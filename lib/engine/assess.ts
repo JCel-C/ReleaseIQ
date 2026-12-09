@@ -63,6 +63,7 @@ export function hashInputs(ctx: ReleaseContext): string {
     oldest: ctx.oldestImportedCommitAt,
     ...(ctx.kind ? { kind: ctx.kind } : {}),
     ...(ctx.linkedShas ? { linkedShas: [...ctx.linkedShas].sort() } : {}),
+    ...(ctx.tests?.suites.length ? { tests: ctx.tests.suites.map((t) => [t.suite, t.sha, t.tests, t.failed, t.skipped, t.lineCoverage, t.branchCoverage, t.failing.map((f) => [f.classname, f.name])]) } : {}),
   });
   return createHash("sha256").update(canonical).digest("hex");
 }

@@ -61,6 +61,7 @@ export const BUILTIN_DEFS: MethodologyDef[] = [
       { key: "peer-review", mode: "block", params: { maxUnlinked: 0 } },
       { key: "min-confidence", mode: "warn", params: { min: 50 } },
       { key: "pipeline-passed", mode: "block", params: { requireRun: 1 } },
+      { key: "tests-passed", mode: "warn", params: { minCoverage: 0, requireResults: 0 } },
     ],
   },
   {

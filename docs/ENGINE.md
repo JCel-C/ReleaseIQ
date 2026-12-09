@@ -1,4 +1,4 @@
-# Release Intelligence Engine (v1.3.0)
+# Release Intelligence Engine (v1.4.0)
 
 Turns imported GitHub pull requests, commits and releases into **explainable, deterministic release risk assessments**.
 
@@ -140,6 +140,9 @@ Details:
 | `risk.semver.*` | major +8 · minor +2 · patch 0 · pre-release −4 |
 | `risk.notes.missing` | +2 (notes under 40 characters) |
 | `risk.mitigation.flags` | −1.5 each, max −6 |
+| `risk.tests.failing` | +12, +2 per further failing test, max +20 (test results uploaded from CI; evidence = the failing tests) |
+| `risk.tests.coverage` | +6 if line coverage < 40%, +3 if < 60% |
+| `risk.mitigation.test_results` | −4 when every uploaded test passed (−6 with line coverage ≥ 80%) |
 | `risk.mitigation.tests` | −1 each, max −5 |
 | `risk.mitigation.small` | −4 (≤ 3 changes and ≤ 10 commits) |
 | `risk.mitigation.docs` | −6 (docs-only release) |
@@ -159,6 +162,7 @@ Starts at 100. Deductions:
 | No labels (≥ 3 PRs) | −5 |
 | Low-information messages ("fix", "wip", under 12 characters) | −10 × share |
 | No file-level diff statistics (v1 data limitation) | −10 |
+| More than 20% of uploaded tests skipped | −5 |
 
 ### Business impact, technical impact, blast radius, rollback (0–100)
 
@@ -174,12 +178,17 @@ Starts at 100. Deductions:
 | 1 | Risk ≥ 80 | **Block** |
 | 2 | Destructive operations **and** breaking change | **Block** |
 | 3 | Rollback ≥ 75 **and** business impact ≥ 75 | **Block** |
-| 4 | Risk ≥ 55 **and** published Fri–Sun or out of hours | **Delay** (reschedule) |
-| 5 | 2+ reverts in the release | **Delay** (stabilise) |
-| 6 | Risk ≥ 35 **or** confidence < 50 **or** rollback ≥ 50 **or** blast ≥ 50 | **Approve with conditions** |
-| 7 | Otherwise | **Approve** |
+| 4 | Failing tests in the results uploaded from CI | **Delay** (fix the tests) |
+| 5 | Risk ≥ 55 **and** published Fri–Sun or out of hours | **Delay** (reschedule) |
+| 6 | 2+ reverts in the release | **Delay** (stabilise) |
+| 7 | Risk ≥ 35 **or** confidence < 50 **or** rollback ≥ 50 **or** blast ≥ 50 | **Approve with conditions** |
+| 8 | Otherwise | **Approve** |
 
-**Conditions** come from the categories touched (for example, migrations → "Verify the down-migration in staging", payments → "Run reconciliation checks", auth → "Require a security reviewer"). More are added for blast radius ≥ 50 (canary rollout), unlinked commits > 30% (segregation of duties), breaking changes (notify consumers), missing notes, low confidence and drafts.
+**Conditions** come from the categories touched (for example, migrations → "Verify the down-migration in staging", payments → "Run reconciliation checks", auth → "Require a security reviewer"). More are added for blast radius ≥ 50 (canary rollout), unlinked commits > 30% (segregation of duties), breaking changes (notify consumers), missing notes, low confidence and drafts. Failing tests put "Fix the N failing tests and upload passing results" first.
+
+### Test results from CI (v1.4.0)
+
+`ReleaseContext.tests` holds the latest uploaded results per suite for the change's commits (`docs/TEST_RESULTS.md`): for a release, the window's commits (the newest commit with results wins, per suite); for a PR, its commits and head commit. When nothing was uploaded the field is absent, and no test rule fires; repositories without uploads score as before. The results are part of `inputHash`, so an upload that changes them creates a new assessment and earlier approvals no longer apply. `signals.testResults` keeps the totals (suites, tests, failed, skipped, average line coverage) for policies (`tests-passed`), methodology rules (`tests_failed`, `line_coverage`) and analytics.
 
 ---
 
@@ -252,7 +261,7 @@ Example (abridged):
 | Changes reviewed through pull requests | Every commit traces to a merged PR | **Exception**, listing the unlinked commits |
 | Adequate review time | No PR merged less than 1 h after opening | **Exception** |
 | Change documentation | PRs have descriptions and the release has notes | **Exception** |
-| Testing evidence | Test changes present | **Not evidenced** (CI results aren't imported) |
+| Testing evidence | Uploaded tests all passed, or test changes present | **Action required** when uploaded tests failed; **Not evidenced** when there are neither test changes nor results |
 | Segregation of duties | Always **Not evidenced**: reviewer/approver identities aren't in the imported data, so the report says so instead of guessing | |
 | Rollback plan | Rollback complexity < 50 | **Action required** |
 | Emergency change procedure | Only when hotfix/urgent markers are present | **Action required** |

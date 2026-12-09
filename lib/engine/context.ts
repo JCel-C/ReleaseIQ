@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { CommitInput, PullInput, ReleaseContext, ReleaseInput } from "./types";
+import { testEvidenceFor } from "../testresults/store";
 
 /**
  * Builds the engine input for one release from imported data.
@@ -114,6 +115,10 @@ export function buildContext(db: DatabaseSync, repositoryId: number, releaseId: 
 
   const oldest = db.prepare(`SELECT MIN(committed_at) AS t FROM commits WHERE repository_id = ?`).get(repositoryId) as unknown as { t: string | null };
 
+  // Test results uploaded from CI for the window's commits, oldest first (the newest commit with results wins, per suite;
+  // same order as lib/pipelines subjectShas so Release Details shows what was scored).
+  const tests = testEvidenceFor(db, repositoryId, [...commits.map((c) => c.sha), ...pulls.map((p) => p.mergeCommitSha).filter((x): x is string => !!x)]);
+
   return {
     repository: { id: repo.id, fullName: repo.full_name, defaultBranch: repo.default_branch },
     release,
@@ -123,6 +128,7 @@ export function buildContext(db: DatabaseSync, repositoryId: number, releaseId: 
     commits,
     priorAuthors,
     oldestImportedCommitAt: oldest?.t ?? null,
+    ...(tests ? { tests } : {}),
   };
 }
 

@@ -73,3 +73,5 @@ Secrets are encrypted with `SESSION_SECRET` and never returned by the API or wri
 - **Demo data:** each Contoso Bank team uses a different tool (AWS for payments and notifications, GitHub Actions, Azure Pipelines, Jenkins, GitLab), so the demo shows them all.
 
 Code: `lib/pipelines/types.ts` (pure), `sigv4.ts`, `providers.ts`, `store.ts`, `demo.ts`; `components/insights/PipelinesCard.tsx`; `components/connectors/PipelineConnectors.tsx`. Tests: `tests/pipelines.test.mts` (SigV4 against AWS's published example, every provider faked).
+
+Test results and coverage aren't read from pipeline runs; pipelines upload them to ReleaseIQ. See `docs/TEST_RESULTS.md`.

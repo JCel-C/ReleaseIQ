@@ -1,5 +1,5 @@
 import type { Scores } from "./scoring";
-import type { Signals } from "./signals";
+import { testTotals, type Signals } from "./signals";
 import { CATEGORIES, categoryById } from "./taxonomy";
 import { ENGINE_VERSION, type Evidence, type Explanation, type ReleaseContext } from "./types";
 
@@ -241,10 +241,15 @@ export function buildNarrative(ctx: ReleaseContext, s: Signals, sc: Scores): Ris
       ? { id: "documentation", control: "Change documentation", status: "Exception", detail: [s.undocumented.length ? `${plural(s.undocumented.length, "PR")} without a description` : "", notesMissing ? "release notes missing" : ""].filter(Boolean).join("; ") + ".", evidence: [...s.undocumented, ...(notesMissing ? [{ kind: "release" as const, ref: tag, title: ctx.release.name ?? tag }] : [])] }
       : { id: "documentation", control: "Change documentation", status: "Satisfied", detail: "PRs have descriptions and the release has notes.", evidence: [] },
   );
+  const tt = testTotals(ctx.tests);
   controls.push(
-    s.tests.length
-      ? { id: "testing", control: "Testing evidence", status: "Satisfied", detail: `${plural(s.tests.length, "change")} add or reference tests.`, evidence: s.tests }
-      : { id: "testing", control: "Testing evidence", status: "Not evidenced", detail: "No test changes found in the imported data. CI results aren't imported, so attach pipeline evidence separately.", evidence: [] },
+    tt && tt.failed > 0
+      ? { id: "testing", control: "Testing evidence", status: "Action required", detail: `${plural(tt.failed, "test")} failed in the results uploaded from CI (${plural(tt.tests, "test")} across ${plural(tt.suites, "suite")}).`, evidence: (ctx.tests?.suites ?? []).flatMap((x) => x.failing.slice(0, 4).map((f) => ({ kind: "test" as const, ref: x.suite, title: f.name }))) }
+      : tt && tt.tests > 0
+        ? { id: "testing", control: "Testing evidence", status: "Satisfied", detail: `${plural(tt.tests, "test")} passed in CI across ${plural(tt.suites, "suite")}${tt.lineCoverage !== null ? `, line coverage ${tt.lineCoverage}%` : ""}${s.tests.length ? `; ${plural(s.tests.length, "change")} add or reference tests` : ""}.`, evidence: s.tests }
+        : s.tests.length
+          ? { id: "testing", control: "Testing evidence", status: "Satisfied", detail: `${plural(s.tests.length, "change")} add or reference tests.${tt ? ` Coverage uploaded from CI: ${tt.lineCoverage ?? "n/a"}%.` : " No test results were uploaded from CI."}`, evidence: s.tests }
+          : { id: "testing", control: "Testing evidence", status: "Not evidenced", detail: tt ? `No test changes found; coverage uploaded from CI is ${tt.lineCoverage ?? "n/a"}%, but no test results.` : "No test changes found and no test results uploaded from CI. Upload JUnit results from your pipeline (see Connectors).", evidence: [] },
   );
   controls.push({ id: "sod", control: "Segregation of duties (author ≠ approver)", status: "Not evidenced", detail: "PR reviewer and approver identities aren't in the imported data, so this can't be verified here. Use the source-control audit log.", evidence: [] });
   controls.push(
