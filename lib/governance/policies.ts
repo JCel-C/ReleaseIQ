@@ -199,6 +199,31 @@ export const POLICIES: PolicyDef[] = [
     },
   },
   {
+    key: "tests-passed",
+    name: "Tests passed in CI",
+    description: "The latest test results uploaded from CI for the change (JUnit) have no failures, and line coverage is at least the minimum you set.",
+    category: "Change control",
+    defaultMode: "off",
+    params: [
+      { key: "minCoverage", label: "Minimum line coverage, % (0 = no minimum)", default: 0, min: 0, max: 100 },
+      { key: "requireResults", label: "Require uploaded test results (1 = yes)", default: 1, min: 0, max: 1 },
+    ],
+    evaluate: ({ assessment: a }, p) => {
+      const t = a.signals.testResults;
+      if (t === undefined) return { status: "na", detail: "This assessment predates test results. It updates on the next sync." };
+      if (!t || t.tests === 0) {
+        const detail = t ? `Coverage was uploaded (${t.lineCoverage ?? "n/a"}%) but no test results.` : "No test results were uploaded from CI for the change's commits.";
+        return p.requireResults ? { status: "fail", detail } : { status: "na", detail };
+      }
+      if (t.failed) return { status: "fail", detail: `${t.failed} of ${t.tests} test${t.tests === 1 ? "" : "s"} failed.` };
+      if (p.minCoverage > 0) {
+        if (t.lineCoverage === null) return { status: "fail", detail: `All ${t.tests} tests passed, but no coverage was uploaded (minimum ${p.minCoverage}%).` };
+        if (t.lineCoverage < p.minCoverage) return { status: "fail", detail: `All ${t.tests} tests passed, but line coverage is ${t.lineCoverage}% (minimum ${p.minCoverage}%).` };
+      }
+      return { status: "pass", detail: `All ${t.tests} test${t.tests === 1 ? "" : "s"} passed${t.lineCoverage !== null ? `, line coverage ${t.lineCoverage}%` : ""}.` };
+    },
+  },
+  {
     key: "deploy-window",
     name: "Released inside the change window",
     description: "Production releases happen on working days inside agreed hours (UTC), when the owning team is available.",
@@ -227,6 +252,8 @@ export function describeParams(key: string, params: Record<string, number> | und
   return Object.entries(params)
     .map(([k, v]) => {
       if (k === "requireRun") return v ? "a run is required" : "no run is fine";
+      if (k === "requireResults") return v ? "results are required" : "no results is fine";
+      if (k === "minCoverage") return v ? `at least ${v}% line coverage` : "no coverage minimum";
       const p = def?.params.find((x) => x.key === k);
       const label = p ? p.label.charAt(0).toLowerCase() + p.label.slice(1) : k;
       return `${label} ${v}${p?.unit ?? ""}`;

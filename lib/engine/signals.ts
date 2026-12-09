@@ -1,5 +1,5 @@
 import { CATEGORIES, cleanText, conventionalScope, countMatches, MARKERS } from "./taxonomy";
-import type { Evidence, ReleaseContext, SignalSnapshot } from "./types";
+import type { Evidence, ReleaseContext, SignalSnapshot, TestEvidence, TestTotals } from "./types";
 
 /** A unit of change: a merged PR, or a commit that isn't part of an attributed PR. */
 export interface ChangeUnit {
@@ -158,6 +158,20 @@ export function snapshot(ctx: ReleaseContext, s: Signals): SignalSnapshot {
     publishedWeekday: s.weekday,
     publishedHourUtc: s.hourUtc,
     windowCovered: s.windowCovered,
+    testResults: testTotals(ctx.tests),
+  };
+}
+
+/** Totals across the uploaded suites; coverage is the average of the suites that reported it. */
+export function testTotals(t: TestEvidence | undefined): TestTotals | null {
+  if (!t || !t.suites.length) return null;
+  const cov = t.suites.map((x) => x.lineCoverage).filter((x): x is number => x !== null);
+  return {
+    suites: t.suites.length,
+    tests: t.suites.reduce((n, x) => n + (x.tests ?? 0), 0),
+    failed: t.suites.reduce((n, x) => n + (x.failed ?? 0), 0),
+    skipped: t.suites.reduce((n, x) => n + (x.skipped ?? 0), 0),
+    lineCoverage: cov.length ? Math.round((cov.reduce((a, b) => a + b, 0) / cov.length) * 10) / 10 : null,
   };
 }
 

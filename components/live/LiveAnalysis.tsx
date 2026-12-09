@@ -8,6 +8,7 @@ import { ImpactGraph } from "../release/ImpactGraph";
 import { DowntimeCard, MethodologyCard } from "../insights/InsightCards";
 import { LinkedWorkCard } from "../insights/LinkedWorkCard";
 import { PipelinesCard } from "../insights/PipelinesCard";
+import { TestsCard } from "../insights/TestsCard";
 import { PageHeader } from "../shell/PageHeader";
 import { AssistantPanel } from "./AssistantPanel";
 import { Icon } from "../ui/Icon";
@@ -207,6 +208,7 @@ function Detail({ sel, admin }: { sel: AnalysisSelection; admin: boolean }) {
       </div>
       <LinkedWorkCard work={sel.insights.work} />
       <PipelinesCard pipelines={sel.insights.pipelines} />
+      <TestsCard tests={sel.insights.tests} />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Card>

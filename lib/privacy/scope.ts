@@ -56,6 +56,8 @@ export const SCOPED_TABLES: ScopedTable[] = [
   { table: "work_items", where: `connector_id IN (SELECT id FROM work_item_connectors WHERE user_id = ?)` },
   { table: "pipeline_connectors", where: `user_id = ?` },
   { table: "pipeline_runs", where: `user_id = ?` },
+  { table: "test_reports", where: `user_id = ?` },
+  { table: "upload_tokens", where: `user_id = ?`, omit: ["token_hash"] },
   { table: "ai_requests", where: `user_id = ?` },
   { table: "audit_events", where: `user_id = ?` },
   // Sign-in state: deleted with the people, never exported.

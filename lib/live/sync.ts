@@ -7,6 +7,7 @@ import { getDb } from "../db";
 import type { RepositoryRow } from "../db/queries";
 import { canonicalJson } from "../delivery/evidence";
 import { assessPullRequest, type CommitPayload, type PrPayload } from "../engine/pr";
+import { testEvidenceFor } from "../testresults/store";
 import { ENGINE_VERSION, type Assessment } from "../engine/types";
 import { GitHubError, type GitHubClient } from "../server/github";
 import { accessForRepo, clientForUser, installHint } from "../github/app";
@@ -22,7 +23,7 @@ import { ensureWebhook, saveWebhookStatus } from "./webhooks";
  * scheduler (safety net). Runs are serialised per repository and coalesced.
  */
 
-export type SyncReason = "webhook" | "schedule" | "connect" | "manual";
+export type SyncReason = "webhook" | "schedule" | "connect" | "manual" | "tests";
 
 /** Small limits: live syncs only need what changed recently. Full history comes from the Connect import. */
 export const LIVE_LIMITS = { pulls: 40, commits: 150, releases: 30 };
@@ -206,7 +207,9 @@ export async function assessPrCandidate(db: DatabaseSync, gh: GitHubClient, repo
     }),
   );
 
-  const a = assessPullRequest({ repository: { fullName: repo.full_name, defaultBranch: repo.default_branch }, pr, commits, latestRelease: latest ?? null, priorCommits: prior });
+  // Results uploaded from CI for the PR's commits; the head commit's (listed last) win.
+  const tests = testEvidenceFor(db, repo.id, [...commits.map((c) => c.sha), pr.head.sha]);
+  const a = assessPullRequest({ repository: { fullName: repo.full_name, defaultBranch: repo.default_branch }, pr, commits, latestRelease: latest ?? null, priorCommits: prior, tests });
   const before = db.prepare(`SELECT input_hash, risk_score FROM pr_assessments WHERE repository_id = ? AND number = ?`).get(repo.id, number) as unknown as { input_hash: string; risk_score: number } | undefined;
   savePrAssessment(db, repo.id, { number, title: pr.title, author: pr.user?.login ?? null, htmlUrl: pr.html_url, headSha: pr.head.sha, prUpdatedAt: pr.updated_at }, a);
   if (before?.input_hash !== a.inputHash)

@@ -9,8 +9,9 @@ import type { RiskNarrative } from "./narrative";
 
 // 1.1.0: adds Risk Explanation v2 (narrative). 1.2.0: pull-request mode; "expand/contract" no longer read as an API contract.
 // 1.3.0: commit trailers/URLs ignored; "author(ed)" no longer auth; descriptions count only on repeated mentions; tighter dependency rule.
+// 1.4.0: test results and coverage uploaded from CI (failing tests, low coverage, passing suites).
 // Bumping re-assesses every release on the next run.
-export const ENGINE_VERSION = "1.3.0";
+export const ENGINE_VERSION = "1.4.0";
 
 export type Dimension = "risk" | "confidence" | "business_impact" | "technical_impact" | "blast_radius" | "rollback" | "recommendation";
 
@@ -70,12 +71,31 @@ export interface ReleaseContext {
   kind?: "release" | "pull_request";
   /** Commits known to belong to an attributed PR even without a "(#123)" reference (e.g. a PR's own commits). */
   linkedShas?: string[];
+  /** Test reports uploaded from CI for the change's latest tested commit, one per suite (lib/testresults). Absent = none uploaded. */
+  tests?: TestEvidence;
+}
+
+/** One suite's latest uploaded results (tests and/or coverage) for the change. */
+export interface TestSuiteEvidence {
+  suite: string;
+  sha: string;
+  tests: number | null;
+  failed: number | null;
+  skipped: number | null;
+  /** Line coverage, 0-100, one decimal. */
+  lineCoverage: number | null;
+  branchCoverage: number | null;
+  failing: { name: string; classname: string | null }[];
+}
+
+export interface TestEvidence {
+  suites: TestSuiteEvidence[];
 }
 
 /** A change (PR or commit) that matched a rule. Stored as evidence. */
 export interface Evidence {
-  kind: "pull" | "commit" | "release";
-  ref: string; // "#123", short sha, or tag
+  kind: "pull" | "commit" | "release" | "test";
+  ref: string; // "#123", short sha, tag, or test suite
   title: string;
 }
 
@@ -136,4 +156,15 @@ export interface SignalSnapshot {
   publishedWeekday: number; // 0=Sun (UTC)
   publishedHourUtc: number;
   windowCovered: boolean;
+  /** Totals of the test results uploaded from CI; null when none were uploaded (absent on assessments before engine 1.4.0). */
+  testResults?: TestTotals | null;
+}
+
+export interface TestTotals {
+  suites: number;
+  tests: number;
+  failed: number;
+  skipped: number;
+  /** Line coverage across the suites that reported it, 0-100; null when none did. */
+  lineCoverage: number | null;
 }

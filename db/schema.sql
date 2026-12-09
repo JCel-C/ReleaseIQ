@@ -733,6 +733,46 @@ CREATE TABLE IF NOT EXISTS audit_erasures (
   deletion_id     INTEGER NOT NULL
 );
 
+-- Test results and coverage uploaded from CI (lib/testresults). One row per repository, commit, suite and kind;
+-- a new upload for the same suite and commit replaces the old one. They feed the engine (engine 1.4.0).
+CREATE TABLE IF NOT EXISTS test_reports (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,   -- the workspace
+  repository_id   INTEGER NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
+  commit_sha      TEXT    NOT NULL,          -- lower-case, full
+  suite           TEXT    NOT NULL,          -- e.g. unit, integration, e2e
+  kind            TEXT    NOT NULL,          -- tests | coverage
+  format          TEXT    NOT NULL,          -- junit | cobertura | jacoco | lcov | istanbul
+  tests           INTEGER,
+  failed          INTEGER,
+  skipped         INTEGER,
+  duration_ms     INTEGER,
+  lines_covered   INTEGER,
+  lines_total     INTEGER,
+  branches_covered INTEGER,
+  branches_total  INTEGER,
+  failing         TEXT    NOT NULL DEFAULT '[]',  -- JSON: first failures [{ name, classname, message }]
+  run_url         TEXT,
+  token_id        INTEGER,
+  received_at     TEXT    NOT NULL,
+  UNIQUE (repository_id, commit_sha, suite, kind)
+);
+CREATE INDEX IF NOT EXISTS idx_test_reports_sha ON test_reports(repository_id, commit_sha);
+
+-- Upload tokens for CI (lib/testresults). Only a SHA-256 of the token is stored; the token is shown once.
+CREATE TABLE IF NOT EXISTS upload_tokens (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,   -- the workspace
+  name            TEXT    NOT NULL,
+  token_hash      TEXT    NOT NULL UNIQUE,
+  hint            TEXT    NOT NULL,          -- last 4 characters, to tell tokens apart
+  created_by      TEXT    NOT NULL,
+  created_at      TEXT    NOT NULL,
+  last_used_at    TEXT,
+  revoked_at      TEXT,
+  revoked_by      TEXT
+);
+
 -- AI analysis (lib/assistant): every brief and question sent to Claude, with what came back and the tokens used.
 -- A brief is reused while the assessment's input_hash and the model are unchanged; the daily limit counts these rows.
 CREATE TABLE IF NOT EXISTS ai_requests (

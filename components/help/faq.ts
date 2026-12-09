@@ -302,6 +302,11 @@ export const FAQ: FaqSection[] = [
         q: "Can I stop a release whose pipeline failed?",
         a: "Yes: switch on **Pipeline passed before release** on [Policies](/policies). It looks at the latest run of every pipeline for the change: a failed run blocks (or warns), a running one waits, and you choose whether a change with no run at all fails. The DevOps, trunk-based, TDD and Waterfall presets switch it on, and DevOps, trunk-based and TDD also check \"automated pipeline passed\" in their conformance score.",
       },
+      {
+        id: "tests",
+        q: "Can ReleaseIQ use our test results and coverage?",
+        a: "Yes. Add one step to your pipeline that uploads the test report (JUnit XML, which almost every test runner can write) and, if you have it, coverage (Cobertura, JaCoCo, LCOV or Istanbul). An admin creates the upload token and copies the step from [Connectors](/connectors#tests). It works with any CI tool.\n\nResults count towards the risk score of the release or pull request they belong to: failing tests add up to 20 points and **delay** the change until they pass, low coverage adds a little, and passing tests with good coverage lower the score. The **Tests** card on Release Details shows each suite, its coverage and the failing tests. To make passing tests a rule, switch on **Tests passed in CI** on [Policies](/policies), optionally with a minimum coverage.",
+      },
     ],
   },
   {

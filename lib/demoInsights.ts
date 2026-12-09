@@ -9,6 +9,7 @@ import { demoLinkedWork } from "./workitems/demo";
 import type { LinkedWork } from "./workitems/tree";
 import { demoPipelines } from "./pipelines/demo";
 import type { ChangePipelines } from "./pipelines/types";
+import type { ChangeTests } from "./testresults/types";
 
 /**
  * Methodology conformance and cost of failure for the Contoso Bank demo data.
@@ -19,6 +20,7 @@ export interface ChangeInsights {
   downtime: DowntimeEstimate | null;
   work: LinkedWork;
   pipelines: ChangePipelines;
+  tests: ChangeTests;
 }
 
 // ------------------------------------------------------------------ demo (Contoso Bank)
@@ -69,6 +71,23 @@ export function demoSignals(r: Release): SignalSnapshot {
   };
 }
 
+/** Test results as CI would have uploaded them for a demo release. */
+export function demoTests(r: Release): ChangeTests {
+  const seed = [...r.id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const sha = r.id.replace(/[^0-9a-f]/gi, "").padEnd(8, "a").slice(0, 8).toLowerCase() + seed.toString(16).padStart(8, "0").repeat(4).slice(0, 32);
+  const unit = 300 + (seed % 900);
+  const integration = 40 + (seed % 120);
+  const failedUnit = Math.min(r.signals.failingTests, unit);
+  const coverage = Math.max(35, Math.min(94, Math.round((78 + r.signals.coverageDelta * 2) * 10) / 10));
+  const at = new Date(Date.parse(r.createdAt.replace(" ", "T") + (r.createdAt.endsWith("Z") ? "" : "Z")) || 0).toISOString();
+  const failing = Array.from({ length: Math.min(failedUnit, 5) }, (_, i) => ({ name: ["rejects an expired card", "retries a timed-out settlement", "keeps the ledger balanced after a refund", "rounds currency conversions", "locks the account after five attempts"][i], classname: `${r.service}.${["CardTests", "SettlementTests", "LedgerTests", "FxTests", "AuthTests"][i]}`, message: "expected true, received false" }));
+  const suites = [
+    { suite: "unit", sha, tests: unit, failed: failedUnit, skipped: seed % 4, lineCoverage: coverage, branchCoverage: Math.round((coverage - 9) * 10) / 10, durationMs: 40_000 + (seed % 60_000), runUrl: null, receivedAt: at, formats: ["junit", "cobertura"] as ChangeTests["suites"][number]["formats"], failing },
+    { suite: "integration", sha, tests: integration, failed: 0, skipped: 0, lineCoverage: null, branchCoverage: null, durationMs: 180_000 + (seed % 120_000), runUrl: null, receivedAt: at, formats: ["junit"] as ChangeTests["suites"][number]["formats"], failing: [] },
+  ];
+  return { suites, totals: { suites: 2, tests: unit + integration, failed: failedUnit, skipped: seed % 4, lineCoverage: coverage }, commits: r.signals.commits ?? 0 };
+}
+
 export function demoInsights(r: Release): ChangeInsights {
   const a = analyze(r);
   const methodology = DEMO_METHODOLOGY[r.service] ?? null;
@@ -89,5 +108,5 @@ export function demoInsights(r: Release): ChangeInsights {
         costs: DEMO_COSTS,
       })
     : null;
-  return { methodology: { source: methodology ? `demo: the ${METHODOLOGY_BY_ID.get(methodology)!.short} team` : "not set", conformance }, downtime, work, pipelines };
+  return { methodology: { source: methodology ? `demo: the ${METHODOLOGY_BY_ID.get(methodology)!.short} team` : "not set", conformance }, downtime, work, pipelines, tests: demoTests(r) };
 }

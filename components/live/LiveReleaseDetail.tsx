@@ -7,6 +7,7 @@ import { ImpactGraph } from "../release/ImpactGraph";
 import { DowntimeCard, MethodologyCard } from "../insights/InsightCards";
 import { LinkedWorkCard } from "../insights/LinkedWorkCard";
 import { PipelinesCard } from "../insights/PipelinesCard";
+import { TestsCard } from "../insights/TestsCard";
 import type { ChangeInsights } from "@/lib/demoInsights";
 import { RiskBadge } from "../release/badges";
 import { PageHeader } from "../shell/PageHeader";
@@ -179,6 +180,7 @@ export function LiveReleaseDetail({ d, similar, governance, me, myRoles, holders
           <PipelinesCard pipelines={insights.pipelines} admin={admin} />
           <LinkedWorkCard work={insights.work} admin={admin} />
         </div>
+        <TestsCard tests={insights.tests} admin={admin} />
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
           <Card>

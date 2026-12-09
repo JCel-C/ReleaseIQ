@@ -10,7 +10,8 @@ import { resolveMethodology } from "../methodology/custom";
 import { getSettings, methodologyFor, serviceCosts } from "../workspace";
 import type { LiveDetail } from "./views";
 import { linkedWork } from "../workitems/links";
-import { changePipelines } from "../pipelines/store";
+import { changePipelines, subjectShas } from "../pipelines/store";
+import { changeTests } from "../testresults/store";
 
 export type { ChangeInsights };
 
@@ -46,6 +47,8 @@ export function liveInsights(db: DatabaseSync, userId: number, d: LiveDetail, go
   const subject = { type: d.kind, repositoryId: d.repositoryId, ref: d.kind === "pr" ? d.prNumber! : d.releaseId!, assessment: a };
   const work = linkedWork(db, userId, subject);
   const pipelines = changePipelines(db, userId, subject);
+  // Same commits, oldest first, as the engine used: a PR's head commit, or the release's commits.
+  const tests = changeTests(db, d.repositoryId, d.kind === "pr" ? subjectShas(db, subject).reverse() : [...subjectShas(db, subject)]);
   const conformance = methodology
     ? evaluateConformance(methodology, {
         kind: d.kind,
@@ -57,6 +60,6 @@ export function liveInsights(db: DatabaseSync, userId: number, d: LiveDetail, go
         deployedTo: pipelines.deployedTo,
       })
     : null;
-  return { methodology: { source: methodology ? `${setting.source}${methodology.custom ? ` · version ${methodology.version}` : ""}` : "not set", conformance, setting }, downtime, work, pipelines };
+  return { methodology: { source: methodology ? `${setting.source}${methodology.custom ? ` · version ${methodology.version}` : ""}` : "not set", conformance, setting }, downtime, work, pipelines, tests };
 }
 

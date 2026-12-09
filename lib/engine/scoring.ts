@@ -1,4 +1,4 @@
-import type { Signals } from "./signals";
+import { testTotals, type Signals } from "./signals";
 import { CATEGORIES, categoryById } from "./taxonomy";
 import type {
   BlastLevel,
@@ -108,6 +108,16 @@ export function score(ctx: ReleaseContext, s: Signals): Scores {
   if ((ctx.release.body ?? "").trim().length < 40) L.add("risk", "risk.notes.missing", isPR ? "No PR description" : "No release notes", 2, 2, isPR ? "The PR description is missing or very short, which weakens review and the change record." : "Release notes are missing or very short, which weakens the change record.", [{ kind: "release", ref: ctx.release.tagName, title: ctx.release.name ?? ctx.release.tagName }]);
 
   if (s.flagged.length) L.add("risk", "risk.mitigation.flags", "Feature flags / canary", -Math.min(6, 1.5 * s.flagged.length), 6, "Changes behind flags or a canary can be switched off without a redeploy.", s.flagged);
+  // Test results uploaded from CI (lib/testresults): the strongest evidence of whether the change works.
+  const tt = testTotals(ctx.tests);
+  const failingEvidence: Evidence[] = (ctx.tests?.suites ?? []).flatMap((x) => x.failing.map((f) => ({ kind: "test" as const, ref: x.suite, title: f.classname ? `${f.classname} › ${f.name}` : f.name })));
+  if (tt && tt.failed > 0) L.add("risk", "risk.tests.failing", "Failing tests in CI", Math.min(20, 12 + 2 * (tt.failed - 1)), 20, `${plural(tt.failed, "test")} failed in the latest uploaded results (${plural(tt.suites, "suite")}). The change isn't known to work.`, failingEvidence);
+  if (tt && tt.lineCoverage !== null && tt.lineCoverage < 40) L.add("risk", "risk.tests.coverage", "Low test coverage", 6, 6, `Line coverage is ${tt.lineCoverage}%, below 40%. Most of the code isn't exercised by tests.`);
+  else if (tt && tt.lineCoverage !== null && tt.lineCoverage < 60) L.add("risk", "risk.tests.coverage", "Low test coverage", 3, 6, `Line coverage is ${tt.lineCoverage}%, below 60%.`);
+  if (tt && tt.failed === 0 && tt.tests > 0) {
+    const strong = tt.lineCoverage !== null && tt.lineCoverage >= 80;
+    L.add("risk", "risk.mitigation.test_results", "Tests passed in CI", strong ? -6 : -4, 6, `All ${plural(tt.tests, "test")} passed${tt.skipped ? ` (${tt.skipped} skipped)` : ""} across ${plural(tt.suites, "suite")}${strong ? `, with ${tt.lineCoverage}% line coverage` : ""}.`);
+  }
   if (s.tests.length) L.add("risk", "risk.mitigation.tests", "Test changes included", -Math.min(5, s.tests.length), 5, "Tests were added or updated alongside the changes.", s.tests);
   if (smallBatch) L.add("risk", "risk.mitigation.small", "Small batch", -4, 4, "Few changes, so it's easy to review, verify and roll back.");
   if (allDocs) L.add("risk", "risk.mitigation.docs", "Documentation-only", -6, 6, "Every change is docs or style only.");
@@ -124,6 +134,7 @@ export function score(ctx: ReleaseContext, s: Signals): Scores {
   if (pulls && s.undocumented.length) L.add("confidence", "confidence.descriptions", "Missing PR descriptions", -10 * (s.undocumented.length / pulls), null, "Classification relies on text, and empty descriptions hide intent.");
   if (pulls >= 3 && ctx.pulls.every((p) => p.labels.length === 0)) L.add("confidence", "confidence.labels", "No PR labels", -5, null, "No labels to corroborate the change classification.");
   const lowInfo = s.units.filter((u) => u.title.length < 12 || /^(wip|fix|fixes|update|updates|changes?|misc|tmp)\b/i.test(u.title)).length;
+  if (tt && tt.tests > 0 && tt.skipped / tt.tests > 0.2) L.add("confidence", "confidence.skipped_tests", "Many skipped tests", -5, null, `${tt.skipped} of ${tt.tests} tests were skipped, so the results cover less than they seem to.`);
   if (units && lowInfo) L.add("confidence", "confidence.low_info", "Low-information messages", -10 * (lowInfo / units), null, `${lowInfo} of ${units} change titles carry little information (e.g. "fix", "wip").`);
   L.add("confidence", "confidence.no_diffs", "No file-level diff statistics", -10, null, "The imported data has no per-file diffs, so classification uses titles, messages, descriptions and labels.");
 
@@ -213,6 +224,7 @@ export function score(ctx: ReleaseContext, s: Signals): Scores {
   if (s.breaking.length) conditions.push("Notify downstream consumers and publish a migration guide.");
   if ((ctx.release.body ?? "").trim().length < 40) conditions.push(isPR ? "Add a PR description: what changes, why, and how it was tested." : "Publish release notes for the change record.");
   if (confidence < 50) conditions.push("Low confidence: improve the data (PR descriptions, full commit history) before relying on this score.");
+  if (tt && tt.failed > 0) conditions.unshift(`Fix the ${plural(tt.failed, "failing test")} and upload passing results.`);
   if (ctx.release.draft) conditions.push(isPR ? "Draft PR: mark it ready for review before merging." : "Draft release: publish it before deployment.");
 
   let decision: Recommendation;
@@ -226,6 +238,9 @@ export function score(ctx: ReleaseContext, s: Signals): Scores {
   } else if (rollback >= 75 && business >= 75) {
     decision = "Block";
     rule("rec.block.irreversible_critical", "Hard to roll back, business-critical", `Rollback complexity ${rollback} and business impact ${business} are both ≥ 75.`);
+  } else if (tt && tt.failed > 0) {
+    decision = "Delay";
+    rule("rec.delay.tests", "Failing tests", `${plural(tt.failed, "test")} failed in CI. Ship once they pass.`);
   } else if (risk >= 55 && timingRisk) {
     decision = "Delay";
     rule("rec.delay.timing", "High risk outside a safe window", `Risk ${risk}/100 published ${isWeekend(s.weekday) ? "late in the week" : "outside business hours"}. Reschedule to a weekday business-hours window.`);

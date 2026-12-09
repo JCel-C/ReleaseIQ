@@ -17,6 +17,7 @@ export const LIMITS = {
   signup: { limit: 10, windowMs: 60 * 60_000 }, // creating an organisation
   clientError: { limit: 30, windowMs: 10 * 60_000 }, // error reports from browsers
   stripe: { limit: 600, windowMs: 10 * 60_000 }, // Stripe webhooks (signed; a cap against floods only)
+  testUpload: { limit: 300, windowMs: 10 * 60_000 }, // test results and coverage from CI (token-authenticated)
 } satisfies Record<string, Limit>;
 
 const MAX_KEYS = 50_000;
