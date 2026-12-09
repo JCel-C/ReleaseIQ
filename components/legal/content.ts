@@ -122,7 +122,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
             "**Account details:** name, username, email address and profile picture from GitHub or Microsoft when you sign in, and your role in your organisation.",
             "**Security details:** your authenticator app's secret (encrypted), one-time recovery codes (stored only as hashes), session records, and the time and method of each login.",
             "**Activity:** a tamper-evident audit log of actions such as approvals, policy changes and logins, as part of the service's purpose.",
-            "**Data from your organisation's tools:** pull request and commit titles, descriptions and messages, author names, usernames and email addresses, release notes, work item titles, pipeline runs, and test results your pipelines upload (counts, coverage and the names of failing tests).",
+            "**Data from your organisation's tools:** pull request and commit titles, descriptions and messages, author names, usernames and email addresses, release notes, work item titles with their sprints and fix versions, pipeline runs, and test results your pipelines upload (counts, coverage and the names of failing tests).",
             "**Demo requests:** the name, work email, company, role and message you send us.",
             "**Billing:** billing contact and subscription details. Card details go straight to Stripe and never reach us.",
             "**Technical data:** your IP address, held briefly in memory to protect logins from abuse; error reports, with tokens and email addresses removed before they are stored.",

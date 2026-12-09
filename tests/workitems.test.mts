@@ -180,7 +180,7 @@ test("refreshing fetches each item and walks up to the epic; missing items are r
   const r = await con.refreshWorkItems(db, user.id, links.recentRepoRefs(db, user.id, repo.id));
   assert.deepEqual(r.errors, []);
   const jiraCalls = calls.filter((c) => c.url.includes("atlassian")).map((c) => new URL(c.url).pathname.split("/").pop());
-  assert.deepEqual(jiraCalls.sort(), ["PAY-1", "PAY-3", "PAY-4", "PAY-404"], "sub-task → story → epic, plus the missing one");
+  assert.deepEqual(jiraCalls.sort(), ["PAY-1", "PAY-3", "PAY-4", "PAY-404", "field"], "sub-task → story → epic, plus the missing one, plus finding the sprint field once");
   const azureCalls = calls.filter((c) => c.url.includes("dev.azure.com"));
   assert.equal(azureCalls.length, 3, "task → story → feature, one batch per level");
   // cached: a second refresh within the freshness window makes no calls
