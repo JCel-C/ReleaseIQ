@@ -111,6 +111,19 @@ test("JUnit: cases, failures and errors, skipped, entities and CDATA, nested sui
   assert.throws(() => parse.parseJUnit("<html><body>nope</body></html>"), parse.ReportError);
 });
 
+test("parser hardening: linear on hostile input, no prototype pollution, bad character references", () => {
+  const t0 = Date.now();
+  for (const evil of ["<!--".repeat(200_000), "<![CDATA[".repeat(100_000), "<testsuite " + "a".repeat(500_000), "<testsuite " + " ".repeat(500_000) + "x", `<testcase name="${"<".repeat(300_000)}`]) {
+    assert.throws(() => parse.parseJUnit(evil), parse.ReportError);
+  }
+  assert.ok(Date.now() - t0 < 2000, `hostile inputs parse in linear time (${Date.now() - t0} ms)`);
+  const polluted = parse.parseJUnit(`<testsuite __proto__="x" constructor="y" tests="1"><testcase name="a" __proto__="z"/></testsuite>`);
+  assert.equal(polluted.tests, 1);
+  assert.equal(({} as Record<string, unknown>).x, undefined, "Object.prototype untouched");
+  const odd = parse.parseJUnit(`<testsuite><!-- a > b --><testcase name="x > y" classname='C'><failure message="&#99999999; &#x41; &lt;ok&gt;"/></testcase></testsuite>`);
+  assert.deepEqual(odd.failing[0], { name: "x > y", classname: "C", message: "\uFFFD A <ok>" });
+});
+
 test("coverage: Cobertura (counts or rates), JaCoCo report totals, LCOV sums, Istanbul summary; detection", () => {
   assert.deepEqual(parse.parseCobertura(cobertura(0.83)).lines, { covered: 830, total: 1000 });
   assert.deepEqual(parse.parseCobertura(`<coverage line-rate="0.715" branch-rate="0" branches-valid="0"></coverage>`), { lines: { covered: 715, total: 1000 }, branches: null });

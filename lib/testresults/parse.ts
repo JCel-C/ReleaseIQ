@@ -53,22 +53,112 @@ interface Tag {
 }
 
 const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
-const decode = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e: string) => (e[0] === "#" ? String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : ENT[e.toLowerCase()]));
+const codePoint = (n: number) => (Number.isInteger(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "\uFFFD");
+const decode = (s: string) =>
+  s.includes("&") ? s.replace(/&(#x[0-9a-f]{1,8}|#\d{1,10}|amp|lt|gt|quot|apos);/gi, (_, e: string) => (e[0] === "#" ? codePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : ENT[e.toLowerCase()])) : s;
 
-function* tags(xml: string): Generator<Tag> {
-  // Drop comments, CDATA (kept as text), declarations and processing instructions.
-  const src = xml.replace(/<!--[\s\S]*?-->/g, "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, t: string) => t.replace(/</g, "&lt;").replace(/>/g, "&gt;")).replace(/<\?[\s\S]*?\?>/g, "").replace(/<!DOCTYPE[^>]*>/gi, "");
-  const re = /<(\/?)([A-Za-z_][\w:.-]*)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>([^<]*)/g;
-  let depth = 0;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(src))) {
-    const [, close, name, rawAttrs, self, text] = m;
-    const attrs: Record<string, string> = {};
-    for (const a of rawAttrs.matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[a[1]] = decode(a[2] ?? a[3] ?? "");
-    if (close) depth--;
-    yield { name: name.replace(/^.*:/, ""), attrs, close: !!close, selfClose: !!self, text: decode(text), depth };
-    if (!close && !self) depth++;
+/** Attribute names that must never become object keys (prototype pollution). */
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const MAX_TEXT = 2000;
+const isNameChar = (c: string) => /[\w:.-]/.test(c);
+const isSpace = (c: string) => c === " " || c === "\n" || c === "\t" || c === "\r";
+
+/** Attributes of one tag body (between the name and ">"), in one pass. */
+function parseAttrs(body: string, from: number): Record<string, string> {
+  const attrs = Object.create(null) as Record<string, string>;
+  let j = from;
+  const n = body.length;
+  while (j < n) {
+    while (j < n && isSpace(body[j])) j++;
+    const ns = j;
+    while (j < n && isNameChar(body[j])) j++;
+    if (j === ns) {
+      j++; // stray character (such as the "/" of a self-closing tag)
+      continue;
+    }
+    const name = body.slice(ns, j);
+    while (j < n && isSpace(body[j])) j++;
+    if (body[j] !== "=") continue; // attribute without a value
+    j++;
+    while (j < n && isSpace(body[j])) j++;
+    const q = body[j];
+    let value: string;
+    if (q === '"' || q === "'") {
+      const e = body.indexOf(q, j + 1);
+      if (e < 0) break;
+      value = body.slice(j + 1, e);
+      j = e + 1;
+    } else {
+      const vs = j;
+      while (j < n && !isSpace(body[j])) j++;
+      value = body.slice(vs, j);
+    }
+    if (!UNSAFE_KEYS.has(name)) attrs[name] = decode(value);
   }
+  return attrs;
+}
+
+/**
+ * Tags in document order, in a single linear pass (no backtracking regular expressions: the input
+ * comes from an upload). Comments, declarations and processing instructions are skipped; CDATA is
+ * kept as text. Each tag carries the text that follows it, up to the next tag.
+ */
+function* tags(xml: string): Generator<Tag> {
+  const n = xml.length;
+  let i = 0;
+  let depth = 0;
+  let pending: Tag | null = null;
+  const addText = (t: string) => {
+    if (pending && pending.text.length < MAX_TEXT) pending.text += t.slice(0, MAX_TEXT - pending.text.length);
+  };
+  while (i < n) {
+    const lt = xml.indexOf("<", i);
+    addText(xml.slice(i, lt < 0 ? n : lt));
+    if (lt < 0) break;
+    if (xml.startsWith("<!--", lt)) {
+      const e = xml.indexOf("-->", lt + 4);
+      i = e < 0 ? n : e + 3;
+      continue;
+    }
+    if (xml.startsWith("<![CDATA[", lt)) {
+      const e = xml.indexOf("]]>", lt + 9);
+      addText(xml.slice(lt + 9, e < 0 ? n : e));
+      i = e < 0 ? n : e + 3;
+      continue;
+    }
+    const c1 = xml[lt + 1];
+    if (c1 === "?" || c1 === "!") {
+      const e = xml.indexOf(">", lt + 2);
+      i = e < 0 ? n : e + 1;
+      continue;
+    }
+    // Find the end of the tag, skipping ">" inside quoted attribute values.
+    let j = lt + 1;
+    let quote = "";
+    while (j < n) {
+      const ch = xml[j];
+      if (quote) {
+        if (ch === quote) quote = "";
+      } else if (ch === '"' || ch === "'") quote = ch;
+      else if (ch === ">") break;
+      j++;
+    }
+    if (j >= n) break;
+    const body = xml.slice(lt + 1, j);
+    i = j + 1;
+    const close = body[0] === "/";
+    let k = close ? 1 : 0;
+    const nameStart = k;
+    while (k < body.length && isNameChar(body[k])) k++;
+    if (k === nameStart || !/[A-Za-z_]/.test(body[nameStart])) continue; // not a tag (e.g. "a < b" in text)
+    const selfClose = !close && body.trimEnd().endsWith("/");
+    if (pending) yield { ...pending, text: decode(pending.text) };
+    if (close) depth--;
+    const rawName = body.slice(nameStart, k);
+    pending = { name: rawName.slice(rawName.lastIndexOf(":") + 1), attrs: close ? (Object.create(null) as Record<string, string>) : parseAttrs(body, k), close, selfClose, text: "", depth };
+    if (!close && !selfClose) depth++;
+  }
+  if (pending) yield { ...pending, text: decode(pending.text) };
 }
 
 const num = (v: string | undefined) => {
