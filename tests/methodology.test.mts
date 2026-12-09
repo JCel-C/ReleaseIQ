@@ -190,7 +190,8 @@ test("setup: import and score", async () => {
 });
 
 test("settings: defaults, validation and audit", () => {
-  assert.deepEqual(ws.getSettings(db, user.id), { currency: "USD", defaultMethodology: null, costByCriticality: dt.DEFAULT_COSTS });
+  assert.deepEqual(ws.getSettings(db, user.id), { currency: "USD", defaultMethodology: null, costByCriticality: dt.DEFAULT_COSTS, aiEnabled: false });
+  assert.throws(() => ws.saveSettings(db, user.id, "sofia", { aiEnabled: "yes" }), /true or false/);
   assert.throws(() => ws.saveSettings(db, user.id, "sofia", { currency: "BTC" }), /Currency/);
   assert.throws(() => ws.saveSettings(db, user.id, "sofia", { costByCriticality: { high: -5 } }), /between 0/);
   assert.throws(() => ws.saveSettings(db, user.id, "sofia", { defaultMethodology: "cowboy" }), /Unknown methodology/);

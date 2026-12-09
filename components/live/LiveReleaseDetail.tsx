@@ -13,6 +13,7 @@ import { PageHeader } from "../shell/PageHeader";
 import { Icon } from "../ui/Icon";
 import { Badge, Button, Card, CardHeader } from "../ui/primitives";
 import { DownloadMenu, SyncNowButton } from "./actions";
+import { AssistantPanel } from "./AssistantPanel";
 import { ago, DecisionBadge, LiveStatus } from "./parts";
 import type { SubjectGovernance } from "@/lib/governance/store";
 import { ApprovalActions } from "../governance/actions";
@@ -91,6 +92,8 @@ export function LiveReleaseDetail({ d, similar, governance, me, myRoles, holders
             <div className="border-t border-slate-100 px-5 py-3 text-[12px] text-slate-500"><strong className="font-medium text-slate-700">Approvals:</strong> {n.deploymentStrategy.approvals.map((x) => x.role).join(", ")}</div>
           </Card>
         </div>
+
+        <AssistantPanel slug={d.kind === "pr" ? `pr-${d.repositoryId}-${d.prNumber}` : `live-${d.releaseId}`} admin={admin} />
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
           <Card className="xl:col-span-2">

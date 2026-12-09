@@ -732,3 +732,22 @@ CREATE TABLE IF NOT EXISTS audit_erasures (
   hash            TEXT    NOT NULL,
   deletion_id     INTEGER NOT NULL
 );
+
+-- AI analysis (lib/assistant): every brief and question sent to Claude, with what came back and the tokens used.
+-- A brief is reused while the assessment's input_hash and the model are unchanged; the daily limit counts these rows.
+CREATE TABLE IF NOT EXISTS ai_requests (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,  -- the workspace
+  kind            TEXT    NOT NULL,          -- brief | question
+  subject         TEXT    NOT NULL,          -- release/PR slug (live-12, pr-3-45)
+  input_hash      TEXT    NOT NULL,          -- the assessment it was about
+  model           TEXT    NOT NULL,
+  question        TEXT,
+  content         TEXT    NOT NULL,          -- JSON answer, citations already checked
+  input_tokens    INTEGER NOT NULL DEFAULT 0,
+  output_tokens   INTEGER NOT NULL DEFAULT 0,
+  cache_read_tokens INTEGER NOT NULL DEFAULT 0,
+  actor           TEXT    NOT NULL,
+  created_at      TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ai_requests_subject ON ai_requests(user_id, subject, kind, created_at);

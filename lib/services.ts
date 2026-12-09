@@ -196,6 +196,6 @@ export function demoInventory(): Inventory {
       };
     });
   services.sort((a, b) => riskOrder(b) - riskOrder(a) || a.name.localeCompare(b.name));
-  return { mode: "demo", settings: { currency: "USD", defaultMethodology: null, costByCriticality: { ...DEFAULT_COSTS } }, services, totals: totals(services) };
+  return { mode: "demo", settings: { currency: "USD", defaultMethodology: null, costByCriticality: { ...DEFAULT_COSTS }, aiEnabled: false }, services, totals: totals(services) };
 }
 

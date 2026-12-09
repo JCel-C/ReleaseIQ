@@ -163,6 +163,28 @@ export const FAQ: FaqSection[] = [
     ],
   },
   {
+    id: "ai",
+    icon: "zap",
+    title: "AI analysis with Claude",
+    items: [
+      {
+        id: "what",
+        q: "What does the AI analysis do?",
+        a: "On Release Details and [AI Analysis](/analysis), **Write an AI brief** asks Claude (Anthropic's AI) to read everything ReleaseIQ knows about the change: the risk factors behind the score, the pull requests, linked epics and stories, CI/CD runs, policy results, approvals, similar past releases with their incidents, and the cost of failure. It writes a headline, the main risks, concrete recommendations (before merge, before deploy or after deploy), questions for the reviewer, and what the record doesn't show. You can also ask your own questions about the change.\n\nEvery statement cites labels such as **F1** (risk factor), **W2** (work item), **P1** (pipeline run) or **S1** (similar release); ReleaseIQ drops any citation that isn't in the record. A brief is reused until the change is re-assessed, and marked out of date when it is.",
+      },
+      {
+        id: "safe",
+        q: "Does AI change the score or the decision?",
+        a: "No. Risk scores, recommendations, policy results and approvals come from ReleaseIQ's deterministic engine and your policies, exactly as before. The AI explains and advises; it never feeds back into them, so scores stay reproducible and auditable. Treat its output like a colleague's notes: useful, but check it.",
+      },
+      {
+        id: "turn-on",
+        q: "How do we turn it on, and what data does it send?",
+        a: "It's off until an admin turns it on under [Organisation](/organisation). When it's on, only the record of the release or pull request someone asks about is sent to Anthropic, which processes it in the United States and doesn't train on it. No source code is sent. Each brief and answer is kept with your organisation's data (and included in its data export), every request is in the [audit log](/audit), and each organisation has a daily limit. Anthropic is listed on our [sub-processors](/legal/subprocessors) page.",
+      },
+    ],
+  },
+  {
     id: "docs",
     title: "Documents and audit",
     icon: "file",
