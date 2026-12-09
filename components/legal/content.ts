@@ -262,7 +262,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
         { id: "data", heading: "Data protection", body: [[
           "Each organisation's data is separated in every query.",
           "TLS encryption in transit; tokens and secrets for connected tools encrypted at rest with AES-256-GCM and never shown again.",
-          "Least-privilege access to your tools. On GitHub, your organisation installs the ReleaseIQ GitHub App on the repositories it chooses, with read-only permissions and tokens that expire after an hour; you can remove it from GitHub at any time. ReleaseIQ doesn't store your source code, apart from dependency manifests and .releaseiq.yml.",
+          "Least-privilege access to your tools. On GitHub, your organisation installs the ReleaseIQ GitHub App on the repositories it chooses, with read-only permissions and tokens that expire after an hour; you can remove it from GitHub at any time. The one thing it can do on GitHub is answer a deployment that waits for ReleaseIQ (approve or reject it), and only where you add ReleaseIQ to an environment's protection rules and turn deployment protection on. ReleaseIQ doesn't store your source code, apart from dependency manifests and .releaseiq.yml.",
           "No analytics or advertising trackers; error reports are scrubbed of credentials and email addresses.",
           "CI upload tokens can only send test results; they can't read anything, are stored only as a hash, and can be revoked at any time.",
           "AI analysis is off until an admin turns it on. It sends only the record of the change being asked about (no source code) to Anthropic, which doesn't train on it; every request is in the audit log, and AI never changes a risk score, decision or approval.",

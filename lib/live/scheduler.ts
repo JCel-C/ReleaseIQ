@@ -2,6 +2,7 @@ import { backupDue, backupIntervalHours, runBackup } from "../backup";
 import { getDb } from "../db";
 import { runMonitoring } from "../monitoring/checks";
 import { runDueDeletions } from "../privacy";
+import { reviewAllPending } from "../deployments";
 import { publicUrl, refreshPublicUrl } from "./publicUrl";
 import { ensureAllWebhooks, pruneSyncRuns, syncRepository } from "./sync";
 
@@ -12,6 +13,7 @@ import { ensureAllWebhooks, pruneSyncRuns, syncRepository } from "./sync";
  *  - encrypted database backup every BACKUP_INTERVAL_HOURS (default 24; lib/backup)
  *  - health checks, alerts and the heartbeat every MONITOR_INTERVAL_SECONDS (default 300; lib/monitoring)
  *  - organisation deletions whose grace period is over, every 15 minutes (lib/privacy)
+ *  - deployments waiting for ReleaseIQ, re-checked every 2 minutes (lib/deployments)
  */
 const g = globalThis as unknown as { __releaseiqScheduler?: { started: boolean; lastSyncAt: string | null; lastUrl: string | null } };
 const state = (g.__releaseiqScheduler ??= { started: false, lastSyncAt: null, lastUrl: null });
@@ -101,6 +103,8 @@ export function startLiveServices() {
       deleting = false;
     }
   };
+  // Deployments waiting for ReleaseIQ: time-outs and commits that never matched get their answer.
+  setInterval(() => void reviewAllPending(getDb()).catch((e) => log(`deployment reviews failed: ${e instanceof Error ? e.message : e}`)), 2 * 60_000).unref();
   setTimeout(deleteDue, 120_000);
   setInterval(deleteDue, 15 * 60_000).unref();
 

@@ -817,3 +817,41 @@ CREATE TABLE IF NOT EXISTS ai_requests (
   created_at      TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_ai_requests_subject ON ai_requests(user_id, subject, kind, created_at);
+
+-- Deployment protection (lib/deployments): GitHub environments can wait for ReleaseIQ before deploying, through
+-- the GitHub App's custom deployment protection rule. One settings row per workspace; off until an admin turns it on.
+CREATE TABLE IF NOT EXISTS deployment_protection (
+  user_id         INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,   -- the workspace
+  enabled         INTEGER NOT NULL DEFAULT 0,
+  environments    TEXT    NOT NULL DEFAULT '[]',   -- JSON: environment names ReleaseIQ decides for (empty = all)
+  unknown_changes TEXT    NOT NULL DEFAULT 'reject', -- reject | approve: a commit ReleaseIQ can't match to a change
+  max_wait_hours  INTEGER NOT NULL DEFAULT 24,      -- then the deployment is rejected
+  updated_by      TEXT,
+  updated_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+-- Every deployment GitHub asked ReleaseIQ about, and what ReleaseIQ answered.
+CREATE TABLE IF NOT EXISTS deployment_reviews (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,   -- the workspace
+  repository_id   INTEGER NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
+  installation_id INTEGER NOT NULL,
+  environment     TEXT    NOT NULL,
+  deployment_id   INTEGER,
+  sha             TEXT,
+  ref             TEXT,
+  run_id          INTEGER NOT NULL,          -- the workflow run waiting on the rule
+  callback_url    TEXT    NOT NULL,
+  status          TEXT    NOT NULL DEFAULT 'waiting', -- waiting | approved | rejected | closed
+  subject_type    TEXT,                      -- release | pr: the change it was matched to
+  subject_ref     INTEGER,
+  subject_label   TEXT,
+  reason          TEXT,                      -- latest explanation (also the comment sent to GitHub)
+  requested_at    TEXT    NOT NULL,
+  decided_at      TEXT,
+  expires_at      TEXT    NOT NULL,
+  response_error  TEXT,
+  attempts        INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (run_id, environment)
+);
+CREATE INDEX IF NOT EXISTS idx_deployment_reviews_status ON deployment_reviews(user_id, status);

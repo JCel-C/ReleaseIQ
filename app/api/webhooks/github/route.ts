@@ -5,6 +5,7 @@ import { publish } from "@/lib/live/bus";
 import { reposByGithubId, syncRepository } from "@/lib/live/sync";
 import { markDelivery, verifySignature } from "@/lib/live/webhooks";
 import { handleInstallationEvent, type InstallationEvent } from "@/lib/github/install";
+import { handleProtectionRule, reviewDeployment, type ProtectionRuleEvent } from "@/lib/deployments";
 import type { GhPull } from "@/lib/server/github";
 
 export const runtime = "nodejs";
@@ -27,6 +28,15 @@ export async function POST(req: Request) {
   if (event === "installation" || event === "installation_repositories") {
     const affected = handleInstallationEvent(getDb(), event, body as InstallationEvent);
     return Response.json({ ok: true, workspaces: affected.length });
+  }
+  // GitHub App: an environment's deployment waits for ReleaseIQ (custom deployment protection rule).
+  if (event === "deployment_protection_rule") {
+    const db = getDb();
+    const r = await handleProtectionRule(db, body as ProtectionRuleEvent);
+    // Decide now; if the change is still waiting (approvals, or a commit not synced yet), sync the repository:
+    // the sync re-checks waiting deployments when it finishes, and approvals re-check them too.
+    if (r.reviewId) void reviewDeployment(db, r.reviewId).then((s) => (s === "waiting" && r.repositoryId ? syncRepository(r.repositoryId, { reason: "deployment" }) : undefined)).catch(() => undefined);
+    return Response.json({ ok: true, review: r.reviewId, ignored: r.ignored }, { status: r.reviewId ? 202 : 200 });
   }
   const githubId = body.repository?.id;
   if (!githubId) return Response.json({ ok: true, ignored: "no repository" });

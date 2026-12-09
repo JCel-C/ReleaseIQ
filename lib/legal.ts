@@ -7,8 +7,8 @@ import { audit } from "./governance/audit";
  * name, address and contacts in .env.local. Bump LEGAL_VERSION when the documents change in
  * substance: every organisation's owner is then asked to accept the new version.
  */
-export const LEGAL_VERSION = "2026-12-09";
-export const LEGAL_UPDATED = "7 December 2026";
+export const LEGAL_VERSION = "2026-12-09.2";
+export const LEGAL_UPDATED = "9 December 2026";
 
 export interface LegalConfig {
   company: string; // operating company, e.g. "ReleaseIQ (Pty) Ltd"

@@ -7,6 +7,7 @@ import { liveContext } from "@/lib/live/page";
 import { liveDetail } from "@/lib/live/views";
 import { similarForRelease } from "@/lib/memory/store";
 import { governanceFor, syncApprovals } from "@/lib/governance/store";
+import { listReviews } from "@/lib/deployments";
 import { roleHolders } from "@/lib/team";
 import { liveInsights } from "@/lib/live/insights";
 
@@ -25,7 +26,7 @@ async function resolve(id: string) {
   const similar = d.kind === "release" && d.releaseId ? similarForRelease(db, user.id, d.releaseId, 5) : null;
   syncApprovals(db, user.id);
   const governance = governanceFor(db, user.id, { type: d.kind, repositoryId: d.repositoryId, ref: d.kind === "pr" ? d.prNumber! : d.releaseId!, author: d.author, assessment: d.assessment });
-  return { d, similar, governance, me: user.login, myRoles: user.roles, holders: roleHolders(db, user.id), insights: liveInsights(db, user.id, d, governance, similar), admin: user.admin };
+  return { d, similar, governance, me: user.login, myRoles: user.roles, holders: roleHolders(db, user.id), insights: liveInsights(db, user.id, d, governance, similar), admin: user.admin, deployments: listReviews(db, user.id, { limit: 5, subject: { type: d.kind, repositoryId: d.repositoryId, ref: d.kind === "pr" ? d.prNumber! : d.releaseId! } }) };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -43,7 +44,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (isLive(id)) {
     const r = await resolve(id);
     if (!r) notFound();
-    return <LiveReleaseDetail d={r.d} similar={r.similar} governance={r.governance} me={r.me} myRoles={r.myRoles} holders={r.holders} insights={r.insights} admin={r.admin} />;
+    return <LiveReleaseDetail d={r.d} similar={r.similar} governance={r.governance} me={r.me} myRoles={r.myRoles} holders={r.holders} insights={r.insights} admin={r.admin} deployments={r.deployments} />;
   }
   const release = getRelease(id);
   if (!release) notFound();
