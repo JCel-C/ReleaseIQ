@@ -45,6 +45,8 @@ You need **Owner** (or User Access Administrator plus Contributor) on the subscr
 
 If B2s isn't offered, add `-p vmSize=Standard_B2s_v2` (or any 2 vCPU, 4–8 GB size the first command lists).
 
+If the deployment fails with **QuotaExceeded**, the subscription allows 0 vCPUs for that size family in the region. Request more under **Quotas → Compute** (South Africa North, for example **Standard BSv2 Family vCPUs** = 4); it's usually approved within minutes. Pick a size whose disk controller includes SCSI: NVMe-only sizes (most v6 and v7) aren't supported by this template.
+
 The VM sets itself up on first boot: Docker, the data disk and `/opt/releaseiq/riq.sh`. It does **not** start ReleaseIQ yet.
 
 ## 2. Connect GitHub (once)
@@ -69,6 +71,14 @@ Put `AZURE_VM_NAME` in the **repository** variables too (Settings → Secrets an
 **Container image:** the VM pulls `ghcr.io/jcel-c/releaseiq`. The repository is public, so make the package public: your GitHub profile → **Packages** → `releaseiq` → **Package settings** → **Change visibility → Public**. If you'd rather keep it private, create a fine-grained token with *read packages* only and store it as `GHCR-TOKEN` (step 3, `-Set "GHCR_TOKEN=…"`). It's used only to pull the image and never reaches the app.
 
 **Check it works:** Actions → **Deploy** → Run workflow, action `status`. It should sign in to Azure and report "Not deployed yet".
+
+If sign-in fails with **AADSTS700213: No matching federated identity record**, the repository sends ID-based subjects (`repo:JCel-C@<owner id>/ReleaseIQ@<repo id>:environment:production`). Copy the repository part from the error and either update the credential in Cloud Shell:
+
+```bash
+az identity federated-credential update -g rg-releaseiq-prod --identity-name id-riq-prod-deploy -n github-production --issuer https://token.actions.githubusercontent.com --subject "repo:JCel-C@<owner id>/ReleaseIQ@<repo id>:environment:production" --audiences api://AzureADTokenExchange
+```
+
+or re-run the step 1 deployment with `-p githubSubjectRepository="JCel-C@<owner id>/ReleaseIQ@<repo id>"`. Pass the same parameter on every later run of the template, or it switches back to the name-based subject.
 
 ## 3. Copy the settings to Key Vault (from your PC)
 

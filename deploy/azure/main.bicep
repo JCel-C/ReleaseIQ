@@ -42,6 +42,9 @@ param operatorPrincipalId string
 @description('GitHub repository that deploys (owner/name, exact case).')
 param githubRepository string = 'JCel-C/ReleaseIQ'
 
+@description('Optional: the repository part of the GitHub sign-in subject when the repository uses ID-based subjects, e.g. JCel-C@336959286/ReleaseIQ@1476587461 (copy it from the AADSTS700213 error). Empty = githubRepository.')
+param githubSubjectRepository string = ''
+
 @description('GitHub environment the deploy job runs in. Only jobs in this environment can sign in to Azure.')
 param githubEnvironment string = 'production'
 
@@ -315,7 +318,7 @@ resource deployerFromGitHub 'Microsoft.ManagedIdentity/userAssignedIdentities/fe
   name: 'github-${githubEnvironment}'
   properties: {
     issuer: 'https://token.actions.githubusercontent.com'
-    subject: 'repo:${githubRepository}:environment:${githubEnvironment}'
+    subject: 'repo:${empty(githubSubjectRepository) ? githubRepository : githubSubjectRepository}:environment:${githubEnvironment}'
     audiences: ['api://AzureADTokenExchange']
   }
 }

@@ -57,7 +57,7 @@ test("Bicep: South Africa, no inbound access, locked-down storage and vault, dep
   assert.match(b, /Standard_GRS/, "backups replicate within South Africa");
   assert.match(b, /enableRbacAuthorization: true/);
   assert.match(b, /enablePurgeProtection: true/);
-  assert.match(b, /subject: 'repo:\$\{githubRepository\}:environment:\$\{githubEnvironment\}'/);
+  assert.match(b, /subject: 'repo:\$\{empty\(githubSubjectRepository\) \? githubRepository : githubSubjectRepository\}:environment:\$\{githubEnvironment\}'/, "only the production environment of this repository signs in");
   assert.match(b, /scope: vm\s+name: guid\(vm\.id, deployer\.id/, "GitHub's identity may act on the VM only");
   assert.match(b, /deleteOption: 'Detach'/, "data disk survives deleting the VM");
   for (const p of ["__KEY_VAULT__", "__STORAGE_ACCOUNT__", "__BACKUP_CONTAINER__", "__IMAGE_REPOSITORY__", "__RAW_BASE__", "__BOOTSTRAP_REF__"]) {
