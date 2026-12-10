@@ -36,7 +36,7 @@ export function IntegrationsGrid() {
                 <div className="overflow-hidden">
                   <div className="grid gap-3 px-4 pb-4 sm:grid-cols-2">
                     <div>
-                      <p className="text-[11.5px] font-semibold uppercase tracking-wider text-slate-500">What ReleaseIQ reads</p>
+                      <p className="text-[11.5px] font-semibold uppercase tracking-wider text-slate-500">What Release Steward reads</p>
                       <p className="mt-1 text-[13.5px] text-slate-700">{d.reads}</p>
                     </div>
                     <div>

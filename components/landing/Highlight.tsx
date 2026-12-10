@@ -8,7 +8,7 @@ export function Highlight({ title, icon, points, footer }: { title: string; icon
       <span aria-hidden className="riq-float pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-azure-400/30 blur-3xl" />
       <div className="relative flex items-center gap-2.5">
         <Logo className="h-7 w-7" />
-        <span className="text-[13px] font-medium text-white/70">ReleaseIQ</span>
+        <span className="text-[13px] font-medium text-white/70">Release Steward</span>
         <span className="ml-auto flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25"><Icon name={icon} /></span>
       </div>
       <p className="relative mt-4 text-[20px] font-bold">{title}</p>

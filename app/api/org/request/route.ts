@@ -4,7 +4,7 @@ import { error, json, withAdmin } from "@/lib/server/http";
 
 export const runtime = "nodejs";
 
-// POST /api/org/request { plan: "team"|"business"|"enterprise" } → ask ReleaseIQ for a plan (admins). Works while read-only.
+// POST /api/org/request { plan: "team"|"business"|"enterprise" } → ask Release Steward for a plan (admins). Works while read-only.
 export const POST = withAdmin(async (user, req: Request) => {
   const body = (await req.json().catch(() => ({}))) as { plan?: unknown };
   try {

@@ -48,7 +48,7 @@ export function LiveDashboard({ data, repositoryIds, owner, gov }: { data: Overv
             <div className="flex-1">
               <div className="flex items-center gap-2 text-[12px] font-semibold text-iq-700">
                 <span className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-iq-500 to-azure-600 text-white"><Icon name="sparkles" className="h-3.5 w-3.5" /></span>
-                ReleaseIQ briefing
+                Steward briefing
                 <span className="font-normal text-slate-400">· live</span>
               </div>
               <p className="mt-2.5 max-w-3xl text-[15px] leading-relaxed text-slate-800">

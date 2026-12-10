@@ -20,7 +20,7 @@ const WIDGETS: Record<PillarId, () => React.ReactNode> = {
 
 export async function generateMetadata({ params }: Props) {
   const p = PILLAR_PAGES[(await params).pillar as PillarId];
-  return { title: p ? `${p.eyebrow} · ReleaseIQ` : "ReleaseIQ" };
+  return { title: p ? `${p.eyebrow} · Release Steward` : "Release Steward" };
 }
 
 /** Public overview of one part of the platform: /product/governance, /risk, /compliance, /audit. */

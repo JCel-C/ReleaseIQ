@@ -20,7 +20,7 @@ export function PlatformConsole({ orgs, plans }: { orgs: OrgSummary[]; plans: { 
           {!shown.length && <li className="px-5 py-6 text-[13px] text-slate-500">No organisations{q ? " match" : " yet"}.</li>}
         </ul>
       </Card>
-      <p className="text-[12px] text-slate-500">Every change here is recorded in that organisation&apos;s audit log as made by ReleaseIQ. Organisation data itself is not shown here.</p>
+      <p className="text-[12px] text-slate-500">Every change here is recorded in that organisation&apos;s audit log as made by Release Steward. Organisation data itself is not shown here.</p>
     </div>
   );
 }

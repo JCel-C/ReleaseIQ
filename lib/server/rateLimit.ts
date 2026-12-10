@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 /**
  * Small in-process rate limiter (sliding window) for public endpoints: sign-in starts, MFA,
- * demo requests, sign-up. ReleaseIQ runs as one process, so memory is the right place; if it
+ * demo requests, sign-up. Release Steward runs as one process, so memory is the right place; if it
  * ever runs on several servers this moves to the shared store.
  *
  * `hit` is pure apart from the Map it is given, and takes the time in, so it is easy to test.

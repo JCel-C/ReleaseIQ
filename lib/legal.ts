@@ -11,7 +11,7 @@ export const LEGAL_VERSION = "2026-12-09.2";
 export const LEGAL_UPDATED = "9 December 2026";
 
 export interface LegalConfig {
-  company: string; // operating company, e.g. "ReleaseIQ (Pty) Ltd"
+  company: string; // operating company, e.g. "Release Steward (Pty) Ltd"
   details: string | null; // registration number and registered address
   email: string | null; // privacy / legal contact
   securityEmail: string | null; // vulnerability reports
@@ -24,19 +24,19 @@ const clean = (v: string | undefined) => (v && v.trim() ? v.trim() : null);
 export function legalConfig(env: Record<string, string | undefined> = process.env): LegalConfig {
   const email = clean(env.LEGAL_CONTACT_EMAIL);
   return {
-    company: clean(env.LEGAL_COMPANY_NAME) ?? "ReleaseIQ",
+    company: clean(env.LEGAL_COMPANY_NAME) ?? "Release Steward",
     details: clean(env.LEGAL_COMPANY_DETAILS),
     email,
     securityEmail: clean(env.LEGAL_SECURITY_EMAIL) ?? email,
     governingLaw: clean(env.LEGAL_GOVERNING_LAW),
-    hosting: clean(env.LEGAL_HOSTING) ?? "servers operated by ReleaseIQ",
+    hosting: clean(env.LEGAL_HOSTING) ?? "servers operated by Release Steward",
   };
 }
 
 /** Details still to fill in before the documents are complete (shown to platform admins only). */
 export function missingLegalDetails(cfg = legalConfig()): string[] {
   const missing: string[] = [];
-  if (cfg.company === "ReleaseIQ") missing.push("LEGAL_COMPANY_NAME (your registered company name)");
+  if (cfg.company === "Release Steward") missing.push("LEGAL_COMPANY_NAME (your registered company name)");
   if (!cfg.details) missing.push("LEGAL_COMPANY_DETAILS (registration number and address)");
   if (!cfg.email) missing.push("LEGAL_CONTACT_EMAIL (privacy and legal contact)");
   if (!cfg.governingLaw) missing.push("LEGAL_GOVERNING_LAW (e.g. South Africa)");

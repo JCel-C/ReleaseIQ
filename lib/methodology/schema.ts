@@ -242,7 +242,7 @@ export function definitionJsonSchema(): Record<string, unknown> {
   };
   return {
     $schema: "https://json-schema.org/draft/2020-12/schema",
-    title: "ReleaseIQ methodology",
+    title: "Release Steward methodology",
     type: "object",
     required: ["id", "name", "practices"],
     properties: {

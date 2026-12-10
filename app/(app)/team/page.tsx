@@ -6,7 +6,7 @@ import { getEntraSettings, msRedirectUri } from "@/lib/entra/store";
 import { githubConfig } from "@/lib/server/config";
 import { APPROVAL_ROLES, listTeam } from "@/lib/team";
 
-export const metadata = { title: "Team · ReleaseIQ" };
+export const metadata = { title: "Team · Release Steward" };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {

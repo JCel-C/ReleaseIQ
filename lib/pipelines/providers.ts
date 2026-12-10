@@ -4,7 +4,7 @@ import { environmentOf, normStatus, worst, type PipelineRun, type Stage } from "
 
 /**
  * One client per CI/CD tool. Each returns recent runs normalised to PipelineRun, keeping only runs
- * whose commit is in `shas` (the commits of the releases and pull requests ReleaseIQ tracks), and
+ * whose commit is in `shas` (the commits of the releases and pull requests Release Steward tracks), and
  * fetches stage detail only for those. Calls are bounded so a sync stays quick.
  */
 
@@ -177,7 +177,7 @@ export const AWS_READ_POLICY = {
   Version: "2012-10-17",
   Statement: [
     {
-      Sid: "ReleaseIQReadPipelines",
+      Sid: "ReleaseStewardReadPipelines",
       Effect: "Allow",
       Action: [
         "codepipeline:ListPipelines",

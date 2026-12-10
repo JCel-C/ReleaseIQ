@@ -36,4 +36,4 @@
 |---|---|---|---|---|
 | 36/100 Medium | 50/100 Medium | High | Moderate | High |
 
-_Source: ReleaseIQ assessment RIQ-119CA8C9 · engine v1.2.0 · narrative v2.0.0 · input sha256:119ca8c9bed1f3ede398198e0951ad6440e36e84cc1fbe80670edb4e0bf1fa36_
+_Source: Release Steward assessment RIQ-119CA8C9 · engine v1.2.0 · narrative v2.0.0 · input sha256:119ca8c9bed1f3ede398198e0951ad6440e36e84cc1fbe80670edb4e0bf1fa36_

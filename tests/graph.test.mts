@@ -192,3 +192,12 @@ test("end to end: importer fetches manifests, loadGraph builds the graph, impact
   await importRepository(db, new GitHubClient("t"), payouts, { pulls: false, commits: false, releases: false });
   assert.deepEqual(q.listManifests(db, user.id).filter((x) => x.repository_id === payouts.id).map((x) => x.path), ["go.mod"]);
 });
+
+test(".releasesteward.yml is read first; a repository with only the older .releaseiq.yml still works", () => {
+  const both = m.parseManifests({ ".releaseiq.yml": "service: old-name\n", ".releasesteward.yml": "service: payments-api\ndependsOn:\n  - ledger-core: api\n" });
+  assert.equal(both.serviceName, "payments-api");
+  assert.deepEqual(both.declared.map((d) => d.file), [".releasesteward.yml"]);
+  assert.equal(m.parseManifests({ ".releaseiq.yml": "service: legacy\n" }).serviceName, "legacy");
+  assert.equal(m.configFileOf({ "package.json": "{}" }), null);
+  assert.equal(m.MANIFEST_PATHS[0], ".releasesteward.yml");
+});

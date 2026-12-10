@@ -36,7 +36,7 @@ const FORMATS = [
   { format: "executive-brief", as: "html", label: "Executive brief", hint: "One page for the CTO", icon: "file" },
   { format: "cab-packet", as: "html", label: "CAB packet", hint: "Change Advisory Board record", icon: "users" },
   { format: "email", as: "eml", label: "Email summary (.eml)", hint: "Opens in Outlook", icon: "send" },
-  { format: "pr-comment", as: "md", label: "PR comment (Markdown)", hint: "What ReleaseIQ posts on the PR", icon: "git" },
+  { format: "pr-comment", as: "md", label: "PR comment (Markdown)", hint: "What Release Steward posts on the PR", icon: "git" },
   { format: "evidence-pack", as: "zip", label: "Audit evidence pack (.zip)", hint: "All documents + SHA-256 manifest", icon: "shield" },
 ] as const;
 

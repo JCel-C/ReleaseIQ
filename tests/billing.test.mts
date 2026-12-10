@@ -204,7 +204,7 @@ test("an unknown price doesn't change the plan; unknown customers are ignored", 
   assert.equal((await billing.handleStripeEvent(db, event("charge.refunded", {}), { cfg, now: NOW })).outcome, "ignored");
 });
 
-test("a plan set by ReleaseIQ wins over a lapsed subscription", async () => {
+test("a plan set by Release Steward wins over a lapsed subscription", async () => {
   await billing.handleStripeEvent(db, event("customer.subscription.deleted", subscription("sub_2", { status: "canceled", price: "price_team_y" })), { cfg, now: NOW });
   assert.equal(state().readOnly, true);
   org.platformUpdate(db, acme.id, "JCel-C", { plan: "enterprise" }, NOW);

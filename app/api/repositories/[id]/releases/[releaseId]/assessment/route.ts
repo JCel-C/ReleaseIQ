@@ -19,7 +19,7 @@ export const GET = withUser(async (user, req: Request, { params }: Ctx) => {
   if (new URL(req.url).searchParams.get("format") === "markdown") {
     const md = getAssessmentMarkdown(db, repo.id, releaseId);
     if (!md) return error("No assessment for this release yet. POST /api/repositories/:id/assessments to run the engine.", 404);
-    return new Response(md, { headers: { "Content-Type": "text/markdown; charset=utf-8", "Content-Disposition": `inline; filename="releaseiq-assessment-${releaseId}.md"`, "Cache-Control": "no-store" } });
+    return new Response(md, { headers: { "Content-Type": "text/markdown; charset=utf-8", "Content-Disposition": `inline; filename="releasesteward-assessment-${releaseId}.md"`, "Cache-Control": "no-store" } });
   }
   const assessment = getAssessment(db, repo.id, releaseId);
   if (!assessment) return error("No assessment for this release yet. POST /api/repositories/:id/assessments to run the engine.", 404);

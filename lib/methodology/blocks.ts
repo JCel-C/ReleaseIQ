@@ -50,7 +50,7 @@ export interface Metric {
   value: (c: ConformanceContext) => number | null;
 }
 
-/** Everything ReleaseIQ measures about a change, usable in a custom rule. */
+/** Everything Release Steward measures about a change, usable in a custom rule. */
 export const METRICS: Metric[] = [
   { id: "pull_count", label: "Pull requests in the change", unit: "count", value: (c) => changes(c) },
   { id: "commit_count", label: "Commits", unit: "count", value: (c) => c.signals.commitCount },

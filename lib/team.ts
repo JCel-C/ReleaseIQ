@@ -43,7 +43,7 @@ export interface TeamMember {
   addedAt: string;
   /** Present for people added by work email: the identity confirmed in Microsoft Entra. */
   entra: EntraIdentity | null;
-  /** Has set up a ReleaseIQ authenticator app. */
+  /** Has set up a Release Steward authenticator app. */
   mfa: boolean;
 }
 

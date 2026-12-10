@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { MfaView } from "@/components/auth/MfaView";
 import { loginState } from "@/lib/server/session";
 
-export const metadata = { title: "Verify it's you · ReleaseIQ" };
+export const metadata = { title: "Verify it's you · Release Steward" };
 export const dynamic = "force-dynamic";
 
 export default async function Mfa() {

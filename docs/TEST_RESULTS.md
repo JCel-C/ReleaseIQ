@@ -1,6 +1,6 @@
 # Test results and coverage from CI
 
-Your pipeline uploads its test report, and its coverage report if it has one, after the tests run. ReleaseIQ stores the numbers against the commit. The change those commits belong to (an open pull request or a release) is then scored with them:
+Your pipeline uploads its test report, and its coverage report if it has one, after the tests run. Release Steward stores the numbers against the commit. The change those commits belong to (an open pull request or a release) is then scored with them:
 
 - **Failing tests** add 12 points, plus 2 for each further failure, up to 20. They also **delay** the change until a passing run is uploaded. The failing test names are the evidence.
 - **Low coverage** adds 6 points below 40% line coverage, or 3 points below 60%.
@@ -12,14 +12,14 @@ Repositories that don't upload anything score as before.
 
 ## Set it up
 
-1. An admin opens **Connectors → Test results and coverage**, names a token (for example "payments CI") and copies it. It's shown once. ReleaseIQ keeps only a SHA-256 of it.
+1. An admin opens **Connectors → Test results and coverage**, names a token (for example "payments CI") and copies it. It's shown once. Release Steward keeps only a SHA-256 of it.
 2. Save it as a secret in your CI, for example `RELEASEIQ_UPLOAD_TOKEN`.
 3. Add an upload step after your tests, which runs even when the tests fail.
 
 ### GitHub Actions
 
 ```yaml
-      - name: Upload test results to ReleaseIQ
+      - name: Upload test results to Release Steward
         if: always()   # also when tests fail
         env:
           RELEASEIQ_TOKEN: ${{ secrets.RELEASEIQ_UPLOAD_TOKEN }}
@@ -68,7 +68,7 @@ Replies:
 - **422**: the report can't be read.
 - **429**: rate limit, 300 per 10 minutes per IP.
 
-A new upload for the same repository, commit, suite and kind (tests or coverage) replaces the old one. After an upload, ReleaseIQ re-scores the repository in the background, including the open pull requests on that commit.
+A new upload for the same repository, commit, suite and kind (tests or coverage) replaces the old one. After an upload, Release Steward re-scores the repository in the background, including the open pull requests on that commit.
 
 ### Formats
 

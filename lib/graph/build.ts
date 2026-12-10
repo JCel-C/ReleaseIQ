@@ -82,7 +82,7 @@ export function buildGraph(repos: RepoSource[], pulls: PullText[] = []): Depende
   for (const [repoId, m] of parsed) {
     const from = nodeIdByRepo.get(repoId)!;
 
-    // 2. Declared dependencies (catalog-info.yaml / .releaseiq.yml): strongest signal.
+    // 2. Declared dependencies (catalog-info.yaml / .releasesteward.yml): strongest signal.
     for (const d of m.declared) {
       const external = d.external || KNOWN_EXTERNALS.some((x) => x.id === d.name);
       const to = resolve(d.name) ?? ensure(d.name, { label: KNOWN_EXTERNALS.find((x) => x.id === d.name)?.label ?? d.name, kind: external ? "external" : "service", connected: false });

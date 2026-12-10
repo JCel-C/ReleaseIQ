@@ -4,7 +4,7 @@ import { getDb } from "@/lib/db";
 import { orgOf, TRIAL_DAYS } from "@/lib/org";
 import { currentViewer } from "@/lib/server/session";
 
-export const metadata = { title: "Name your organisation · ReleaseIQ" };
+export const metadata = { title: "Name your organisation · Release Steward" };
 export const dynamic = "force-dynamic";
 
 export default async function Onboarding() {

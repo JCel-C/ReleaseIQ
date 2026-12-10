@@ -5,7 +5,7 @@ import { liveContext } from "@/lib/live/page";
 import { overview, prItems, releaseItems } from "@/lib/live/views";
 import { governanceSummary } from "@/lib/governance/store";
 
-export const metadata = { title: "Releases · ReleaseIQ" };
+export const metadata = { title: "Releases · Release Steward" };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {

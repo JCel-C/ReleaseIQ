@@ -75,7 +75,7 @@ export function EntraSettingsCard({ settings: s, redirectUri }: { settings: Entr
       {editing && (
         <div className="px-5 pb-5">
           <ol className="mb-4 space-y-1.5 rounded-md bg-slate-50 px-4 py-3 text-[12.5px] leading-relaxed text-slate-600 ring-1 ring-inset ring-slate-200">
-            <li><strong>1.</strong> Azure portal → <strong>Microsoft Entra ID → App registrations → New registration</strong>. Name it ReleaseIQ, choose <em>Accounts in this organizational directory only</em>.</li>
+            <li><strong>1.</strong> Azure portal → <strong>Microsoft Entra ID → App registrations → New registration</strong>. Name it Release Steward, choose <em>Accounts in this organizational directory only</em>.</li>
             <li>
               <strong>2.</strong> Redirect URI: platform <strong>Web</strong>,{" "}
               <code className="break-all rounded bg-white px-1 font-mono text-[11.5px] ring-1 ring-inset ring-slate-200">{redirectUri}</code>{" "}
@@ -83,13 +83,13 @@ export function EntraSettingsCard({ settings: s, redirectUri }: { settings: Entr
             </li>
             <li><strong>3.</strong> <strong>API permissions → Add → Microsoft Graph → Application permissions:</strong> <code className="font-mono text-[11.5px]">User.Read.All</code> and <code className="font-mono text-[11.5px]">Mail.Send</code>. Then <strong>Grant admin consent</strong>. (Sign-in uses the default delegated User.Read, openid, profile and email.)</li>
             <li><strong>4.</strong> <strong>Certificates &amp; secrets → New client secret</strong>. Copy the secret <em>value</em>.</li>
-            <li><strong>5.</strong> Choose the mailbox welcome emails come from, such as a shared mailbox releaseiq@yourdomain. Your Exchange admin can limit the app to only that mailbox with an application access policy.</li>
+            <li><strong>5.</strong> Choose the mailbox welcome emails come from, such as a shared mailbox releasesteward@yourdomain. Your Exchange admin can limit the app to only that mailbox with an application access policy.</li>
           </ol>
           <form className="grid grid-cols-1 gap-3 text-[12.5px] md:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save(); }}>
             <Field label="Directory (tenant) ID or domain"><input value={form.tenant} onChange={(e) => setForm({ ...form, tenant: e.target.value })} placeholder="contoso.com or 00000000-0000-…" autoComplete="off" spellCheck={false} className={cn(input, "font-mono")} /></Field>
             <Field label="Application (client) ID"><input value={form.clientId} onChange={(e) => setForm({ ...form, clientId: e.target.value })} placeholder="00000000-0000-0000-0000-000000000000" autoComplete="off" spellCheck={false} className={cn(input, "font-mono")} /></Field>
             <Field label={s ? "Client secret value (leave empty to keep the current one)" : "Client secret value"}><input type="password" value={form.secret} onChange={(e) => setForm({ ...form, secret: e.target.value })} autoComplete="new-password" className={input} /></Field>
-            <Field label="Send welcome emails from"><input type="email" value={form.sender} onChange={(e) => setForm({ ...form, sender: e.target.value })} placeholder="releaseiq@contoso.com" autoComplete="off" className={input} /></Field>
+            <Field label="Send welcome emails from"><input type="email" value={form.sender} onChange={(e) => setForm({ ...form, sender: e.target.value })} placeholder="releasesteward@contoso.com" autoComplete="off" className={input} /></Field>
             <p className="text-slate-500 md:col-span-2">The client secret is encrypted and never shown again. Secrets expire, so note the expiry date and update it here before then.</p>
             <div className="flex items-center gap-2 md:col-span-2">
               <Button type="submit" variant="primary" icon="check" disabled={state.busy}>{state.busy ? "Saving…" : s ? "Save and test" : "Connect Microsoft Entra ID"}</Button>

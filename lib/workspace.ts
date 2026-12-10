@@ -95,7 +95,7 @@ const name = (db: DatabaseSync, userId: number, id: string | null) => (id ? reso
 
 // ------------------------------------------------------------------ methodology per repository
 
-/** Setting in ReleaseIQ, else `methodology:` in the repository's .releaseiq.yml, else the workspace default. */
+/** Setting in Release Steward, else `methodology:` in the repository's .releasesteward.yml, else the workspace default. */
 export function methodologyFor(db: DatabaseSync, userId: number, repositoryId: number, settings = getSettings(db, userId)): RepoMethodology {
   return assignedMethodology(db, userId, repositoryId, settings.defaultMethodology);
 }

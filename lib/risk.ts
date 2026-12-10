@@ -1,7 +1,7 @@
 import type { CheckStatus, PolicyCheck, Release, ReleaseSignals, RiskAssessment, RiskFactor, RiskLevel } from "./types";
 
 /**
- * ReleaseIQ risk engine.
+ * Release Steward risk engine.
  *
  * Deliberately deterministic and explainable: every point in the score traces
  * back to a signal and a piece of evidence. The LLM layer (lib/ai.ts) explains

@@ -8,7 +8,7 @@ Engine v1.1.0 · Narrative v2.0.0 · Input hash `d07246d185c03213…`
 
 ## Executive summary
 
-ReleaseIQ assessed v4.12.0 of contoso/payments-api as high risk (68/100) with high confidence (85/100). The main risk drivers are database migrations, payments & financial flows and authentication & access control. Business exposure is critical, centred on payments & financial flows and authentication & access control. Rollback complexity is high and the blast radius is extensive.
+Release Steward assessed v4.12.0 of contoso/payments-api as high risk (68/100) with high confidence (85/100). The main risk drivers are database migrations, payments & financial flows and authentication & access control. Business exposure is critical, centred on payments & financial flows and authentication & access control. Rollback complexity is high and the blast radius is extensive.
 
 **Bottom line:** Delay. Don't deploy in the current window. Reschedule and meet the listed conditions.
 
@@ -145,7 +145,7 @@ Relevant control areas (indicative):
 
 Scope. This record documents the automated pre-deployment risk assessment of release v4.12.0 of repository contoso/payments-api, published 2026-11-27 19:00:00 UTC. The assessment covers every merged pull request into the default branch (main) and every default-branch commit between the previous release v4.11.0 (2026-11-18 10:00:00 UTC) and this release: 5 pull requests and 7 commits.
 
-Method. The assessment was produced by the ReleaseIQ Release Intelligence Engine, a deterministic rules engine with no machine-learned or generative scoring. 47 rule evaluations were recorded across six scoring dimensions. Each rule's contribution, rationale and supporting evidence (pull request numbers and commit identifiers) is recorded in the explanation log. The same inputs always produce the same result.
+Method. The assessment was produced by the Release Steward Release Intelligence Engine, a deterministic rules engine with no machine-learned or generative scoring. 47 rule evaluations were recorded across six scoring dimensions. Each rule's contribution, rationale and supporting evidence (pull request numbers and commit identifiers) is recorded in the explanation log. The same inputs always produce the same result.
 
 Findings. Risk was scored 68/100 (High) with 85/100 confidence (High). The largest contributors were database migrations (+12), payments & financial flows (+12) and authentication & access control (+8). Business impact was assessed as critical, technical impact as critical, blast radius as extensive and rollback complexity as high.
 

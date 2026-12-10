@@ -12,7 +12,7 @@ import { PLANS } from "@/lib/org";
 import { DELETION_GRACE_DAYS } from "@/lib/privacy";
 import { aiState } from "@/lib/assistant";
 
-export const metadata = { title: "Organisation · ReleaseIQ" };
+export const metadata = { title: "Organisation · Release Steward" };
 export const dynamic = "force-dynamic";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ billing?: string }> }) {

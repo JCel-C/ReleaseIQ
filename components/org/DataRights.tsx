@@ -32,7 +32,7 @@ export function DataRights({ orgName, admin, owner, deletionAt, graceDays }: { o
 
   return (
     <Card>
-      <CardHeader icon="database" title="Your data" description="Download everything your organisation has in ReleaseIQ, or delete the organisation and all its data." />
+      <CardHeader icon="database" title="Your data" description="Download everything your organisation has in Release Steward, or delete the organisation and all its data." />
       <div className="space-y-4 px-5 pb-5 text-[13px] text-slate-700">
         {msg && <p role="status" className={cn("rounded-md px-3 py-2 ring-1 ring-inset", msg.ok ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-red-50 text-red-700 ring-red-200")}>{msg.text}</p>}
         {deletionAt && (

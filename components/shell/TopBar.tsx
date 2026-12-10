@@ -12,7 +12,7 @@ export function TopBar() {
     <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-slate-200/70 bg-white/80 px-3 text-slate-800 shadow-[0_8px_24px_-20px_rgba(15,23,42,0.35)] backdrop-blur-md sm:gap-4 sm:px-4">
       <Link href="/dashboard" className="group flex items-center gap-2.5">
         <Logo className="h-8 w-8 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110" />
-        <span className="hidden text-[17px] font-bold tracking-tight text-navy-900 min-[480px]:inline">Release<span className="text-azure-700">IQ</span></span>
+        <span className="hidden text-[17px] font-bold tracking-tight text-navy-900 min-[480px]:inline">Release<span className="text-azure-700">Steward</span></span>
       </Link>
       <span aria-hidden className="hidden h-6 w-px bg-slate-200 sm:block" />
       <RepoPicker />
@@ -27,9 +27,9 @@ export function TopBar() {
 
       <div className="ml-auto flex items-center gap-1">
         <LivePill />
-        <button className="group hidden h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-iq-500 to-azure-600 px-3.5 text-[12.5px] font-semibold text-white shadow-[0_6px_16px_-8px_rgba(0,150,160,0.8)] transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_22px_-10px_rgba(0,150,160,0.9)] lg:flex">
+        <button className="group hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-iq-500 to-azure-600 px-3.5 text-[12.5px] font-semibold text-white shadow-[0_6px_16px_-8px_rgba(0,150,160,0.8)] transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_22px_-10px_rgba(0,150,160,0.9)] lg:flex">
           <Icon name="sparkles" className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-125" />
-          Ask ReleaseIQ
+          Ask Steward
         </button>
         <NotificationsMenu />
         <Link href="/help" className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-navy-900" aria-label="Help and FAQ" title="Help and FAQ">

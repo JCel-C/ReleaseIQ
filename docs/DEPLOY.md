@@ -1,21 +1,21 @@
-# Deploying ReleaseIQ on your desktop (Docker + Cloudflare tunnel)
+# Deploying Release Steward on your desktop (Docker + Cloudflare tunnel)
 
-> **Production runs on Azure** (South Africa North), deployed by GitHub Actions: see [`docs/AZURE.md`](AZURE.md). This page covers the desktop deployment, which is still the quickest way to run ReleaseIQ for development or a demo.
+> **Production runs on Azure** (South Africa North), deployed by GitHub Actions: see [`docs/AZURE.md`](AZURE.md). This page covers the desktop deployment, which is still the quickest way to run Release Steward for development or a demo.
 
-ReleaseIQ runs in Docker Desktop on your PC. A Cloudflare tunnel gives it a public HTTPS URL, so GitHub sign-in and GitHub webhooks can reach it. The dashboards update in real time.
+Release Steward runs in Docker Desktop on your PC. A Cloudflare tunnel gives it a public HTTPS URL, so GitHub sign-in and GitHub webhooks can reach it. The dashboards update in real time.
 
 ```
 GitHub ──webhook (push / pull_request / release)──► https://<random>.trycloudflare.com
                                                          │  Cloudflare tunnel (container "tunnel")
                                                          ▼
-                                               ReleaseIQ (container "releaseiq", :3000)
+                                               Release Steward (container "releaseiq", :3000)
                                     verify signature → incremental import → re-assess → score open PRs
                                                          │  in-process event bus
                                                          ▼
                               Browser ◄── Server-Sent Events (/api/live) ── Dashboard re-renders
 ```
 
-- **Webhooks** make updates instant: a few seconds from a push or PR to the score on screen. ReleaseIQ creates the webhook on each repository when you connect it, and re-points it whenever the tunnel URL changes.
+- **Webhooks** make updates instant: a few seconds from a push or PR to the score on screen. Release Steward creates the webhook on each repository when you connect it, and re-points it whenever the tunnel URL changes.
 - **Background sync** every 2 minutes (`SYNC_INTERVAL_SECONDS`) is the safety net. It catches anything a webhook missed, including repositories where you lack admin rights to add a webhook.
 - **Data** lives in the `releaseiq-data` Docker volume (SQLite). It survives restarts and rebuilds.
 
@@ -25,7 +25,7 @@ GitHub ──webhook (push / pull_request / release)──► https://<random>.t
 |---|---|
 | Docker Desktop running | `docker version` shows a Server section |
 | Git | `git --version` |
-| This repository cloned | `git clone https://github.com/JCel-C/ReleaseIQ.git` then `cd ReleaseIQ` |
+| This repository cloned | `git clone https://github.com/JCel-C/ReleaseIQ.git` then `cd Release Steward` |
 | Admin rights on the repos you'll demo | Needed for automatic webhooks; without them the 2-minute sync still works |
 
 ## 2. Start
@@ -45,7 +45,7 @@ The first run:
    - **Homepage URL:** the public URL the script prints
    - **Authorization callback URL:** `<public URL>/api/auth/github/callback` (already on your clipboard)
    - Then **Register application → Generate a new client secret**, and paste the Client ID and secret into the script.
-5. Restarts the app with those settings and opens ReleaseIQ in your browser.
+5. Restarts the app with those settings and opens Release Steward in your browser.
 
 **Always use the public URL**, not localhost, when you sign in. GitHub redirects back to the public URL.
 
@@ -135,7 +135,7 @@ If the tunnel drops mid-demo, run `.\deploy\start.ps1` (about 30 seconds). As a 
 
 ## 6. Backups and restore
 
-ReleaseIQ backs up its database by itself: **every 24 hours** (and a minute after it starts, if the last backup is older than that). Each backup is:
+Release Steward backs up its database by itself: **every 24 hours** (and a minute after it starts, if the last backup is older than that). Each backup is:
 
 - a consistent snapshot of the live database (safe while people use the app),
 - checked before it is kept: SQLite integrity and the **audit hash chain**,
@@ -143,7 +143,7 @@ ReleaseIQ backs up its database by itself: **every 24 hours** (and a minute afte
 - written with a manifest (`.json`: time, sizes, SHA-256, checks) to a folder **on this PC, outside Docker** (`.\backups` by default),
 - kept until there are more than 14 (the oldest are removed).
 
-**Keep a copy off this PC.** Set `BACKUP_HOST_DIR` in `.env.local` to a synced or external folder, for example `BACKUP_HOST_DIR=C:\Users\you\OneDrive\ReleaseIQ-backups`, then run `start.ps1`. Also keep `.env.local` (above all `SESSION_SECRET` / `BACKUP_KEY`) in your password manager: backups and stored tokens can't be decrypted without it.
+**Keep a copy off this PC.** Set `BACKUP_HOST_DIR` in `.env.local` to a synced or external folder, for example `BACKUP_HOST_DIR=C:\Users\you\OneDrive\ReleaseSteward-backups`, then run `start.ps1`. Also keep `.env.local` (above all `SESSION_SECRET` / `BACKUP_KEY`) in your password manager: backups and stored tokens can't be decrypted without it.
 
 | Task | Command |
 |---|---|
@@ -159,7 +159,7 @@ A restore first verifies the backup, stops the app, keeps the current database n
 ## 7. Security hardening (built in)
 
 - **Security headers** on every response: content security policy (only this site and GitHub avatars), HSTS, no framing (`X-Frame-Options: DENY`, `frame-ancestors 'none'`), `nosniff`, strict referrer and permissions policies (`lib/server/securityHeaders.ts`). `-Check` verifies them through the tunnel.
-- **Rate limits per IP** on login starts, MFA, sign-up and Request a demo (`lib/server/rateLimit.ts`), plus a per-account pause after 10 wrong MFA codes (see `docs/LOGIN.md`). The limiter is in memory, which fits one server; it moves to a shared store if ReleaseIQ ever runs on several.
+- **Rate limits per IP** on login starts, MFA, sign-up and Request a demo (`lib/server/rateLimit.ts`), plus a per-account pause after 10 wrong MFA codes (see `docs/LOGIN.md`). The limiter is in memory, which fits one server; it moves to a shared store if Release Steward ever runs on several.
 - **Supply chain and policies:** CI runs a secret scan and a dependency audit on every change, CodeQL scans weekly, Dependabot opens update PRs, and actions are pinned to commit SHAs. In the repository's **Settings → Code security**, keep secret scanning + push protection on and turn on Dependabot alerts, security updates and private vulnerability reporting. Fill in the names in `docs/security/INCIDENT_RESPONSE.md` and the access register in `docs/security/ACCESS_CONTROL.md`, and review access every quarter.
 
 ## 8. Monitoring and alerts

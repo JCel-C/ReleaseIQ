@@ -12,6 +12,6 @@ export const POST = withPlatformAdmin(async (user, _req: Request, { params }: Ct
   const db = getDb();
   const o = db.prepare(`SELECT owner_user_id FROM organizations WHERE id = ?`).get(Number((await params).id)) as unknown as { owner_user_id: number } | undefined;
   if (!o) return error("Organisation not found", 404);
-  resetMfa(db, o.owner_user_id, `ReleaseIQ (${user.login})`, o.owner_user_id);
+  resetMfa(db, o.owner_user_id, `Release Steward (${user.login})`, o.owner_user_id);
   return json({ ok: true });
 });

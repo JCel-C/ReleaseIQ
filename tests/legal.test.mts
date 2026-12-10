@@ -18,7 +18,7 @@ const flatten = (d: { sections: { heading: string; body: (string | string[])[] }
 
 test("configuration: sensible defaults, and the details still missing are listed", () => {
   const c = legal.legalConfig({});
-  assert.deepEqual([c.company, c.email, c.securityEmail, c.governingLaw], ["ReleaseIQ", null, null, null]);
+  assert.deepEqual([c.company, c.email, c.securityEmail, c.governingLaw], ["Release Steward", null, null, null]);
   assert.equal(legal.missingLegalDetails(c).length, 4);
   const full = legal.legalConfig({ LEGAL_COMPANY_NAME: "Nodes & Notions (Pty) Ltd", LEGAL_COMPANY_DETAILS: "Reg. 2026/000001/07, Cape Town", LEGAL_CONTACT_EMAIL: "privacy@example.com", LEGAL_GOVERNING_LAW: "South Africa", LEGAL_SECURITY_EMAIL: "security@example.com" });
   assert.deepEqual(legal.missingLegalDetails(full), []);

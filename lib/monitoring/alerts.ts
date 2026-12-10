@@ -36,7 +36,7 @@ export function webhookKind(url: string): WebhookKind {
 
 /** The JSON body for the webhook's kind. */
 export function formatAlert(webhookUrl: string, a: Alert): Record<string, unknown> {
-  const heading = `${ICON[a.severity]} ReleaseIQ: ${a.title}`;
+  const heading = `${ICON[a.severity]} Release Steward: ${a.title}`;
   const text = scrub(a.text).slice(0, 1500);
   const link = a.url ? `\n${a.url}` : "";
   switch (webhookKind(webhookUrl)) {

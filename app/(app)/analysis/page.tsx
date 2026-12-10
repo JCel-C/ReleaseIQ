@@ -4,7 +4,7 @@ import { AnalysisView } from "@/components/views/AnalysisView";
 import { analysisFor } from "@/lib/live/analysis";
 import { liveContext } from "@/lib/live/page";
 
-export const metadata = { title: "AI Analysis · ReleaseIQ" };
+export const metadata = { title: "AI Analysis · Release Steward" };
 // Reads the session and the latest assessments on every request; the live provider calls
 // router.refresh() when a change is scored, synced or approved, so the page stays current.
 export const dynamic = "force-dynamic";

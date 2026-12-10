@@ -1,6 +1,6 @@
-# ReleaseIQ on Azure
+# Release Steward on Azure
 
-ReleaseIQ runs on one Linux VM in **South Africa North** (Johannesburg), using the same Docker image as the desktop deployment, behind your existing Cloudflare tunnel. GitHub Actions deploys it; nobody needs to log in to the server.
+Release Steward runs on one Linux VM in **South Africa North** (Johannesburg), using the same Docker image as the desktop deployment, behind your existing Cloudflare tunnel. GitHub Actions deploys it; nobody needs to log in to the server.
 
 ```
 GitHub Actions ──OIDC──▶ Azure ──run-command──▶ VM (Ubuntu 24.04, Docker)
@@ -31,7 +31,7 @@ Rough cost: **US$45–55 a month**. Most of it is the VM (about US$35); the disk
 Open **Azure Cloud Shell** (Bash) from the Azure portal and run:
 
 ```bash
-git clone https://github.com/JCel-C/ReleaseIQ.git && cd ReleaseIQ
+git clone https://github.com/JCel-C/ReleaseIQ.git && cd Release Steward
 az account set --subscription "<your subscription name or id>"
 az vm list-skus -l southafricanorth --size Standard_B2s -o table   # should list it with no restrictions
 ssh-keygen -t ed25519 -f ~/.ssh/releaseiq -N ""                     # emergency SSH key; keep it in your password manager
@@ -47,7 +47,7 @@ If B2s isn't offered, add `-p vmSize=Standard_B2s_v2` (or any 2 vCPU, 4–8 GB s
 
 If the deployment fails with **QuotaExceeded**, the subscription allows 0 vCPUs for that size family in the region. Request more under **Quotas → Compute** (South Africa North, for example **Standard BSv2 Family vCPUs** = 4); it's usually approved within minutes. Pick a size whose disk controller includes SCSI: NVMe-only sizes (most v6 and v7) aren't supported by this template.
 
-The VM sets itself up on first boot: Docker, the data disk and `/opt/releaseiq/riq.sh`. It does **not** start ReleaseIQ yet.
+The VM sets itself up on first boot: Docker, the data disk and `/opt/releaseiq/riq.sh`. It does **not** start Release Steward yet.
 
 ## 2. Connect GitHub (once)
 

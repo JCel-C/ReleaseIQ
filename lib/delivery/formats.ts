@@ -1,3 +1,4 @@
+import { BRAND } from "../brand";
 import { renderMarkdown } from "../engine/narrative";
 import { evaluatePolicies, type GateResult } from "../governance/policies";
 import { changeClass, DECISION_COLOR, escapeHtml, fmtDate, htmlPage, markdownToHtml, refId, sourceLine, subjectOf, type DeliveryContext } from "./common";
@@ -25,7 +26,7 @@ export function renderPrComment(ctx: DeliveryContext): string {
   const top = n.riskContributors.slice(0, 4);
   const lines = [
     COMMENT_MARKER,
-    `## ReleaseIQ review: **${a.recommendation.decision}**`,
+    `## ${BRAND.bot} review: **${a.recommendation.decision}**`,
     "",
     `> ${a.risk.summary} ${a.recommendation.summary}`,
     "",
@@ -44,7 +45,7 @@ export function renderPrComment(ctx: DeliveryContext): string {
   lines.push(`**Approvals suggested:** ${n.deploymentStrategy.approvals.map((x) => x.role).join(", ")}`, "");
   if (ctx.links?.run) lines.push(`**Documents:** executive brief, CAB packet, email summary and audit evidence pack are attached to the [workflow run](${ctx.links.run}) as artifacts.`, "");
   lines.push("<details><summary>Full assessment: technical summary, rollback plan, controls and audit narrative</summary>", "", renderMarkdown(n, { repository: ctx.repository, tag: a.tagName, engineVersion: a.engineVersion, inputHash: a.inputHash }).replace(/^# .*\n/, ""), "", "</details>", "");
-  lines.push(`<sub>${refId(a)} · ReleaseIQ Release Intelligence Engine v${a.engineVersion}: deterministic rules, every point explained · input \`${a.inputHash.slice(0, 12)}\`. Updated on every push to this PR.</sub>`);
+  lines.push(`<sub>${refId(a)} · Release Steward engine v${a.engineVersion}: deterministic rules, every point explained · input \`${a.inputHash.slice(0, 12)}\`. Updated on every push to this PR.</sub>`);
   return lines.join("\n");
 }
 
@@ -59,9 +60,9 @@ export interface EmailSummary {
 export function renderEmail(ctx: DeliveryContext): EmailSummary {
   const { assessment: a } = ctx;
   const n = a.narrative;
-  const subject = `[ReleaseIQ] ${a.recommendation.decision}: ${subjectOf(ctx)} (risk ${a.risk.score}/100)`;
+  const subject = `[${BRAND.name}] ${a.recommendation.decision}: ${subjectOf(ctx)} (risk ${a.risk.score}/100)`;
   const drivers = n.riskContributors.slice(0, 3);
-  const links = [ctx.links?.pr && `Pull request: ${ctx.links.pr}`, ctx.links?.release && `Release: ${ctx.links.release}`, ctx.links?.run && `Documents & evidence pack: ${ctx.links.run}`, ctx.links?.app && `Open in ReleaseIQ: ${ctx.links.app}`].filter(Boolean) as string[];
+  const links = [ctx.links?.pr && `Pull request: ${ctx.links.pr}`, ctx.links?.release && `Release: ${ctx.links.release}`, ctx.links?.run && `Documents & evidence pack: ${ctx.links.run}`, ctx.links?.app && `Open in ${BRAND.name}: ${ctx.links.app}`].filter(Boolean) as string[];
 
   const text = [
     n.executiveSummary.headline,
@@ -91,7 +92,7 @@ export function renderEmail(ctx: DeliveryContext): EmailSummary {
   const html = `<!DOCTYPE html><html><body style="margin:0;background:#f6f8fa;font-family:Segoe UI,Arial,sans-serif;color:#0f1b2d">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f8fa;padding:24px 0"><tr><td align="center">
 <table role="presentation" width="640" cellpadding="0" cellspacing="0" style="background:#fcfdfe;border:1px solid #dce3eb;border-radius:8px">
-<tr><td style="background:#0b1f3a;color:#fcfdfe;padding:14px 20px;font-size:15px;font-weight:600;border-radius:8px 8px 0 0">ReleaseIQ <span style="color:#5fd9ce;font-weight:400">· release risk assessment</span></td></tr>
+<tr><td style="background:#0b1f3a;color:#fcfdfe;padding:14px 20px;font-size:15px;font-weight:600;border-radius:8px 8px 0 0">${BRAND.name} <span style="color:#5fd9ce;font-weight:400">· release risk assessment</span></td></tr>
 <tr><td style="padding:20px">
 <div style="font-size:13px;color:#64748b">${escapeHtml(subjectOf(ctx))} · ${refId(a)}</div>
 <div style="display:inline-block;margin:10px 0;padding:6px 12px;border-radius:6px;background:${c.bg};color:${c.fg};font-weight:700;font-size:16px">${escapeHtml(a.recommendation.decision)}</div>
@@ -101,22 +102,22 @@ export function renderEmail(ctx: DeliveryContext): EmailSummary {
 ${drivers.length ? `<h3 style="font-size:14px;margin:18px 0 6px">Why</h3><ul style="margin:0 0 0 18px;padding:0">${drivers.map((d) => `<li style="margin:4px 0"><strong>${escapeHtml(d.factor)}</strong> (+${d.points}): ${escapeHtml(d.why)}</li>`).join("")}</ul>` : ""}
 ${a.recommendation.conditions.length ? `<h3 style="font-size:14px;margin:18px 0 6px">Before deploying</h3><ul style="margin:0 0 0 18px;padding:0">${a.recommendation.conditions.map((x) => `<li style="margin:4px 0">${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
 <p style="margin:16px 0 4px;font-size:13px"><strong>Approvals:</strong> ${escapeHtml(n.deploymentStrategy.approvals.map((x) => x.role).join(", "))}<br><strong>Rollback:</strong> ${escapeHtml(`${n.rollbackRecommendation.complexity}, ${n.rollbackRecommendation.estimatedTime}`)}</p>
-${links.length ? `<p style="margin:12px 0 0;font-size:13px">${[ctx.links?.pr && `<a href="${escapeHtml(ctx.links.pr)}" style="color:#0078d4">Pull request</a>`, ctx.links?.release && `<a href="${escapeHtml(ctx.links.release)}" style="color:#0078d4">Release</a>`, ctx.links?.run && `<a href="${escapeHtml(ctx.links.run)}" style="color:#0078d4">Documents &amp; evidence pack</a>`, ctx.links?.app && `<a href="${escapeHtml(ctx.links.app)}" style="color:#0078d4">Open in ReleaseIQ</a>`].filter(Boolean).join(" · ")}</p>` : ""}
+${links.length ? `<p style="margin:12px 0 0;font-size:13px">${[ctx.links?.pr && `<a href="${escapeHtml(ctx.links.pr)}" style="color:#0078d4">Pull request</a>`, ctx.links?.release && `<a href="${escapeHtml(ctx.links.release)}" style="color:#0078d4">Release</a>`, ctx.links?.run && `<a href="${escapeHtml(ctx.links.run)}" style="color:#0078d4">Documents &amp; evidence pack</a>`, ctx.links?.app && `<a href="${escapeHtml(ctx.links.app)}" style="color:#0078d4">Open in ${BRAND.name}</a>`].filter(Boolean).join(" · ")}</p>` : ""}
 </td></tr>
 <tr><td style="padding:10px 20px;border-top:1px solid #eef2f6;font-size:11px;color:#64748b">${escapeHtml(sourceLine(a))}</td></tr>
 </table></td></tr></table></body></html>`;
 
-  const boundary = `releaseiq-${a.inputHash.slice(0, 24)}`;
+  const boundary = `releasesteward-${a.inputHash.slice(0, 24)}`;
   const date = new Date(ctx.generatedAt).toUTCString().replace("GMT", "+0000");
   const encSubject = /^[\x20-\x7e]*$/.test(subject) ? subject : `=?UTF-8?B?${Buffer.from(subject, "utf8").toString("base64")}?=`;
   const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64").replace(/.{76}/g, "$&\r\n");
   const eml = [
     "MIME-Version: 1.0",
     `Date: ${date}`,
-    "From: ReleaseIQ <no-reply@releaseiq.local>",
+    `From: ${BRAND.name} <no-reply@releasesteward.local>`,
     `To: ${ctx.recipients?.length ? ctx.recipients.join(", ") : "undisclosed-recipients:;"}`,
     `Subject: ${encSubject}`,
-    `Message-ID: <${refId(a).toLowerCase()}.${a.inputHash.slice(8, 20)}@releaseiq.local>`,
+    `Message-ID: <${refId(a).toLowerCase()}.${a.inputHash.slice(8, 20)}@releasesteward.local>`,
     `X-ReleaseIQ-Reference: ${refId(a)}`,
     `X-ReleaseIQ-Input-Hash: ${a.inputHash}`,
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
@@ -205,7 +206,7 @@ export function renderCabPacket(ctx: DeliveryContext): { markdown: string; html:
     `| Recommendation | **${a.recommendation.decision}** |`,
     `| Policy gate | **${gateOf(ctx).gate.status}**: ${gateOf(ctx).gate.summary} |`,
     `| Proposed window | ${ds.window} |`,
-    `| Prepared | ${fmtDate(ctx.generatedAt)} by ReleaseIQ (automated, deterministic) |`,
+    `| Prepared | ${fmtDate(ctx.generatedAt)} by Release Steward (automated, deterministic) |`,
     ...(ctx.links?.pr ? [`| Pull request | ${ctx.links.pr} |`] : []),
     ...(ctx.links?.release ? [`| Release | ${ctx.links.release} |`] : []),
     "",
@@ -286,11 +287,11 @@ export function renderCabPacket(ctx: DeliveryContext): { markdown: string; html:
       return `| ${x.role} | ${x.reason} | ${decided ? d!.decidedBy ?? "" : ""} | ${d ? (d.status === "approved" ? "Approved" : d.status === "rejected" ? "**Rejected**" : "Pending") : ""} | ${decided && d!.decidedAt ? fmtDate(d!.decidedAt) : ""} | ${decided ? (d!.comment ?? "").replace(/\|/g, "/") : ""} |`;
     }),
     "",
-    ctx.governance ? "_Decisions recorded in ReleaseIQ against this assessment's input hash; see the audit log._" : "_To be completed by the approvers._",
+    ctx.governance ? "_Decisions recorded in Release Steward against this assessment's input hash; see the audit log._" : "_To be completed by the approvers._",
     "",
     `## 8a. Policy gate: ${gateOf(ctx).gate.status}`,
     "",
-    `_${gateOf(ctx).source === "default" ? "Evaluated against ReleaseIQ's default policies." : "Evaluated against the organisation's policies in ReleaseIQ."}_`,
+    `_${gateOf(ctx).source === "default" ? "Evaluated against Release Steward's default policies." : "Evaluated against the organisation's policies in Release Steward."}_`,
     "",
     ...policyTable(gateOf(ctx).gate),
     "",

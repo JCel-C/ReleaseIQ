@@ -26,7 +26,7 @@ const ctx = (a = risky) => ({ assessment: a, repository: "contoso/payments-api",
 const dec = new TextDecoder();
 const text = (c: string | Uint8Array) => (typeof c === "string" ? c : dec.decode(c));
 const emlPart = (eml: string, type: string) => {
-  const m = eml.split(/\r\n--releaseiq-[0-9a-f]+/).find((p) => p.includes(`Content-Type: ${type}`))!;
+  const m = eml.split(/\r\n--releasesteward-[0-9a-f]+/).find((p) => p.includes(`Content-Type: ${type}`))!;
   return Buffer.from(m.split("\r\n\r\n")[1].replace(/\s+/g, ""), "base64").toString("utf8");
 };
 
@@ -59,7 +59,7 @@ test("email: valid multipart .eml with matching text and HTML parts and provenan
   assert.match(e.eml, /\r\nTo: cab@contoso\.com\r\n/);
   assert.match(e.eml, /\r\nDate: Sun, 29 Nov 2026 09:00:00 \+0000\r\n/);
   assert.ok(e.eml.includes(`X-ReleaseIQ-Input-Hash: ${c.assessment.inputHash}`));
-  assert.match(e.eml, /Content-Type: multipart\/alternative; boundary="releaseiq-[0-9a-f]{24}"/);
+  assert.match(e.eml, /Content-Type: multipart\/alternative; boundary="releasesteward-[0-9a-f]{24}"/);
   assert.equal(emlPart(e.eml, "text/plain"), e.text);
   assert.equal(emlPart(e.eml, "text/html"), e.html);
   assert.ok(e.eml.trimEnd().endsWith("--"));

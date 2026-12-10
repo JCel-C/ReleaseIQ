@@ -45,7 +45,7 @@ export function TeamView({ members, roles, me, entra, redirectUri }: { members: 
 
       <Card className="px-5 py-4 text-[12.5px] leading-relaxed text-slate-600">
         <div className="mb-1 font-medium text-slate-900">How people join</div>
-        <p><strong>By work email (recommended):</strong> ReleaseIQ looks the person up in your Microsoft Entra directory and only adds them if their account exists and is enabled. They get a welcome email from your Microsoft 365 mailbox with their role and a sign-in link, and sign in with Microsoft. ReleaseIQ checks it&apos;s the same Entra account that was added.</p>
+        <p><strong>By work email (recommended):</strong> Release Steward looks the person up in your Microsoft Entra directory and only adds them if their account exists and is enabled. They get a welcome email from your Microsoft 365 mailbox with their role and a sign-in link, and sign in with Microsoft. Release Steward checks it&apos;s the same Entra account that was added.</p>
         <p className="mt-1.5"><strong>By GitHub username:</strong> for developers. They sign in with their own GitHub account.</p>
         <p className="mt-1.5">Either way, they land in this workspace with the roles you gave them, every decision is recorded in the audit log under their name, and removing someone ends their access straight away.</p>
       </Card>
@@ -178,7 +178,7 @@ function AddMember({ roles, entra }: { roles: string[]; entra: boolean }) {
       const e = body?.member?.entra;
       const who2 = `${e?.displayName ?? who}${e?.jobTitle ? ` (${e.jobTitle})` : ""}`;
       setMsg(body?.welcome?.sent ? { ok: true, text: `Confirmed in Microsoft Entra and added: ${who2}. Welcome email sent to ${e?.email}.` } : { ok: false, text: `Confirmed in Microsoft Entra and added: ${who2}, but the welcome email failed: ${body?.welcome?.error}. Fix it below and use "Send email" on their row.` });
-    } else setMsg({ ok: true, text: `Added ${who.replace(/^@/, "")}. Send them the ReleaseIQ link so they can sign in with GitHub.` });
+    } else setMsg({ ok: true, text: `Added ${who.replace(/^@/, "")}. Send them the Release Steward link so they can sign in with GitHub.` });
     setWho("");
     setSel([]);
     setAdmin(false);
@@ -187,7 +187,7 @@ function AddMember({ roles, entra }: { roles: string[]; entra: boolean }) {
   };
   return (
     <Card>
-      <CardHeader icon="plus" title="Add a person" description={mode === "email" ? "By work email. ReleaseIQ confirms them in your Microsoft Entra directory, then emails them their role and a sign-in link." : "By GitHub username, for developers who sign in with GitHub."} />
+      <CardHeader icon="plus" title="Add a person" description={mode === "email" ? "By work email. Release Steward confirms them in your Microsoft Entra directory, then emails them their role and a sign-in link." : "By GitHub username, for developers who sign in with GitHub."} />
       <form
         className="space-y-3 px-5 pb-5"
         onSubmit={(e) => {
@@ -203,7 +203,7 @@ function AddMember({ roles, entra }: { roles: string[]; entra: boolean }) {
           ))}
         </div>
         {mode === "email" && !entra ? (
-          <p className="rounded-md bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900 ring-1 ring-inset ring-amber-200">Set up Microsoft Entra ID below first. ReleaseIQ uses it to confirm the person and send the welcome email.</p>
+          <p className="rounded-md bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900 ring-1 ring-inset ring-amber-200">Set up Microsoft Entra ID below first. Release Steward uses it to confirm the person and send the welcome email.</p>
         ) : (
           <>
             <label className="block max-w-sm">

@@ -33,7 +33,7 @@ export function ApprovalsView({ pending, decided, owner, me, myRoles, holders }:
         {pending.length === 0 && (
           <Card className="p-8 text-center">
             <div className="text-[15px] font-medium text-slate-900">No approvals waiting</div>
-            <p className="mt-1 text-[13px] text-slate-500">When a pull request is opened or a release is published, ReleaseIQ requests the approvals its assessment calls for.</p>
+            <p className="mt-1 text-[13px] text-slate-500">When a pull request is opened or a release is published, Release Steward requests the approvals its assessment calls for.</p>
           </Card>
         )}
         {pending.map((g) => (

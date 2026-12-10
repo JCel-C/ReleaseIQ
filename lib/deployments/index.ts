@@ -9,11 +9,11 @@ import { DEFAULT_PROTECTION, callbackTarget, decideDeployment, parseCallbackUrl,
 export { DEFAULT_PROTECTION, type ProtectionSettings } from "./decide";
 
 /**
- * Deployment protection: a GitHub environment (production, say) waits for ReleaseIQ through the GitHub App's
- * custom deployment protection rule. GitHub sends `deployment_protection_rule`; ReleaseIQ matches the commit to
+ * Deployment protection: a GitHub environment (production, say) waits for Release Steward through the GitHub App's
+ * custom deployment protection rule. GitHub sends `deployment_protection_rule`; Release Steward matches the commit to
  * an assessed release or pull request, and answers on the run's callback URL once that change's gate passes
  * (approve) or is blocked (reject). Waiting deployments are re-checked after approvals, policy changes and syncs.
- * ReleaseIQ never deploys anything itself.
+ * Release Steward never deploys anything itself.
  */
 
 export class DeploymentError extends Error {
@@ -178,7 +178,7 @@ async function respond(installationId: number, callbackUrl: string, environment:
     const token = await installationToken(installationId);
     const res = await fetch(target, {
       method: "POST",
-      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "ReleaseIQ", "Content-Type": "application/json" },
+      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Release Steward", "Content-Type": "application/json" },
       body: JSON.stringify({ environment_name: environment, state, comment }),
       signal: AbortSignal.timeout(15_000),
     });
@@ -228,7 +228,7 @@ export async function reviewDeployment(db: DatabaseSync, id: number, now = new D
       action: d.state === "approved" ? "deployment.approved" : "deployment.rejected",
       repositoryId: row.repository_id,
       subject: subject ? `${subject.repository} ${subject.label}` : `${row.environment} deployment`,
-      summary: `Deployment of ${what} ${d.state} by ReleaseIQ`,
+      summary: `Deployment of ${what} ${d.state} by Release Steward`,
       details: { reviewId: id, runId: row.run_id, environment: row.environment, sha: row.sha, ref: row.ref, subject: subject ? { type: subject.type, ref: subject.ref } : null, comment: d.comment },
     });
     publish({ userId: row.user_id, repositoryId: row.repository_id, repository: subject?.repository ?? "", type: "governance.changed", title: `Deployment of ${what} ${d.state}`, href: subject?.href });
@@ -289,7 +289,7 @@ export async function handleProtectionRule(db: DatabaseSync, body: ProtectionRul
 
   const repos = db.prepare(`SELECT id, user_id, full_name FROM repositories WHERE github_id = ? ORDER BY id`).all(body.repository.id) as unknown as { id: number; user_id: number; full_name: string }[];
   if (!repos.length) {
-    await respond(installationId, callbackUrl, environment, "rejected", `${fullName} isn't connected to a ReleaseIQ workspace, so ReleaseIQ can't check this deployment. Connect the repository, or remove ReleaseIQ from this environment's protection rules.`);
+    await respond(installationId, callbackUrl, environment, "rejected", `${fullName} isn't connected to a Release Steward workspace, so Release Steward can't check this deployment. Connect the repository, or remove Release Steward from this environment's protection rules.`);
     return { reviewId: null, ignored: "repository not connected" };
   }
   const viaApp = appConfig().configured ? repos.filter((r) => installationFor(db, r.user_id, r.full_name)?.installation_id === installationId) : [];
@@ -308,6 +308,6 @@ export async function handleProtectionRule(db: DatabaseSync, body: ProtectionRul
     .run(repo.user_id, repo.id, installationId, environment, typeof body.deployment?.id === "number" ? body.deployment.id : null, sha, ref, runId, callbackUrl, now.toISOString(), expires);
   if (!res.changes) return { reviewId: null, ignored: "already recorded" };
   const id = Number(res.lastInsertRowid);
-  audit(db, { userId: repo.user_id, actor: "github", action: "deployment.requested", repositoryId: repo.id, subject: `${repo.full_name} → ${environment}`, summary: `GitHub asked ReleaseIQ to approve a deployment of ${ref ?? sha?.slice(0, 7) ?? "a commit"} to ${environment}`, details: { reviewId: id, runId, sha, ref, event: body.event ?? null } });
+  audit(db, { userId: repo.user_id, actor: "github", action: "deployment.requested", repositoryId: repo.id, subject: `${repo.full_name} → ${environment}`, summary: `GitHub asked Release Steward to approve a deployment of ${ref ?? sha?.slice(0, 7) ?? "a commit"} to ${environment}`, details: { reviewId: id, runId, sha, ref, event: body.event ?? null } });
   return { reviewId: id, repositoryId: repo.id };
 }

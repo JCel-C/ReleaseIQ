@@ -36,7 +36,7 @@ export function MfaView({ enrolled, name, method }: { enrolled: boolean; name: s
         setSetup(b);
         setStep("setup");
       })
-      .catch(() => setErr("Couldn't reach ReleaseIQ"));
+      .catch(() => setErr("Couldn't reach Release Steward"));
   }, [enrolled]);
 
   const send = async (url: string, body: unknown) => {
@@ -69,10 +69,10 @@ export function MfaView({ enrolled, name, method }: { enrolled: boolean; name: s
     window.location.href = "/signin";
   };
   const download = () => {
-    const blob = new Blob([`ReleaseIQ recovery codes for ${name}\nEach code works once. Keep them somewhere safe.\n\n${codes.join("\n")}\n`], { type: "text/plain" });
+    const blob = new Blob([`Release Steward recovery codes for ${name}\nEach code works once. Keep them somewhere safe.\n\n${codes.join("\n")}\n`], { type: "text/plain" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "releaseiq-recovery-codes.txt";
+    a.download = "releasesteward-recovery-codes.txt";
     a.click();
   };
 
@@ -106,7 +106,7 @@ export function MfaView({ enrolled, name, method }: { enrolled: boolean; name: s
         {step === "setup" && setup && (
           <>
             <h1 className="mt-2 text-[21px] font-semibold tracking-tight text-slate-900">Set up your authenticator app</h1>
-            <p className="mt-1 text-[13px] text-slate-600">Hi {name.split(" ")[0]}. ReleaseIQ protects every login with a second step. Scan this code with Microsoft Authenticator, Google Authenticator, Authy or 1Password, then enter the 6-digit code it shows.</p>
+            <p className="mt-1 text-[13px] text-slate-600">Hi {name.split(" ")[0]}. Release Steward protects every login with a second step. Scan this code with Microsoft Authenticator, Google Authenticator, Authy or 1Password, then enter the 6-digit code it shows.</p>
             <div className="mt-4 flex flex-col items-center gap-3 sm:flex-row sm:items-start">
               <div className="h-[196px] w-[196px] shrink-0 rounded-md bg-white p-1 ring-1 ring-slate-200" role="img" aria-label="QR code for your authenticator app" dangerouslySetInnerHTML={{ __html: setup.qr }} />
               <div className="text-[12px] text-slate-600">
@@ -134,7 +134,7 @@ export function MfaView({ enrolled, name, method }: { enrolled: boolean; name: s
               <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="h-4 w-4 accent-azure-600" />
               I&apos;ve saved my recovery codes somewhere safe
             </label>
-            <button type="button" disabled={!saved} onClick={() => (window.location.href = next)} className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-md bg-azure-600 px-4 text-[14px] font-medium text-white hover:bg-azure-700 disabled:opacity-50">Continue to ReleaseIQ</button>
+            <button type="button" disabled={!saved} onClick={() => (window.location.href = next)} className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-md bg-azure-600 px-4 text-[14px] font-medium text-white hover:bg-azure-700 disabled:opacity-50">Continue to Release Steward</button>
           </>
         )}
 
@@ -148,7 +148,7 @@ export function MfaView({ enrolled, name, method }: { enrolled: boolean; name: s
             <button type="button" onClick={() => { setRecovery(!recovery); setCode(""); setErr(null); }} className="mt-3 text-[13px] font-medium text-azure-700 hover:underline">
               {recovery ? "Use my authenticator app instead" : "Lost your phone? Use a recovery code"}
             </button>
-            <p className="mt-1 text-[12px] text-slate-500">No codes left? Ask your ReleaseIQ admin to reset your multi-factor authentication.</p>
+            <p className="mt-1 text-[12px] text-slate-500">No codes left? Ask your Release Steward admin to reset your multi-factor authentication.</p>
           </>
         )}
 

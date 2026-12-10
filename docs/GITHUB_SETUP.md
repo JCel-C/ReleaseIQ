@@ -1,6 +1,6 @@
-# GitHub, CI, Docker and ReleaseIQ reviewing itself
+# GitHub, CI, Docker and Release Steward reviewing itself
 
-ReleaseIQ lives in a private GitHub repository. Every change is built, tested and packaged, and **ReleaseIQ reviews its own pull requests**.
+Release Steward lives in a private GitHub repository. Every change is built, tested and packaged, and **Release Steward reviews its own pull requests**.
 
 ## What runs on GitHub
 
@@ -30,11 +30,11 @@ Or build locally from source: `docker compose up -d --build`.
 
 `.env.local` (next to `docker-compose.yml`) holds `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_SECRET` and `APP_URL=http://localhost:3000`. See `.env.example`.
 
-## Connect ReleaseIQ to its own repository
+## Connect Release Steward to its own repository
 
 1. Open http://localhost:3000/connect → **Continue with GitHub**.
-2. Select the ReleaseIQ repository → **Connect** → **Import**.
-3. Every GitHub release you publish is assessed, remembered (Release Memory) and compared with earlier releases. Add a `.releaseiq.yml` to describe dependencies for the graph.
+2. Select the Release Steward repository → **Connect** → **Import**.
+3. Every GitHub release you publish is assessed, remembered (Release Memory) and compared with earlier releases. Add a `.releasesteward.yml` to describe dependencies for the graph.
 
 ## Day-to-day loop
 
@@ -42,9 +42,9 @@ Or build locally from source: `docker compose up -d --build`.
 branch → push → PR
           ├─ CI: types, tests, build
           ├─ Docker: image builds
-          └─ ReleaseIQ review comment: risk, recommendation, conditions, audit report
+          └─ Release Steward review comment: risk, recommendation, conditions, audit report
 merge to main → image published to GHCR → docker compose pull && up -d on your desktop
-tag vX.Y.Z → GitHub release → import in ReleaseIQ → assessment + memory + similar releases
+tag vX.Y.Z → GitHub release → import in Release Steward → assessment + memory + similar releases
 ```
 
 ## Working from Visual Studio / VS Code on your laptop

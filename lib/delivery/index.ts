@@ -33,7 +33,7 @@ const MIME: Record<string, string> = {
 export function renderFormat(ctx: DeliveryContext, format: DeliveryFormat, as?: string): DeliveredFile {
   const out = as ?? FORMAT_OUTPUTS[format][0];
   if (!FORMAT_OUTPUTS[format].includes(out)) throw new Error(`Format ${format} cannot be delivered as ${out}. Use one of: ${FORMAT_OUTPUTS[format].join(", ")}`);
-  const base = `releaseiq-${format}-${refId(ctx.assessment)}`;
+  const base = `releasesteward-${format}-${refId(ctx.assessment)}`;
   const file = (content: string | Uint8Array, ext = out): DeliveredFile => ({ path: `${base}.${ext}`, mime: MIME[ext], content });
   switch (format) {
     case "pr-comment":

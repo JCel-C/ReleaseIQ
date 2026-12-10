@@ -6,7 +6,7 @@ import { listPlans, readinessFor } from "@/lib/readiness";
 import { DEMO_PLANS, demoReadiness } from "@/lib/readiness/demo";
 import { listConnectors } from "@/lib/workitems/connectors";
 
-export const metadata = { title: "Release readiness · ReleaseIQ" };
+export const metadata = { title: "Release readiness · Release Steward" };
 export const dynamic = "force-dynamic";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ plan?: string }> }) {

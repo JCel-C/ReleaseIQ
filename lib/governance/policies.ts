@@ -96,7 +96,7 @@ export const POLICIES: PolicyDef[] = [
     defaultMode: "block",
     params: [],
     evaluate: ({ approvals }) => {
-      if (!approvals) return { status: "na", detail: "Approvals are tracked in ReleaseIQ." };
+      if (!approvals) return { status: "na", detail: "Approvals are tracked in Release Steward." };
       if (!approvals.length) return { status: "pass", detail: "No approvals required for this change." };
       const rejected = approvals.filter((x) => x.status === "rejected");
       const pending = approvals.filter((x) => x.status === "pending");
@@ -113,7 +113,7 @@ export const POLICIES: PolicyDef[] = [
     defaultMode: "warn",
     params: [],
     evaluate: ({ approvals, author }) => {
-      if (!approvals || !author) return { status: "na", detail: "Checked against approvals recorded in ReleaseIQ." };
+      if (!approvals || !author) return { status: "na", detail: "Checked against approvals recorded in Release Steward." };
       const self = approvals.filter((x) => x.status === "approved" && x.decidedBy?.toLowerCase() === author.toLowerCase());
       return self.length ? { status: "fail", detail: `${author} approved their own change as ${self.map((s) => s.role).join(", ")}.` } : { status: "pass", detail: `No approvals by the author (${author}).` };
     },

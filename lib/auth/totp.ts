@@ -1,3 +1,4 @@
+import { BRAND } from "../brand";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 /**
@@ -73,6 +74,6 @@ export function verifyCode(secret: string, code: string, unixMs: number, afterSt
 }
 
 /** otpauth:// URI for the QR code authenticator apps scan. */
-export function otpauthUri(secret: string, account: string, issuer = "ReleaseIQ"): string {
+export function otpauthUri(secret: string, account: string, issuer = BRAND.name): string {
   return `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(account)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=${STEP_SECONDS}`;
 }

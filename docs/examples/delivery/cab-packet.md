@@ -8,7 +8,7 @@
 | Version / change | PR #42 |
 | Recommendation | **Approve with conditions** |
 | Proposed window | Tuesday–Thursday, 08:00–14:00 UTC (10:00–16:00 SAST), with the owning team and on-call available. Avoid month-end and other peak-traffic periods. |
-| Prepared | 2026-11-29 09:00:00 UTC by ReleaseIQ (automated, deterministic) |
+| Prepared | 2026-11-29 09:00:00 UTC by Release Steward (automated, deterministic) |
 | Pull request | https://github.com/contoso/payments-api/pull/42 |
 
 ## 1. Change summary
@@ -144,4 +144,4 @@ Control areas (indicative):
 
 The recommendation supports, and does not replace, the decision of the accountable approvers above.
 
-_Source: ReleaseIQ assessment RIQ-119CA8C9 · engine v1.2.0 · narrative v2.0.0 · input sha256:119ca8c9bed1f3ede398198e0951ad6440e36e84cc1fbe80670edb4e0bf1fa36_
+_Source: Release Steward assessment RIQ-119CA8C9 · engine v1.2.0 · narrative v2.0.0 · input sha256:119ca8c9bed1f3ede398198e0951ad6440e36e84cc1fbe80670edb4e0bf1fa36_

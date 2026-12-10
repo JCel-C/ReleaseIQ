@@ -5,8 +5,8 @@ import { decrypt } from "../server/crypto";
 import { GITHUB_API, GitHubClient, GitHubError, type GhRepo } from "../server/github";
 
 /**
- * GitHub App (docs/GITHUB_INTEGRATION.md). A customer's GitHub organisation installs the ReleaseIQ app on
- * the repositories it chooses, with read-only permissions. ReleaseIQ then reads those repositories with
+ * GitHub App (docs/GITHUB_INTEGRATION.md). A customer's GitHub organisation installs the Release Steward app on
+ * the repositories it chooses, with read-only permissions. Release Steward then reads those repositories with
  * installation tokens that belong to the organisation and expire after an hour, instead of a person's
  * OAuth token with the broad `repo` scope. GitHub sends webhooks for the whole installation.
  *
@@ -54,7 +54,7 @@ export function appJwt(cfg: Pick<AppConfig, "appId" | "privateKey">, now = Date.
 async function asApp<T>(method: "GET" | "POST" | "DELETE", path: string, cfg = appConfig()): Promise<T> {
   const res = await fetch(`${GITHUB_API}${path}`, {
     method,
-    headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${appJwt(cfg)}`, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "ReleaseIQ" },
+    headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${appJwt(cfg)}`, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Release Steward" },
     cache: "no-store",
   });
   if (!res.ok) {
@@ -109,7 +109,7 @@ export async function installationRepositories(installationId: number, max = 100
   const out: GhRepo[] = [];
   for (let page = 1; out.length < max; page++) {
     const res = await fetch(`${GITHUB_API}/installation/repositories?per_page=100&page=${page}`, {
-      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "ReleaseIQ" },
+      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Release Steward" },
       cache: "no-store",
     });
     if (!res.ok) throw new GitHubError(`GitHub API ${res.status} listing the app's repositories`, res.status);
@@ -199,7 +199,7 @@ export async function accessForRepo(db: DatabaseSync, repo: Pick<RepositoryRow, 
 
 /** Explains a failed read of a repository the app doesn't cover yet. */
 export function installHint(fullName: string): string {
-  return appConfig().configured ? ` Install the ReleaseIQ GitHub App on ${fullName.split("/")[0]} (Connect page) so ReleaseIQ can read it.` : "";
+  return appConfig().configured ? ` Install the Release Steward GitHub App on ${fullName.split("/")[0]} (Connect page) so Release Steward can read it.` : "";
 }
 
 /**

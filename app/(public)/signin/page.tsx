@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { SignInView } from "@/components/team/SignInView";
 import { loginState } from "@/lib/server/session";
 
-export const metadata = { title: "Log in · ReleaseIQ" };
+export const metadata = { title: "Log in · Release Steward" };
 export const dynamic = "force-dynamic";
 
 const EXPIRED: Record<string, string> = {

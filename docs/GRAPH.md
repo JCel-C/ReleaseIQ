@@ -17,7 +17,7 @@ Edge direction: **`A → B` means A depends on B**. If B fails, A is affected.
 
 | Signal (strongest first) | Source file(s) | Edge type | Confidence |
 |---|---|---|---|
-| **Declared**: ReleaseIQ declaration | `.releaseiq.yml` (`dependsOn`, `criticality`, `audience`) | as declared | 0.95 |
+| **Declared**: Release Steward declaration | `.releasesteward.yml` (`dependsOn`, `criticality`, `audience`) | as declared | 0.95 |
 | **Declared**: Backstage catalog | `catalog-info.yaml` (`dependsOn`, `consumesApis` ↔ `providesApis`) | runtime / data / api | 0.95 |
 | **Manifest**: internal package | `package.json`, `go.mod`, `requirements.txt`, `pom.xml` where the dependency is published by another connected repo | library | 0.90 |
 | **Manifest**: client package | e.g. `@contoso/ledger-client`, matched to `ledger` / `ledger-core` | api | 0.75 |
@@ -28,7 +28,7 @@ Edge direction: **`A → B` means A depends on B**. If B fails, A is affected.
 - Services that are **declared but not connected** still appear as nodes (`connected: false`), so the graph extends beyond the repos you've imported.
 - `devDependencies`, Go `// indirect` and Maven `test` scope are ignored, because they aren't runtime dependencies.
 
-### Optional `.releaseiq.yml` (most accurate)
+### Optional `.releasesteward.yml` (most accurate)
 
 ```yaml
 service: payments-api
@@ -106,7 +106,7 @@ A `404` means the service isn't a connected repository. The response lists the c
 
 | Limitation | Improvement |
 |---|---|
-| Graph quality depends on declarations. Without `.releaseiq.yml` or a catalog, it relies on manifests and PR mentions | Add `.releaseiq.yml` to each repo (2 minutes each) |
+| Graph quality depends on declarations. Without `.releasesteward.yml` or a catalog, it relies on manifests and PR mentions | Add `.releasesteward.yml` to each repo (2 minutes each) |
 | Runtime calls that aren't declared or in a package (raw HTTP between services) are only found through PR mentions | Optional later: ingest service-mesh or tracing topology |
-| Monorepos are treated as one service | Support a `services:` list in `.releaseiq.yml` |
+| Monorepos are treated as one service | Support a `services:` list in `.releasesteward.yml` |
 | Impact isn't yet included in the risk score | Feed downstream criticality into blast radius in a future engine version |

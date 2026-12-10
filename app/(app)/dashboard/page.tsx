@@ -6,7 +6,7 @@ import { overview } from "@/lib/live/views";
 import { redirect } from "next/navigation";
 import { governanceSummary } from "@/lib/governance/store";
 
-export const metadata = { title: "Dashboard · ReleaseIQ" };
+export const metadata = { title: "Dashboard · Release Steward" };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {

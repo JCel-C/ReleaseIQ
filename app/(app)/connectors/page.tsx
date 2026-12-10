@@ -10,7 +10,7 @@ import { TestUploads } from "@/components/connectors/TestUploads";
 import { publicUrl } from "@/lib/live/publicUrl";
 import { listUploadTokens, recentUploads } from "@/lib/testresults/store";
 
-export const metadata = { title: "Connectors · ReleaseIQ" };
+export const metadata = { title: "Connectors · Release Steward" };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {

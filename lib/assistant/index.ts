@@ -13,7 +13,7 @@ import type { AiState, StoredAnswer, StoredBrief } from "./types";
 
 /**
  * AI analysis with Claude: a brief for a release or pull request and answers to questions about it,
- * grounded in everything ReleaseIQ knows about the change (lib/assistant/context.ts).
+ * grounded in everything Release Steward knows about the change (lib/assistant/context.ts).
  *
  * - Advisory only: it never changes a score, recommendation, policy result or approval.
  * - Off unless ANTHROPIC_API_KEY is set and an admin turned AI on for the organisation.

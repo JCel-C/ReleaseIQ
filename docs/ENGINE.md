@@ -284,7 +284,7 @@ The GitHub Action (`.github/workflows/releaseiq-review.yml`) assesses each open 
 
 ### Text hygiene (v1.3.0)
 
-Found by ReleaseIQ reviewing its own first PR (JCel-C/ReleaseIQ#1), where a one-file config change was scored as touching auth, API contracts and dependencies:
+Found by Release Steward reviewing its own first PR (JCel-C/ReleaseIQ#1), where a one-file config change was scored as touching auth, API contracts and dependencies:
 - **Commit trailers, bot footers and URLs are ignored** (`Co-Authored-By:`, `Signed-off-by:`, `Generated with …`, links).
 - **Auth no longer matches "author" or "authored".** It matches auth, authn/authz, authentication, authorization, OAuth, SSO, sessions, tokens and similar terms.
 - **What a change *is* counts fully; a description counts only on repeated mentions.** Title, labels, branch and commit messages are primary text. A PR description adds a category only when it mentions it **at least twice**, so a passing "uses the GitHub API" doesn't make a PR an API change.

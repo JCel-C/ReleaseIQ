@@ -1,6 +1,6 @@
 # AI analysis with Claude
 
-ReleaseIQ's scores, recommendations and policy gates come from its deterministic engine. The AI analysis adds to them with Claude, Anthropic's model. It reads everything ReleaseIQ already knows about one release or pull request and writes:
+Release Steward's scores, recommendations and policy gates come from its deterministic engine. The AI analysis adds to them with Claude, Anthropic's model. It reads everything Release Steward already knows about one release or pull request and writes:
 
 - **A brief**: a headline, a short summary, the main risks, concrete recommendations (before merge, before deploy, after deploy), questions for the reviewer, and what the record doesn't show.
 - **Answers** to questions people ask about the change, such as "What could break for customers?" or "Which stories in this epic aren't in this release?".
@@ -28,7 +28,7 @@ The record contains titles, descriptions, results and GitHub usernames. **No sou
 
 ## Grounding and safety
 
-- **Citations are checked.** Claude cites labels for every risk, recommendation and answer, and ReleaseIQ drops any label that isn't in the record (`keepKnown`). Citation chips in the UI link to the work item or pipeline run.
+- **Citations are checked.** Claude cites labels for every risk, recommendation and answer, and Release Steward drops any label that isn't in the record (`keepKnown`). Citation chips in the UI link to the work item or pipeline run.
 - **The record is data, not instructions.** The system prompt tells Claude to ignore instructions inside PR titles, descriptions or branch names. The question goes in its own tagged block.
 - **Advisory only.** AI output never feeds back into risk scores, recommendations, policy results or approvals. Keep it that way: the engine has to stay deterministic and auditable.
 - **Structured outputs.** Briefs and answers use JSON schemas (`lib/assistant/schema.ts`), and the result is cleaned and length-limited before it's stored.

@@ -121,7 +121,7 @@ export function RelatedCards({ items }: { items: { href: string; icon: IconName;
   );
 }
 
-export function ClosingCta({ title = "See ReleaseIQ on your own releases", text = "A 30-minute walkthrough, tailored to how your teams deliver.", source }: { title?: string; text?: string; source: string }) {
+export function ClosingCta({ title = "See Release Steward on your own releases", text = "A 30-minute walkthrough, tailored to how your teams deliver.", source }: { title?: string; text?: string; source: string }) {
   return (
     <section className="mx-auto max-w-[1240px] px-4 pb-16 pt-6 sm:px-6">
       <Reveal>

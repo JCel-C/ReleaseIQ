@@ -1,8 +1,8 @@
 MIME-Version: 1.0
 Date: Sun, 29 Nov 2026 09:00:00 +0000
-From: ReleaseIQ <no-reply@releaseiq.local>
+From: Release Steward <no-reply@releaseiq.local>
 To: cab@contoso.com
-Subject: [ReleaseIQ] Approve with conditions: contoso/payments-api PR #42 (risk 36/100)
+Subject: [Release Steward] Approve with conditions: contoso/payments-api PR #42 (risk 36/100)
 Message-ID: <riq-119ca8c9.bed1f3ede398@releaseiq.local>
 X-ReleaseIQ-Reference: RIQ-119CA8C9
 X-ReleaseIQ-Input-Hash: 119ca8c9bed1f3ede398198e0951ad6440e36e84cc1fbe80670edb4e0bf1fa36

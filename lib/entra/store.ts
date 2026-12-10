@@ -56,7 +56,7 @@ export function saveEntraSettings(db: DatabaseSync, ownerId: number, actor: stri
   const secret = str(input.secret);
   if (!GUID.test(tenant) && !DOMAIN.test(tenant)) throw new TeamError("Enter the directory (tenant) ID, or your primary domain such as contoso.com");
   if (!GUID.test(clientId)) throw new TeamError("Enter the application (client) ID from the app registration");
-  if (!EMAIL.test(sender)) throw new TeamError("Enter the mailbox the welcome email is sent from, such as releaseiq@contoso.com");
+  if (!EMAIL.test(sender)) throw new TeamError("Enter the mailbox the welcome email is sent from, such as releasesteward@contoso.com");
   if (!secret && !existing) throw new TeamError("Enter a client secret for the app registration");
   const sameApp = existing && existing.tenant === tenant && existing.client_id === clientId;
   db.prepare(
@@ -91,7 +91,7 @@ async function tokenFor(db: DatabaseSync, r: SettingsRow): Promise<string> {
 
 function requireSettings(db: DatabaseSync, ownerId: number): SettingsRow {
   const r = row(db, ownerId);
-  if (!r) throw new TeamError("Set up Microsoft Entra ID on this page first, so ReleaseIQ can look people up and email them.", 409);
+  if (!r) throw new TeamError("Set up Microsoft Entra ID on this page first, so Release Steward can look people up and email them.", 409);
   return r;
 }
 
@@ -105,7 +105,7 @@ export async function testEntra(db: DatabaseSync, ownerId: number, sendTestTo?: 
     let detail = `Connected to tenant ${r.tenant_id}. Sender: ${sender.displayName ?? r.sender}.`;
     if (sendTestTo) {
       if (!EMAIL.test(sendTestTo)) throw new TeamError("Enter a valid email address for the test");
-      await sendMail(token, r.sender, { to: sendTestTo, subject: "ReleaseIQ test email", html: `<p style="font-family:Segoe UI,Arial,sans-serif">This is a test from ReleaseIQ. Welcome emails to new team members will come from <strong>${r.sender}</strong>.</p>` });
+      await sendMail(token, r.sender, { to: sendTestTo, subject: "Release Steward test email", html: `<p style="font-family:Segoe UI,Arial,sans-serif">This is a test from Release Steward. Welcome emails to new team members will come from <strong>${r.sender}</strong>.</p>` });
       detail += ` Test email sent to ${sendTestTo}.`;
     }
     db.prepare(`UPDATE entra_settings SET last_test_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), last_error = NULL WHERE owner_user_id = ?`).run(ownerId);
@@ -223,7 +223,7 @@ export function beginMicrosoftSignIn(db: DatabaseSync, input: { email: string; w
   const rows = db
     .prepare(`SELECT t.owner_user_id FROM member_entra e JOIN team_members t ON t.id = e.member_id JOIN entra_settings s ON s.owner_user_id = t.owner_user_id WHERE (e.email = ? OR lower(e.upn) = ?) ORDER BY (t.owner_user_id = ?) DESC, t.id`)
     .all(email, email, input.ws ?? 0) as unknown as { owner_user_id: number }[];
-  if (!rows.length) throw new TeamError(`No ReleaseIQ team has added ${email} yet. Ask your ReleaseIQ admin to add you on the Team page.`, 404);
+  if (!rows.length) throw new TeamError(`No Release Steward team has added ${email} yet. Ask your Release Steward admin to add you on the Team page.`, 404);
   const s = row(db, rows[0].owner_user_id)!;
   const st: SignInState = { state: randomToken(), nonce: randomToken(), ownerId: s.owner_user_id, email, expires: now + 10 * 60_000 };
   return { url: authorizeUrl({ tenant: s.tenant_id ?? s.tenant, clientId: s.client_id }, { redirectUri: msRedirectUri(appUrl), state: st.state, nonce: st.nonce, loginHint: email }), cookie: encrypt(JSON.stringify(st)) };
@@ -232,7 +232,7 @@ export function beginMicrosoftSignIn(db: DatabaseSync, input: { email: string; w
 /**
  * Finish sign-in: redeem the code, check the id_token was issued by the workspace's tenant for its
  * app, for this sign-in (nonce), and belongs to the Entra account confirmed when the person was
- * added (tenant + object id). Returns the ReleaseIQ user to start a session for.
+ * added (tenant + object id). Returns the Release Steward user to start a session for.
  */
 export async function completeMicrosoftSignIn(db: DatabaseSync, q: { code: string; state: string; cookie: string | undefined }, appUrl: string, now = Date.now()): Promise<{ userId: number; ownerId: number; login: string; providerMfa: boolean }> {
   let st: SignInState;
@@ -257,7 +257,7 @@ export async function completeMicrosoftSignIn(db: DatabaseSync, q: { code: strin
   const m = db
     .prepare(`SELECT t.id, t.login, e.display_name, e.account_enabled FROM member_entra e JOIN team_members t ON t.id = e.member_id WHERE t.owner_user_id = ? AND e.tenant_id = ? AND e.object_id = ?`)
     .get(st.ownerId, tid, oid) as unknown as { id: number; login: string; display_name: string | null; account_enabled: number } | undefined;
-  if (!m) throw refuse(`${String(c.preferred_username ?? "That Microsoft account")} isn't on this ReleaseIQ team. Sign in with the work account your admin added.`);
+  if (!m) throw refuse(`${String(c.preferred_username ?? "That Microsoft account")} isn't on this Release Steward team. Sign in with the work account your admin added.`);
   if (!m.account_enabled) throw refuse("Your account is marked as disabled in Microsoft Entra.");
 
   const name = typeof c.name === "string" ? c.name : m.display_name;

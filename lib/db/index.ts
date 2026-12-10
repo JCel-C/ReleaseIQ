@@ -24,7 +24,7 @@ export function getDb(): Db {
 
   const sqlite = process.getBuiltinModule?.("node:sqlite") as typeof import("node:sqlite") | undefined;
   if (!sqlite) {
-    throw new Error(`ReleaseIQ needs Node.js 22.13+ for the built-in SQLite driver (running ${process.version}).`);
+    throw new Error(`Release Steward needs Node.js 22.13+ for the built-in SQLite driver (running ${process.version}).`);
   }
 
   const file = databasePath();

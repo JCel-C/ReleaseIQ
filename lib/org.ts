@@ -3,7 +3,7 @@ import { audit } from "./governance/audit";
 import { publish } from "./live/bus";
 
 /**
- * Organisations: the customers of a hosted ReleaseIQ. Each organisation is one workspace (all its
+ * Organisations: the customers of a hosted Release Steward. Each organisation is one workspace (all its
  * data is stored under the owner's user id, so every existing query is already isolated per
  * organisation). The organisation adds a name, a plan with limits, a trial, and a status the
  * platform admins control.
@@ -130,7 +130,7 @@ export function stateOf(org: Organization, usage: Usage, now: Date, billing: Bil
   const trialDaysLeft = msLeft === null ? null : Math.max(0, Math.ceil(msLeft / 86400_000));
   const trialEnded = msLeft !== null && msLeft <= 0;
   const suspended = org.status === "suspended";
-  // Lapsed only while the plan is still the one the subscription paid for (a plan ReleaseIQ set by hand wins).
+  // Lapsed only while the plan is still the one the subscription paid for (a plan Release Steward set by hand wins).
   const billingLapsed = Boolean(billing?.status && LAPSED.has(billing.status) && billing.plan === org.plan);
   const paymentIssue = billing?.status === "past_due" && billing.plan === org.plan;
   const left = (limit: number | null, used: number) => (limit === null ? null : Math.max(0, limit - used));
@@ -147,7 +147,7 @@ export function stateOf(org: Organization, usage: Usage, now: Date, billing: Bil
     reason: deletionAt
       ? `This organisation and all its data will be deleted on ${longDate(deletionAt)}. Download your data from the Organisation page; an admin can cancel the deletion until then.`
       : suspended
-      ? "This organisation is suspended. Contact ReleaseIQ to reactivate it."
+      ? "This organisation is suspended. Contact Release Steward to reactivate it."
       : billingLapsed
         ? "Your subscription has ended or a payment is overdue. Choose a plan or update your payment details to keep making changes; your data is kept."
         : trialEnded
@@ -182,7 +182,7 @@ const changed = (ownerId: number, title: string) => publish({ userId: ownerId, r
 export function createOrg(db: DatabaseSync, ownerId: number, actor: string, input: { name?: unknown }, now = new Date()): Organization {
   if (orgOf(db, ownerId)) throw new OrgError("You already have an organisation", 409);
   if (db.prepare(`SELECT 1 FROM team_members t JOIN users u ON u.id = ? WHERE t.owner_user_id <> ? AND (t.user_id = u.id OR (t.login = u.login AND t.login NOT LIKE '%@%'))`).get(ownerId, ownerId))
-    throw new OrgError("You're already a member of an organisation on ReleaseIQ", 409);
+    throw new OrgError("You're already a member of an organisation on Release Steward", 409);
   const name = cleanName(input.name);
   const trialEnds = new Date(now.getTime() + TRIAL_DAYS * 86400_000).toISOString();
   db.prepare(`INSERT INTO organizations (owner_user_id, name, slug, plan, trial_ends_at) VALUES (?, ?, ?, 'trial', ?)`).run(ownerId, name, uniqueSlug(db, name), trialEnds);
@@ -299,7 +299,7 @@ export function platformUpdate(db: DatabaseSync, orgId: number, actor: string, i
   }
   if (!parts.length) throw new OrgError("Nothing to change");
   db.prepare(`UPDATE organizations SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`).run(orgId);
-  audit(db, { userId: r.owner_user_id, actor: `ReleaseIQ (${actor})`, action: "organisation.platform_changed", subject: r.name, summary: `ReleaseIQ ${parts.join("; ")}`, details: { ...input } });
-  changed(r.owner_user_id, `ReleaseIQ ${parts.join("; ")}`);
+  audit(db, { userId: r.owner_user_id, actor: `Release Steward (${actor})`, action: "organisation.platform_changed", subject: r.name, summary: `Release Steward ${parts.join("; ")}`, details: { ...input } });
+  changed(r.owner_user_id, `Release Steward ${parts.join("; ")}`);
   return orgOf(db, r.owner_user_id)!;
 }

@@ -4,14 +4,14 @@ import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/format";
 
-/** A switch between how things work today and with ReleaseIQ. */
+/** A switch between how things work today and with Release Steward. */
 export function BeforeAfter({ before, after }: { before: string[]; after: string[] }) {
   const [withIt, setWithIt] = useState(true);
   const list = withIt ? after : before;
   return (
     <div>
       <div role="tablist" aria-label="Compare" className="inline-flex rounded-full bg-slate-100 p-1 ring-1 ring-slate-200">
-        {[{ v: false, t: "Today" }, { v: true, t: "With ReleaseIQ" }].map((o) => (
+        {[{ v: false, t: "Today" }, { v: true, t: "With Release Steward" }].map((o) => (
           <button key={o.t} role="tab" aria-selected={withIt === o.v} onClick={() => setWithIt(o.v)} className={cn("h-9 rounded-full px-5 text-[13.5px] font-semibold transition-all duration-300", withIt === o.v ? (o.v ? "bg-azure-600 text-white shadow-md shadow-azure-600/30" : "bg-white text-slate-900 shadow") : "text-slate-600 hover:text-slate-900")}>{o.t}</button>
         ))}
       </div>

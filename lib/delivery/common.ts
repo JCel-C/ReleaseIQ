@@ -37,7 +37,7 @@ export const refId = (a: Assessment) => `RIQ-${a.inputHash.slice(0, 8).toUpperCa
 
 /** One-line provenance carried by every document. */
 export const sourceLine = (a: Assessment) =>
-  `Source: ReleaseIQ assessment ${refId(a)} · engine v${a.engineVersion} · narrative v${a.narrative.version} · input sha256:${a.inputHash}`;
+  `Source: Release Steward assessment ${refId(a)} · engine v${a.engineVersion} · narrative v${a.narrative.version} · input sha256:${a.inputHash}`;
 
 export const subjectOf = (ctx: DeliveryContext) => `${ctx.repository} ${ctx.assessment.tagName}`;
 

@@ -15,7 +15,7 @@ import Link from "next/link";
 import { Deletions } from "@/components/org/Deletions";
 import { listDeletions } from "@/lib/privacy";
 
-export const metadata = { title: "Platform console · ReleaseIQ" };
+export const metadata = { title: "Platform console · Release Steward" };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
@@ -28,7 +28,7 @@ export default async function Page() {
   const openDemos = demos.filter((d) => d.status === "new").length;
   return (
     <>
-      <PageHeader crumbs={[{ label: "ReleaseIQ" }, { label: "Platform console" }]} icon="server" title="Platform console" subtitle={`${orgs.length} organisation${orgs.length === 1 ? "" : "s"} · ${orgs.filter((o) => o.plan === "trial" && !o.state.trialEnded).length} on trial · ${requests} plan request${requests === 1 ? "" : "s"} · ${openDemos} new demo request${openDemos === 1 ? "" : "s"}`} />
+      <PageHeader crumbs={[{ label: "Release Steward" }, { label: "Platform console" }]} icon="server" title="Platform console" subtitle={`${orgs.length} organisation${orgs.length === 1 ? "" : "s"} · ${orgs.filter((o) => o.plan === "trial" && !o.state.trialEnded).length} on trial · ${requests} plan request${requests === 1 ? "" : "s"} · ${openDemos} new demo request${openDemos === 1 ? "" : "s"}`} />
       {missingLegal.length > 0 && (
         <div className="mx-auto max-w-[1200px] px-4 pt-5 sm:px-6">
           <p className="rounded-2xl bg-amber-50 px-4 py-3 text-[13px] text-amber-900 ring-1 ring-inset ring-amber-200">

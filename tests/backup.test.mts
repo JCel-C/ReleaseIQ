@@ -76,7 +76,7 @@ test("a wrong key or a changed file is refused with a clear message", () => {
   fs.writeFileSync(copy, buf);
   assert.throws(() => codec.verifyBackup(copy, secret), /key is different|damaged/);
   fs.writeFileSync(path.join(tmp, "nope.riqbak"), "hello");
-  assert.throws(() => codec.verifyBackup(path.join(tmp, "nope.riqbak"), secret), /isn't a ReleaseIQ backup/);
+  assert.throws(() => codec.verifyBackup(path.join(tmp, "nope.riqbak"), secret), /isn't a Release Steward backup/);
 });
 
 test("restore replaces the database and keeps the previous one", () => {

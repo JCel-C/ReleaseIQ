@@ -33,10 +33,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const id = (await params).id;
   if (isLive(id)) {
     const r = await resolve(id);
-    return { title: r ? `${r.d.service} ${r.d.kind === "pr" ? `PR #${r.d.prNumber}` : r.d.assessment.tagName} · ReleaseIQ` : "Release · ReleaseIQ" };
+    return { title: r ? `${r.d.service} ${r.d.kind === "pr" ? `PR #${r.d.prNumber}` : r.d.assessment.tagName} · Release Steward` : "Release · Release Steward" };
   }
   const r = getRelease(id);
-  return { title: r ? `${r.name} ${r.version} · ReleaseIQ` : "Release · ReleaseIQ" };
+  return { title: r ? `${r.name} ${r.version} · Release Steward` : "Release · Release Steward" };
 }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {

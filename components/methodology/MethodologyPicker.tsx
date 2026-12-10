@@ -34,7 +34,7 @@ export function MethodologyPicker({ current, admin, methodologies }: { current: 
       <CardHeader
         icon="layers"
         title="Delivery methodology"
-        description={<>Workspace default: <strong className="font-medium text-slate-700">{current ? byId.get(current)?.name ?? "not set" : "not set"}</strong>. Each repository can have its own on the <Link href="/services" className="font-medium text-azure-700 hover:underline">Services</Link> page or in its .releaseiq.yml. <Link href="/methodologies" className="font-medium text-azure-700 hover:underline">About methodologies</Link></>}
+        description={<>Workspace default: <strong className="font-medium text-slate-700">{current ? byId.get(current)?.name ?? "not set" : "not set"}</strong>. Each repository can have its own on the <Link href="/services" className="font-medium text-azure-700 hover:underline">Services</Link> page or in its .releasesteward.yml. <Link href="/methodologies" className="font-medium text-azure-700 hover:underline">About methodologies</Link></>}
       />
       {admin ? (
         <div className="space-y-3 px-5 pb-5">

@@ -93,14 +93,14 @@ export function RequestDemoDialog() {
         <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-iq-400/30 blur-2xl riq-float" />
         <button type="button" onClick={close} aria-label="Close" className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white"><Icon name="x" /></button>
         <p className="text-[12px] font-semibold uppercase tracking-wider text-iq-300">Request a demo</p>
-        <h2 id="demo-title" className="mt-1 text-[22px] font-semibold leading-tight">See ReleaseIQ on your own releases</h2>
+        <h2 id="demo-title" className="mt-1 text-[22px] font-semibold leading-tight">See Release Steward on your own releases</h2>
         <p className="mt-1 text-[13.5px] text-white/75">A 30-minute walkthrough with our team, tailored to how you deliver. We reply within one working day.</p>
       </div>
       {state === "done" ? (
         <div className="riq-page px-6 py-8 text-center">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-iq-50 text-iq-700 ring-8 ring-iq-50/60"><Icon name="check" className="h-7 w-7" /></span>
           <h3 className="mt-4 text-[18px] font-semibold">Thank you, we&apos;ve got your request</h3>
-          <p className="mx-auto mt-1 max-w-sm text-[13.5px] text-slate-600">We&apos;ll email you to find a time. In the meantime, the live demo shows ReleaseIQ with sample data.</p>
+          <p className="mx-auto mt-1 max-w-sm text-[13.5px] text-slate-600">We&apos;ll email you to find a time. In the meantime, the live demo shows Release Steward with sample data.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Link href="/demo" onClick={close} className="inline-flex h-10 items-center gap-2 rounded-md bg-azure-600 px-4 text-[14px] font-semibold text-white transition-colors hover:bg-azure-700"><Icon name="sparkles" className="h-4 w-4" />Explore the live demo</Link>
             <button type="button" onClick={close} className="inline-flex h-10 items-center rounded-md px-4 text-[14px] font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">Close</button>

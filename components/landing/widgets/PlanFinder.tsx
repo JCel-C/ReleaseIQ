@@ -17,7 +17,7 @@ export function PlanFinder({ plans }: { plans: P[] }) {
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
       <div className="grid gap-5 rounded-2xl bg-white p-5 ring-1 ring-slate-200">
-        {[{ label: "Repositories", v: repos, set: setRepos, max: 120 }, { label: "People who use ReleaseIQ", v: people, set: setPeople, max: 400 }].map((s) => (
+        {[{ label: "Repositories", v: repos, set: setRepos, max: 120 }, { label: "People who use Release Steward", v: people, set: setPeople, max: 400 }].map((s) => (
           <label key={s.label} className="grid gap-2">
             <span className="flex items-baseline justify-between text-[14px] font-medium text-slate-700">{s.label}<span className="text-[24px] font-bold tabular-nums text-azure-800">{s.v}{s.v === s.max ? "+" : ""}</span></span>
             <input type="range" min={1} max={s.max} value={s.v} onChange={(e) => s.set(Number(e.target.value))} className="w-full accent-[#0078d4]" />

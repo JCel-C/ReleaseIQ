@@ -1,7 +1,7 @@
 # An example of an organisation's own delivery methodology.
 # Import it on Methodologies → Your organisation's methodologies → Import YAML or JSON,
 # or validate it from CI:  curl -X POST $RELEASEIQ/api/methodologies/validate -d '{"text": "..."}'
-# Editor support (VS Code YAML): # yaml-language-server: $schema=https://<your ReleaseIQ>/api/methodologies/schema
+# Editor support (VS Code YAML): # yaml-language-server: $schema=https://<your Release Steward>/api/methodologies/schema
 
 id: contoso-delivery
 name: Contoso Delivery Framework

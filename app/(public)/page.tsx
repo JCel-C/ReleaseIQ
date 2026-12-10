@@ -9,7 +9,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { PLANS } from "@/lib/org";
 import { currentUser } from "@/lib/server/session";
 
-export const metadata = { title: "ReleaseIQ · Know the risk before you release" };
+export const metadata = { title: "Release Steward · Know the risk before you release" };
 export const dynamic = "force-dynamic";
 
 const OUTCOMES: { icon: IconName; title: string; text: string; href: string; more: string }[] = [
@@ -19,7 +19,7 @@ const OUTCOMES: { icon: IconName; title: string; text: string; href: string; mor
 ];
 const METHODS = ["Agile", "DevOps", "SAFe", "ITIL change (CAB)", "Your own methodology"];
 
-/** The home page: what ReleaseIQ is, the way in (log in, request a demo, try the demo), and plans. */
+/** The home page: what Release Steward is, the way in (log in, request a demo, try the demo), and plans. */
 export default async function Welcome() {
   const signedIn = Boolean(await currentUser().catch(() => null));
   return (
@@ -145,7 +145,7 @@ export default async function Welcome() {
             <span aria-hidden className="riq-float pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-azure-400/30 blur-3xl" />
             <div className="relative flex flex-wrap items-center justify-between gap-6">
               <div className="max-w-xl">
-                <h2 className="text-[26px] font-bold leading-tight tracking-tight sm:text-[30px]">See ReleaseIQ on your own releases</h2>
+                <h2 className="text-[26px] font-bold leading-tight tracking-tight sm:text-[30px]">See Release Steward on your own releases</h2>
                 <p className="mt-2 text-[15px] text-white/75">A 30-minute walkthrough, tailored to how your teams deliver. Or explore the live demo right now, no sign-up needed.</p>
               </div>
               <div className="flex flex-wrap gap-3">

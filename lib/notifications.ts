@@ -6,7 +6,7 @@ import { governanceFor, listSubjects, syncApprovals } from "./governance/store";
 /**
  * Notifications for the bell in the top bar.
  *
- * Nothing is stored per notification: the feed is derived from what ReleaseIQ already keeps
+ * Nothing is stored per notification: the feed is derived from what Release Steward already keeps
  * (pending approvals, policy gates, sync runs, assessments and the audit log), so it can't drift
  * from the screens. The only stored state is how far the user has read (notification_reads).
  */

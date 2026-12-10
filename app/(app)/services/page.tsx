@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/shell/PageHeader";
 import { liveContext } from "@/lib/live/page";
 import { demoInventory, serviceInventory } from "@/lib/services";
 
-export const metadata = { title: "Services · ReleaseIQ" };
+export const metadata = { title: "Services · Release Steward" };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {

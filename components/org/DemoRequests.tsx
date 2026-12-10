@@ -48,7 +48,7 @@ function Row({ r }: { r: DemoRequest & { workEmail: boolean } }) {
             {!r.workEmail && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">personal email</span>}
           </div>
           <div className="mt-0.5 text-[12px] text-slate-500">
-            <a href={`mailto:${r.email}?subject=${encodeURIComponent("Your ReleaseIQ demo")}`} className="text-azure-700 hover:underline">{r.email}</a>
+            <a href={`mailto:${r.email}?subject=${encodeURIComponent("Your Release Steward demo")}`} className="text-azure-700 hover:underline">{r.email}</a>
             {r.teamSize ? ` · team of ${r.teamSize}` : ""} · {ago(r.createdAt)}{r.handledBy ? ` · ${r.status} by ${r.handledBy}` : ""}
           </div>
           {r.interests.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1">{r.interests.map((i) => <span key={i} className="rounded bg-iq-50 px-1.5 py-0.5 text-[11px] text-iq-800">{i}</span>)}</div>}

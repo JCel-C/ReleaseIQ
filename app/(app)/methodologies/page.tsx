@@ -17,7 +17,7 @@ import { POLICIES } from "@/lib/governance/policies";
 import { APPROVAL_ROLES } from "@/lib/roles";
 import { getSettings, methodologyFor } from "@/lib/workspace";
 
-export const metadata = { title: "Methodologies · ReleaseIQ" };
+export const metadata = { title: "Methodologies · Release Steward" };
 export const dynamic = "force-dynamic";
 
 /** "Commits allowed without a PR" → "commits allowed without a PR" (keeps acronyms). */
@@ -81,7 +81,7 @@ export default async function Page() {
           <CardHeader
             icon="git"
             title="Your repositories"
-            description={live ? <>Set per repository on the <Link href="/services" className="font-medium text-azure-700 hover:underline">Services</Link> page, or declare <code className="rounded bg-slate-100 px-1 font-mono text-[12px]">methodology: scrum</code> in the repository&apos;s .releaseiq.yml{defaultMethodology ? ` · workspace default: ${byId.get(defaultMethodology)?.short ?? defaultMethodology}` : ""}</> : "Each Contoso Bank team works differently"}
+            description={live ? <>Set per repository on the <Link href="/services" className="font-medium text-azure-700 hover:underline">Services</Link> page, or declare <code className="rounded bg-slate-100 px-1 font-mono text-[12px]">methodology: scrum</code> in the repository&apos;s .releasesteward.yml{defaultMethodology ? ` · workspace default: ${byId.get(defaultMethodology)?.short ?? defaultMethodology}` : ""}</> : "Each Contoso Bank team works differently"}
           />
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px]">
@@ -155,7 +155,7 @@ export default async function Page() {
         </div>
         <p className="flex items-start gap-1.5 text-[11.5px] text-slate-400">
           <Icon name="shield" className="mt-px h-3.5 w-3.5 shrink-0" />
-          Practices are checked from the pull requests, commits and releases ReleaseIQ imports: tests changed, batch size, cadence, reviews, descriptions, feature flags, timing and approvals. Policies are shared by the whole workspace, so applying a preset affects every repository.
+          Practices are checked from the pull requests, commits and releases Release Steward imports: tests changed, batch size, cadence, reviews, descriptions, feature flags, timing and approvals. Policies are shared by the whole workspace, so applying a preset affects every repository.
         </p>
       </div>
     </>

@@ -106,7 +106,7 @@ export function AnalysisView({ initialId }: { initialId?: string }) {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-[12px] text-slate-500">
                   <span className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-iq-500 to-azure-600 text-white"><Icon name="sparkles" className="h-3.5 w-3.5" /></span>
-                  <span className="font-semibold text-iq-700">ReleaseIQ Copilot</span>
+                  <span className="font-semibold text-iq-700">Release Steward Copilot</span>
                   <span>·</span>
                   <Link href={`/releases/${release.id}`} className="font-medium text-azure-700 hover:underline">{release.name} {release.version}</Link>
                   <span>·</span>
@@ -266,7 +266,7 @@ export function AnalysisView({ initialId }: { initialId?: string }) {
 
             {/* Ask */}
             <Card className="flex flex-col">
-              <CardHeader icon="sparkles" title="Ask ReleaseIQ" description="Answers come only from this release's data" />
+              <CardHeader icon="sparkles" title="Ask Release Steward" description="Answers come only from this release's data" />
               <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4" style={{ maxHeight: 280 }}>
                 {chat.length === 0 && <p className="text-[12px] text-slate-400">Ask about risk, scope, approvals or rollout. Try one of these:</p>}
                 {chat.map((m, i) => (

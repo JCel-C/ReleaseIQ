@@ -130,7 +130,7 @@ test("an installation is added only when GitHub confirms the person can manage i
   assert.equal(rows.length, 1);
   assert.equal(rows[0].account_login, "contoso");
   assert.equal(rows[0].added_by, "olivia");
-  assert.match(listAudit(db, { userId: owner.id, action: "github.app_installed" })[0].summary, /Added the ReleaseIQ GitHub App on contoso \(selected repositories\); 1 connected repository now read through the app/);
+  assert.match(listAudit(db, { userId: owner.id, action: "github.app_installed" })[0].summary, /Added the Release Steward GitHub App on contoso \(selected repositories\); 1 connected repository now read through the app/);
 
   // Each repository is read with the installation on its owner, or else the person's token
   const a = await app.accessForRepo(db, { full_name: "contoso/legacy", user_id: owner.id });
@@ -138,7 +138,7 @@ test("an installation is added only when GitHub confirms the person can manage i
   assert.equal(a?.installationId, 11);
   const b = await app.accessForRepo(db, { full_name: other.full_name, user_id: owner.id });
   assert.equal(b?.via, "user");
-  assert.match(app.installHint(other.full_name), /Install the ReleaseIQ GitHub App on fabrikam/);
+  assert.match(app.installHint(other.full_name), /Install the Release Steward GitHub App on fabrikam/);
 });
 
 test("syncing a repository uses the installation token and needs no repository webhook", async () => {
@@ -174,7 +174,7 @@ test("installation webhooks: suspend, resume, repositories changed, uninstall", 
   assert.equal((await send("installation", { action: "deleted", installation: { ...inst, id: 999 } })).workspaces, 0, "installations no workspace added are ignored");
   await send("installation", { action: "deleted", installation: inst, sender: { login: "ciso" } });
   assert.equal(app.listInstallations(db, owner.id).length, 0);
-  assert.match(listAudit(db, { userId: owner.id, action: "github.app_deleted" })[0].summary, /ciso uninstalled the ReleaseIQ GitHub App from contoso/);
+  assert.match(listAudit(db, { userId: owner.id, action: "github.app_deleted" })[0].summary, /ciso uninstalled the Release Steward GitHub App from contoso/);
 });
 
 test("forgetting an installation only affects this workspace", async () => {

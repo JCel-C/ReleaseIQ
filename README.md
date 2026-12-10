@@ -1,4 +1,4 @@
-# ReleaseIQ MVP
+# Release Steward MVP
 
 **Know the risk before you release.** AI-powered release governance for regulated organizations.
 
@@ -14,7 +14,7 @@ Requires **Node 22.13+** (built-in SQLite). Runtime dependencies are just Next.j
 
 ## GitHub, CI and Docker
 
-CI (types, tests, build), Docker image publishing to GHCR, and a **ReleaseIQ review comment on every PR**. See [docs/GITHUB_SETUP.md](./docs/GITHUB_SETUP.md). Run it in Docker: `docker compose up -d --build`.
+CI (types, tests, build), Docker image publishing to GHCR, and a **Release Steward review comment on every PR**. See [docs/GITHUB_SETUP.md](./docs/GITHUB_SETUP.md). Run it in Docker: `docker compose up -d --build`.
 
 ## Connect GitHub
 

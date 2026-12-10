@@ -13,7 +13,7 @@ import { newSecret, otpauthUri, verifyCode } from "./totp";
  *   - A session lasts at most 12 hours, ends after 30 minutes without activity, and its cookie is
  *     a browser-session cookie (gone when the browser closes).
  *   - A session counts only once MFA is satisfied: by Microsoft (amr contains "mfa") or by a
- *     ReleaseIQ authenticator code / one-time recovery code. Everyone, always.
+ *     Release Steward authenticator code / one-time recovery code. Everyone, always.
  *   - Five wrong codes end the login attempt.
  */
 

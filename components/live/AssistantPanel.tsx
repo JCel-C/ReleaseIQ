@@ -24,7 +24,7 @@ const WHEN: Record<Brief["recommendations"][number]["when"], string> = {
 async function call<T>(url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, body === undefined ? undefined : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   const j = (await r?.json().catch(() => null)) as (T & { error?: string }) | null;
-  if (!r?.ok || !j) throw new Error(j?.error ?? "Couldn't reach ReleaseIQ. Try again.");
+  if (!r?.ok || !j) throw new Error(j?.error ?? "Couldn't reach Release Steward. Try again.");
   return j;
 }
 
@@ -44,7 +44,7 @@ function Cites({ ids, evidence }: { ids: string[]; evidence: EvidenceItem[] }) {
 }
 
 /**
- * AI analysis for one release or pull request: a brief written by Claude from ReleaseIQ's record of
+ * AI analysis for one release or pull request: a brief written by Claude from Release Steward's record of
  * the change, and questions answered from the same record. Advisory: scores and decisions stay the engine's.
  */
 export function AssistantPanel({ slug, admin, className }: { slug: string; admin: boolean; className?: string }) {
@@ -94,14 +94,14 @@ export function AssistantPanel({ slug, admin, className }: { slug: string; admin
   return (
     <Card className={className}>
       <CardHeader
-        title={<span className="flex items-center gap-2">AI analysis <Badge className="bg-iq-50 text-iq-700 ring-iq-600/20">Claude</Badge></span>}
+        title={<span className="flex items-center gap-2">Ask Steward <Badge className="bg-iq-50 text-iq-700 ring-iq-600/20">Claude</Badge></span>}
         icon="sparkles"
         description="Written by Claude from this change's record: risk factors, work items, pipelines, policies and similar releases. It explains and advises; it never changes the score or the decision."
         action={usable && b ? <Button variant="ghost" icon="refresh" disabled={!!busy} onClick={() => brief(true)}>{busy === "brief" ? "Writing…" : "Rewrite"}</Button> : undefined}
       />
       <div className="space-y-4 p-5">
         {!data && !err && <p className="text-[13px] text-slate-500">Loading…</p>}
-        {s && !s.configured && <p className="text-[13px] text-slate-600">AI analysis isn&apos;t set up on this server. Whoever runs ReleaseIQ adds an Anthropic API key (see the help page).</p>}
+        {s && !s.configured && <p className="text-[13px] text-slate-600">AI analysis isn&apos;t set up on this server. Whoever runs Release Steward adds an Anthropic API key (see the help page).</p>}
         {s && s.configured && !s.enabled && (
           <p className="text-[13px] text-slate-600">
             AI analysis is off for your organisation. It sends this change&apos;s record to Anthropic to write the analysis.{" "}

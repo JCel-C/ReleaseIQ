@@ -1,6 +1,6 @@
 # Keeps dependencies, GitHub Actions (pinned to commit SHAs) and the Docker base image up to date.
 # Security fixes come as soon as an advisory is published; routine updates weekly, grouped so they
-# arrive as a few PRs, each checked by CI and ReleaseIQ's own review.
+# arrive as a few PRs, each checked by CI and Release Steward's own review.
 version: 2
 updates:
   - package-ecosystem: npm

@@ -35,7 +35,7 @@ export async function checkTunnel(f: Fetch = fetch): Promise<CheckResult | null>
   const url = publicUrl();
   if (!url.startsWith("https://")) return null; // no public URL to check (local only)
   try {
-    const res = await f(`${url}/api/health`, { signal: AbortSignal.timeout(10_000), headers: { "User-Agent": "ReleaseIQ self-check" } });
+    const res = await f(`${url}/api/health`, { signal: AbortSignal.timeout(10_000), headers: { "User-Agent": "Release Steward self-check" } });
     return { key: "tunnel", label: "Public URL", ok: res.ok, detail: res.ok ? `${url} answers` : `${url} answered ${res.status}`, severity: "critical", failAfter: 2 };
   } catch (e) {
     return { key: "tunnel", label: "Public URL", ok: false, detail: `${url} can't be reached (${e instanceof Error ? e.message : e}). Is the Cloudflare tunnel connected?`, severity: "critical", failAfter: 2 };
@@ -128,7 +128,7 @@ export async function heartbeat(f: Fetch = fetch): Promise<boolean | null> {
   const url = process.env.HEARTBEAT_URL?.trim();
   if (!url) return null;
   try {
-    const res = await f(url, { method: "GET", signal: AbortSignal.timeout(10_000), headers: { "User-Agent": "ReleaseIQ heartbeat" } });
+    const res = await f(url, { method: "GET", signal: AbortSignal.timeout(10_000), headers: { "User-Agent": "Release Steward heartbeat" } });
     return res.ok;
   } catch {
     return false;

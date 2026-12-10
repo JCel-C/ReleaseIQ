@@ -37,7 +37,7 @@ test("a code is accepted for 30 seconds either side, never twice, and never in t
   assert.equal(totp.verifyCode(s, totp.codeAt(s, step), t, step), null, "already used");
   assert.equal(totp.verifyCode(s, "12345", t), null);
   assert.equal(totp.verifyCode(s, "abcdef", t), null);
-  assert.match(totp.otpauthUri(s, "thandi@contoso.com"), new RegExp(`^otpauth://totp/ReleaseIQ:thandi%40contoso\\.com\\?secret=${s}&issuer=ReleaseIQ&algorithm=SHA1&digits=6&period=30$`));
+  assert.match(totp.otpauthUri(s, "thandi@contoso.com"), new RegExp(`^otpauth://totp/Release%20Steward:thandi%40contoso\\.com\\?secret=${s}&issuer=Release%20Steward&algorithm=SHA1&digits=6&period=30$`));
 });
 
 // ------------------------------------------------------------------ sessions
@@ -63,7 +63,7 @@ test("a GitHub login stays pending until MFA; pending sessions can't be used", (
 test("first login: set up the authenticator app, then get 10 one-time recovery codes", () => {
   const id = auth.createLoginSession(db, alice.id, { method: "github", next: "/onboarding" }, T0);
   const e = auth.beginEnrolment(db, id, T0);
-  assert.match(e.uri, /^otpauth:\/\/totp\/ReleaseIQ:alice%40example\.com\?secret=[A-Z2-7]{32}/);
+  assert.match(e.uri, /^otpauth:\/\/totp\/Release%20Steward:alice%40example\.com\?secret=[A-Z2-7]{32}/);
   assert.doesNotMatch(JSON.stringify(db.prepare("SELECT * FROM user_mfa").all()), new RegExp(e.secret), "secret encrypted at rest");
   assert.throws(() => auth.confirmEnrolment(db, id, "000000", T0), /isn't right\. 4 attempts left/);
   const r = auth.confirmEnrolment(db, id, totp.codeAt(e.secret, totp.stepAt(T0)), T0);

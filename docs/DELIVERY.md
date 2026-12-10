@@ -1,6 +1,6 @@
 # Assessment Delivery
 
-ReleaseIQ produces five deliverables from one assessment:
+Release Steward produces five deliverables from one assessment:
 
 | # | Format | Audience | Outputs |
 |---|---|---|---|
@@ -35,7 +35,7 @@ imported PRs / commits / releases
 
 **PR comment**: the verdict, a score table, top contributors, mitigations, conditions as checkboxes, suggested approvals and the full Risk Explanation v2, collapsed. In the GitHub Action it links to the run that holds the other documents.
 
-**Email summary**: subject `[ReleaseIQ] <decision>: <repo> <tag> (risk N/100)`. A short plain-text body and an inline-styled HTML body (safe for Outlook), packaged as an RFC 5322 `multipart/alternative` `.eml` with `X-ReleaseIQ-Reference` and `X-ReleaseIQ-Input-Hash` headers. ReleaseIQ does not send mail; open the `.eml` and forward it, or post the HTML through your own mailer.
+**Email summary**: subject `[Release Steward] <decision>: <repo> <tag> (risk N/100)`. A short plain-text body and an inline-styled HTML body (safe for Outlook), packaged as an RFC 5322 `multipart/alternative` `.eml` with `X-ReleaseIQ-Reference` and `X-ReleaseIQ-Input-Hash` headers. Release Steward does not send mail; open the `.eml` and forward it, or post the HTML through your own mailer.
 
 **Executive brief**: one page. The decision and bottom line, what's shipping, why, business exposure, what happens if it goes wrong (blast radius and recovery time), and what's needed (conditions and sign-off).
 

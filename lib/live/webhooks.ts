@@ -3,7 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { GitHubError, type GitHubClient } from "../server/github";
 import { isPublic, webhookUrl } from "./publicUrl";
 
-/** Events ReleaseIQ subscribes to on each connected repository. */
+/** Events Release Steward subscribes to on each connected repository. */
 export const WEBHOOK_EVENTS = ["push", "pull_request", "release"] as const;
 const HOOK_PATH = "/api/webhooks/github";
 
@@ -36,8 +36,8 @@ export interface WebhookStatus {
 }
 
 /**
- * Create or update ReleaseIQ's webhook on a repository so it points at the current public URL.
- * Finds an existing ReleaseIQ hook by its path, so a changed tunnel URL updates the same hook.
+ * Create or update Release Steward's webhook on a repository so it points at the current public URL.
+ * Finds an existing Release Steward hook by its path, so a changed tunnel URL updates the same hook.
  */
 export async function ensureWebhook(gh: GitHubClient, fullName: string): Promise<WebhookStatus> {
   if (!webhookSecret()) return { status: "skipped", error: "WEBHOOK_SECRET is not set" };
@@ -59,7 +59,7 @@ export async function ensureWebhook(gh: GitHubClient, fullName: string): Promise
   }
 }
 
-/** Remove ReleaseIQ's webhook from a repository (by id, or found by its path). Returns an error message, or null. */
+/** Remove Release Steward's webhook from a repository (by id, or found by its path). Returns an error message, or null. */
 export async function removeWebhook(gh: GitHubClient, fullName: string, hookId: number | null): Promise<string | null> {
   try {
     let id = hookId;

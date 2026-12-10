@@ -12,7 +12,7 @@ export function ErrorReporter() {
     const seen = new Set<string>();
     const report = (message: string, stack?: string) => {
       if (!message || seen.size >= 5 || seen.has(message)) return;
-      // Noise browsers raise that isn't a bug in ReleaseIQ
+      // Noise browsers raise that isn't a bug in Release Steward
       if (/ResizeObserver loop|Script error\.?$|extension:\/\//.test(message + (stack ?? ""))) return;
       seen.add(message);
       const body = JSON.stringify({ message: message.slice(0, 500), stack: stack?.slice(0, 4000), route: location.pathname });

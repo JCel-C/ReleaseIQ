@@ -7,7 +7,7 @@ import { githubFor } from "@/lib/server/session";
 
 export const runtime = "nodejs";
 
-// GET /api/github/repos → repositories ReleaseIQ can read, flagged if already connected.
+// GET /api/github/repos → repositories Release Steward can read, flagged if already connected.
 // With the GitHub App: the repositories of the workspace's installations. Without it: the person's own.
 export const GET = withAdmin(async (user) => {
   const db = getDb();

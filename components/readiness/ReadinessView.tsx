@@ -95,7 +95,7 @@ function RefreshButton({ planId, auto }: { planId?: string; auto?: boolean }) {
       else if (body.errors?.length) setMsg(body.errors.join(" "));
       router.refresh();
     } catch {
-      setMsg("Couldn't reach ReleaseIQ");
+      setMsg("Couldn't reach Release Steward");
     } finally {
       setBusy(false);
     }
@@ -150,7 +150,7 @@ function PlanList({ plans, selected, mode }: { plans: PlanSummary[]; selected: s
         </div>
       ) : (
         <p className="px-5 py-4 text-[13px] text-slate-600">
-          Sprints and fix versions appear once ReleaseIQ has seen work items in them: reference a key (PAY-123, AB#123) in a pull request and sync, or press Refresh to list your projects&apos; versions and iterations.
+          Sprints and fix versions appear once Release Steward has seen work items in them: reference a key (PAY-123, AB#123) in a pull request and sync, or press Refresh to list your projects&apos; versions and iterations.
         </p>
       )}
     </Card>

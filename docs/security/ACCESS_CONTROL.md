@@ -1,15 +1,15 @@
 # Access control policy
 
-Who can reach customer data and the systems that run ReleaseIQ, and how that access is granted, reviewed and removed.
+Who can reach customer data and the systems that run Release Steward, and how that access is granted, reviewed and removed.
 
 ## Principles
 
 - **Least privilege:** people get the access their work needs, no more, and lose it when the need ends.
-- **Named accounts only:** no shared logins. Every action is attributable (ReleaseIQ's audit log records platform actions as `ReleaseIQ (<login>)`).
+- **Named accounts only:** no shared logins. Every action is attributable (Release Steward's audit log records platform actions as `Release Steward (<login>)`).
 - **MFA everywhere:** on every system below, no exceptions.
 - **Secrets aren't shared through chat or email:** they live in `.env.local` on the server and in the team's password manager.
 
-## Customers' access (inside ReleaseIQ)
+## Customers' access (inside Release Steward)
 
 Customers control their own organisation:
 
@@ -21,7 +21,7 @@ Customers control their own organisation:
 
 Everyone signs in with GitHub or Microsoft plus MFA; sessions end after 30 minutes idle and 12 hours at most. Admins add and remove people on the Team page; Microsoft members are checked against the customer's own directory.
 
-## ReleaseIQ's own access (operating the service)
+## Release Steward's own access (operating the service)
 
 | System | Gives access to | Who may have it | Control |
 |---|---|---|---|
@@ -32,7 +32,7 @@ Everyone signs in with GitHub or Microsoft plus MFA; sessions end after 30 minut
 | GitHub (JCel-C/ReleaseIQ) | Source code, CI, releases, the GitHub App (its private key and client secret) and the older OAuth App | Engineers | Organisation/account MFA; branch protection on `main` (PR + passing checks); admin only for the owner |
 | Cloudflare | DNS, tunnel, TLS | Service owner | MFA; tunnel token only in `.env.local` |
 | Stripe | Customers' billing details (not card numbers) | Service owner, finance | MFA; restricted API key for the app |
-| Microsoft Entra app registrations (customers') | Customers' directories | Customers only | ReleaseIQ holds only the client secret each customer enters, encrypted |
+| Microsoft Entra app registrations (customers') | Customers' directories | Customers only | Release Steward holds only the client secret each customer enters, encrypted |
 | Password manager | All of the above secrets | Service owner (+ one named backup person) | MFA; emergency access configured |
 | Backup copies (`BACKUP_HOST_DIR`, e.g. OneDrive) | Encrypted database copies | Service owner | Account MFA; backups are encrypted with `BACKUP_KEY` |
 
