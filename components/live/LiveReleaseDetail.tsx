@@ -232,7 +232,7 @@ const DEPLOY_STATUS: Record<ReviewView["status"], string> = {
   closed: "bg-slate-100 text-slate-600 ring-slate-300",
 };
 
-/** GitHub deployments of this change that asked ReleaseIQ (deployment protection). */
+/** GitHub deployments of this change that asked Release Steward (deployment protection). */
 function DeploymentsCard({ reviews }: { reviews: ReviewView[] }) {
   const waiting = reviews.filter((r) => r.status === "waiting");
   return (
@@ -240,7 +240,7 @@ function DeploymentsCard({ reviews }: { reviews: ReviewView[] }) {
       <CardHeader
         icon="rocket"
         title="Deployments"
-        description={waiting.length ? `${waiting.map((r) => r.environment).join(", ")} ${waiting.length === 1 ? "is" : "are"} waiting for this change's gate to pass` : "GitHub environments that asked ReleaseIQ before deploying this change"}
+        description={waiting.length ? `${waiting.map((r) => r.environment).join(", ")} ${waiting.length === 1 ? "is" : "are"} waiting for this change's gate to pass` : "GitHub environments that asked Release Steward before deploying this change"}
         action={<Link href="/organisation#deployments" className="text-[12px] font-medium text-azure-700 hover:underline">Deployment protection</Link>}
       />
       <ul className="divide-y divide-slate-100">

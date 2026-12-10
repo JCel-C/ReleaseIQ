@@ -137,13 +137,13 @@ export function buildEvidencePack(ctx: DeliveryContext): EvidencePack {
     "",
     "## What this is",
     "",
-    "A self-contained record of how ReleaseIQ assessed this change. `assessment.json` is the source of truth; every other document in this pack was rendered from it and from nothing else, so all of them state the same scores, decision and reference.",
+    "A self-contained record of how Release Steward assessed this change. `assessment.json` is the source of truth; every other document in this pack was rendered from it and from nothing else, so all of them state the same scores, decision and reference.",
     "",
     "## How to verify",
     "",
     "1. Check each file against `manifest.json`: `sha256sum <file>` (Linux/macOS) or `Get-FileHash <file> -Algorithm SHA256` (Windows) must match its `sha256`.",
     "2. `manifest.json` itself is hashed in `manifest.sha256`.",
-    `3. To reproduce the assessment, re-run ReleaseIQ engine v${a.engineVersion} on the same imported inputs: it must produce input hash \`${a.inputHash}\` and the same scores. The engine is deterministic and contains no model calls.`,
+    `3. To reproduce the assessment, re-run Release Steward engine v${a.engineVersion} on the same imported inputs: it must produce input hash \`${a.inputHash}\` and the same scores. The engine is deterministic and contains no model calls.`,
     "",
     "## Contents",
     "",
@@ -163,5 +163,5 @@ export function buildEvidencePack(ctx: DeliveryContext): EvidencePack {
     { path: "manifest.sha256", data: enc.encode(`${sha256(manifestJson)}  manifest.json\n`) },
   ];
   const slug = `${ctx.repository.replace(/[^\w.-]+/g, "-")}-${a.tagName.replace(/[^\w.-]+/g, "-")}`;
-  return { fileName: `releaseiq-evidence-${slug}-${refId(a)}.zip`, zip: createZip(entries, ctx.generatedAt), manifest };
+  return { fileName: `releasesteward-evidence-${slug}-${refId(a)}.zip`, zip: createZip(entries, ctx.generatedAt), manifest };
 }

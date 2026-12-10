@@ -12,5 +12,5 @@ export async function GET(req: Request, { params }: Ctx) {
   if (!def) return NextResponse.json({ error: "No such template" }, { status: 404 });
   const copy = { ...def, id: `${def.id}-custom`, name: `${def.name} (our version)` };
   const yaml = new URL(req.url).searchParams.get("format") !== "json";
-  return new NextResponse(yaml ? `# Based on ReleaseIQ's ${def.name}. Change the id, name and practices to match how you work.\n${toYaml(copy)}` : toJson(copy), { headers: { "Content-Type": yaml ? "application/yaml; charset=utf-8" : "application/json", "Cache-Control": "public, max-age=3600" } });
+  return new NextResponse(yaml ? `# Based on Release Steward's ${def.name}. Change the id, name and practices to match how you work.\n${toYaml(copy)}` : toJson(copy), { headers: { "Content-Type": yaml ? "application/yaml; charset=utf-8" : "application/json", "Cache-Control": "public, max-age=3600" } });
 }

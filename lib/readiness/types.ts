@@ -26,7 +26,7 @@ export interface ChangeLink {
   label: string; // "PR #42" / "v2.4.0"
   title: string;
   repository: string;
-  href: string; // Release Details, or GitHub when ReleaseIQ hasn't assessed it
+  href: string; // Release Details, or GitHub when Release Steward hasn't assessed it
   state: "open" | "merged" | "released" | "closed";
   riskScore: number | null;
   riskLevel: string | null;

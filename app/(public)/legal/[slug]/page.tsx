@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const doc = legalDocument(legalConfig(), (await params).slug);
-  return { title: doc ? `${doc.title} · ReleaseIQ` : "ReleaseIQ", description: doc?.summary };
+  return { title: doc ? `${doc.title} · Release Steward` : "Release Steward", description: doc?.summary };
 }
 
 /** /legal/terms, /legal/privacy, /legal/dpa, /legal/subprocessors, /legal/security */

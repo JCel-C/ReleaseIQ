@@ -93,7 +93,7 @@ export function ServicesView({ inventory, admin = false, methodologies }: { inve
 
       <p className="flex items-start gap-1.5 text-[11.5px] text-slate-400">
         <Icon name="layers" className="mt-px h-3.5 w-3.5 shrink-0" />
-        Dependencies come from each repository&apos;s .releaseiq.yml, catalog-info.yaml and package manifests, plus services named in pull requests. Add a .releaseiq.yml to declare them exactly.
+        Dependencies come from each repository&apos;s .releasesteward.yml, catalog-info.yaml and package manifests, plus services named in pull requests. Add a .releasesteward.yml to declare them exactly.
       </p>
     </div>
   );
@@ -243,7 +243,7 @@ function Kpi({ icon, label, value, hint, tone }: { icon: "server" | "alert" | "g
 /** Methodology and downtime cost for one service; admins edit them in place. */
 function DeliveryAndCost({ s, canEdit, currency }: { s: ServiceRow; canEdit: boolean; currency: Currency }) {
   const router = useRouter();
-  const [method, setMethod] = useState(s.methodology.source === "set in ReleaseIQ" ? s.methodology.id ?? "" : "");
+  const [method, setMethod] = useState(s.methodology.source === "set in Release Steward" ? s.methodology.id ?? "" : "");
   const [cost, setCost] = useState(s.costPerHour.source === "set" ? String(s.costPerHour.value) : "");
   const [state, setState] = useState<"idle" | "saving" | "saved" | string>("idle");
   const save = async () => {
@@ -269,7 +269,7 @@ function DeliveryAndCost({ s, canEdit, currency }: { s: ServiceRow; canEdit: boo
         <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Delivery methodology</div>
         {canEdit ? (
           <select value={method} onChange={(e) => setMethod(e.target.value)} className="mt-1 h-8 w-full rounded-md border border-slate-300 bg-white px-2 text-[12.5px]">
-            <option value="">{s.methodology.source === "set in ReleaseIQ" ? "Use .releaseiq.yml or the default" : m ? `${m.short} (${s.methodology.source})` : "Not set"}</option>
+            <option value="">{s.methodology.source === "set in Release Steward" ? "Use .releasesteward.yml or the default" : m ? `${m.short} (${s.methodology.source})` : "Not set"}</option>
             <MethodologyOptions list={methodologyList} />
           </select>
         ) : (

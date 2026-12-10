@@ -142,7 +142,7 @@ export function Sidebar() {
         <span aria-hidden className="riq-float pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-azure-400/35 blur-2xl" />
         <div className="relative flex items-center gap-1.5 text-[12.5px] font-semibold">
           <Icon name="sparkles" className="h-3.5 w-3.5 text-iq-300" />
-          ReleaseIQ AI
+          Steward AI
         </div>
         <p className="relative mt-1 text-[11.5px] leading-relaxed text-white/70">Every pull request and release scored, checked against your policies and approved by the right people.</p>
         <div className="relative mt-2.5 flex items-center gap-1.5 text-[10.5px] text-white/60">

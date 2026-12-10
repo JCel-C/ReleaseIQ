@@ -3,7 +3,7 @@ import type { IntegrationId, PillarId, RoleId } from "./content";
 
 /**
  * Long-form content for the public overview pages (/product/*, /solutions/*, /resources/*).
- * Plain English, sentence case, and only what ReleaseIQ actually does today.
+ * Plain English, sentence case, and only what Release Steward actually does today.
  */
 
 export interface Feature { icon: IconName; title: string; text: string }
@@ -28,15 +28,15 @@ export const PILLAR_PAGES: Record<PillarId, PillarOverview> = {
     id: "governance",
     eyebrow: "Governance",
     title: "Every release meets your rules before it ships",
-    intro: "ReleaseIQ checks each pull request and release against your release policies, asks the right people to approve, and holds the release at a gate until everything is in place. No spreadsheets, no chasing sign-offs in chat.",
+    intro: "Release Steward checks each pull request and release against your release policies, asks the right people to approve, and holds the release at a gate until everything is in place. No spreadsheets, no chasing sign-offs in chat.",
     features: [
       { icon: "shield", title: "Policies checked automatically", text: "Risk appetite, peer review, documentation, change windows, segregation of duties and more. Each can block, warn or be switched off." },
-      { icon: "users", title: "The right approvers, every time", text: "ReleaseIQ asks for the roles a change needs: Engineering lead, Security, DBA, SRE or the Change Advisory Board for the riskiest ones." },
+      { icon: "users", title: "The right approvers, every time", text: "Release Steward asks for the roles a change needs: Engineering lead, Security, DBA, SRE or the Change Advisory Board for the riskiest ones." },
       { icon: "check", title: "Sign-off tied to the exact change", text: "Approvals are linked to the assessment they were given for. A new commit means a new assessment and a fresh sign-off." },
       { icon: "flag", title: "Stage gates that match how you deliver", text: "Define gates per methodology, such as 'Ready for UAT' or 'Ready for production', with the approvals, practices and pipelines each needs." },
-      { icon: "block", title: "Segregation of duties", text: "The person who wrote a change can't approve it. ReleaseIQ enforces it and records who decided what." },
+      { icon: "block", title: "Segregation of duties", text: "The person who wrote a change can't approve it. Release Steward enforces it and records who decided what." },
       { icon: "bell", title: "Nobody waits in the dark", text: "Approvers see what's waiting for their roles in the bell and on the Approvals screen, across every repository." },
-      { icon: "rocket", title: "Deployments wait for the gate", text: "Optionally, GitHub holds a deployment to a protected environment until ReleaseIQ approves it: approved when the gate passes, rejected when it's blocked. Your pipelines stay where they are." },
+      { icon: "rocket", title: "Deployments wait for the gate", text: "Optionally, GitHub holds a deployment to a protected environment until Release Steward approves it: approved when the gate passes, rejected when it's blocked. Your pipelines stay where they are." },
       { icon: "check", title: "Tests must pass", text: "Test results and coverage uploaded from any CI tool can be required by policy, with a minimum coverage if you want one." },
       { icon: "calendar", title: "Readiness per sprint and fix version", text: "See whether each Jira sprint or fix version, or Azure DevOps iteration, is ready to release: what's blocked, what's waiting for approval, and how many days are left." },
     ],
@@ -52,7 +52,7 @@ export const PILLAR_PAGES: Record<PillarId, PillarOverview> = {
       { q: "Can we change the policies?", a: "Yes. Admins set each policy to block, warn or off, and adjust thresholds such as the maximum risk score or the change window. Every change is recorded in the audit log." },
       { q: "Who can approve?", a: "Only people who hold the requested role on your team. Someone can hold several roles, and an admin decides who holds which." },
       { q: "What happens if a change is updated after approval?", a: "The new commit gets a new assessment, so the earlier approval no longer applies to it. That is the point: sign-off belongs to the change that was reviewed." },
-      { q: "Can ReleaseIQ stop a deployment?", a: "If you want it to. Add ReleaseIQ as a deployment protection rule on a GitHub environment, such as production, and turn deployment protection on. GitHub then waits for ReleaseIQ before deploying there. That's the only thing ReleaseIQ can do on GitHub, it's off by default, and every answer is in the audit log." },
+      { q: "Can Release Steward stop a deployment?", a: "If you want it to. Add Release Steward as a deployment protection rule on a GitHub environment, such as production, and turn deployment protection on. GitHub then waits for Release Steward before deploying there. That's the only thing Release Steward can do on GitHub, it's off by default, and every answer is in the audit log." },
     ],
     integrations: ["github", "jira", "azure-devops", "entra"],
   },
@@ -64,9 +64,9 @@ export const PILLAR_PAGES: Record<PillarId, PillarOverview> = {
     features: [
       { icon: "target", title: "Scored before it ships", text: "Pull requests are scored as they're opened and updated; releases are scored as they're cut. Results appear in the pull request itself." },
       { icon: "file", title: "A reason for every point", text: "Each factor shows how many points it added and why: the files touched, what's missing, and what reduces the risk." },
-      { icon: "server", title: "Blast radius", text: "ReleaseIQ maps the services that depend on what changed, so you see who is affected if it goes wrong." },
+      { icon: "server", title: "Blast radius", text: "Release Steward maps the services that depend on what changed, so you see who is affected if it goes wrong." },
       { icon: "history", title: "Similar past releases", text: "Release memory finds earlier changes that looked like this one and how they went." },
-      { icon: "alert", title: "Cost of failure", text: "Set what an hour of downtime costs per service and ReleaseIQ estimates the exposure of each release." },
+      { icon: "alert", title: "Cost of failure", text: "Set what an hour of downtime costs per service and Release Steward estimates the exposure of each release." },
       { icon: "check", title: "Deterministic and versioned", text: "No black box: the engine is versioned and every assessment records a hash of its inputs." },
       { icon: "block", title: "Failing tests count", text: "Upload your test results from CI and failing tests add risk and delay the change until they pass." },
       { icon: "target", title: "Coverage counts too", text: "Low coverage adds a little risk; passing tests with good coverage lower the score. JUnit, Cobertura, JaCoCo, LCOV and Istanbul are understood." },
@@ -83,7 +83,7 @@ export const PILLAR_PAGES: Record<PillarId, PillarOverview> = {
     faqs: [
       { q: "Is the score generated by AI?", a: "No. The score comes from a deterministic engine: the same inputs always give the same result, and every point is explained. That's what makes it auditable. AI analysis is optional and advisory: it can explain a change, but it never changes the score." },
       { q: "Does the score depend on our methodology?", a: "No. Conformance with your methodology is shown next to the score but never changes it, so scores stay comparable across teams." },
-      { q: "What does confidence mean?", a: "How much evidence the engine had. A low-confidence score means some information was missing, and ReleaseIQ says what." },
+      { q: "What does confidence mean?", a: "How much evidence the engine had. A low-confidence score means some information was missing, and Release Steward says what." },
     ],
     integrations: ["github", "aws", "azure-devops"],
   },
@@ -91,7 +91,7 @@ export const PILLAR_PAGES: Record<PillarId, PillarOverview> = {
     id: "compliance",
     eyebrow: "Compliance",
     title: "Your way of delivering, checked on every change",
-    intro: "Each repository follows a delivery methodology: one of eight built in, or your own, built in the app or imported as YAML. ReleaseIQ checks every change against its practices and stage gates and shows how well it conforms.",
+    intro: "Each repository follows a delivery methodology: one of eight built in, or your own, built in the app or imported as YAML. Release Steward checks every change against its practices and stage gates and shows how well it conforms.",
     features: [
       { icon: "layers", title: "Eight methodologies built in", text: "Scrum, Kanban, TDD, BDD, DevOps, trunk-based development, Waterfall / V-model and SAFe, ready to use." },
       { icon: "settings", title: "Or bring your own", text: "Build your methodology from practice blocks, or import it as YAML or JSON. Every save is a new version, so you can trace which rules applied." },
@@ -101,17 +101,17 @@ export const PILLAR_PAGES: Record<PillarId, PillarOverview> = {
       { icon: "users", title: "Approvals the methodology requires", text: "A methodology can require roles to sign off every change, such as Product owner or QA." },
     ],
     steps: [
-      { title: "Choose a methodology", text: "Per repository, in a .releaseiq.yml file, or as the workspace default." },
+      { title: "Choose a methodology", text: "Per repository, in a .releasesteward.yml file, or as the workspace default." },
       { title: "Connect your tools", text: "Jira or Azure DevOps for work items, and your CI/CD for pipelines." },
       { title: "Every change is checked", text: "Practices are met, partly met or missed, with the reason for each." },
       { title: "Gates show the stage", text: "See which stage a release has reached and what it's waiting for." },
     ],
     widgetTitle: "Explore the built-in methodologies",
-    widgetIntro: "Pick a methodology to see the practices ReleaseIQ checks and the gates it uses. These are the real definitions.",
+    widgetIntro: "Pick a methodology to see the practices Release Steward checks and the gates it uses. These are the real definitions.",
     faqs: [
-      { q: "Can we import our own methodology?", a: "Yes. Write it in YAML or JSON (there's a JSON Schema for your editor) or build it in the app, and ReleaseIQ validates it with clear messages for any field that's wrong." },
+      { q: "Can we import our own methodology?", a: "Yes. Write it in YAML or JSON (there's a JSON Schema for your editor) or build it in the app, and Release Steward validates it with clear messages for any field that's wrong." },
       { q: "What if teams work differently?", a: "Each repository can follow a different methodology. Conformance is shown per change, and the risk score stays comparable across all of them." },
-      { q: "Does ReleaseIQ change our tickets?", a: "No. It reads work items and their parents from Jira and Azure DevOps, and never writes to them." },
+      { q: "Does Release Steward change our tickets?", a: "No. It reads work items and their parents from Jira and Azure DevOps, and never writes to them." },
     ],
     integrations: ["jira", "azure-devops", "github", "aws"],
   },
@@ -126,7 +126,7 @@ export const PILLAR_PAGES: Record<PillarId, PillarOverview> = {
       { icon: "send", title: "Executive brief and email", text: "A one-page summary for leadership and an email ready to send to stakeholders." },
       { icon: "download", title: "Evidence pack", text: "A ZIP of every document with a SHA-256 manifest, so anyone can check nothing was altered." },
       { icon: "users", title: "Who did what, by name", text: "Every approval and change is recorded under the person who made it, including those who sign in with Microsoft." },
-      { icon: "shield", title: "Never edited, never deleted", text: "Audit events are append-only. ReleaseIQ never updates or removes them." },
+      { icon: "shield", title: "Never edited, never deleted", text: "Audit events are append-only. Release Steward never updates or removes them." },
     ],
     steps: [
       { title: "Something happens", text: "A change is scored, a policy changes, someone approves or rejects." },
@@ -162,7 +162,7 @@ export const ROLE_PAGES: Record<RoleId, RoleOverview> = {
     title: "For CIOs",
     name: "Chief Information Officer",
     headline: "Visibility and control across every team that ships",
-    intro: "You're accountable for every change that reaches production, across dozens of teams that each work differently. ReleaseIQ gives you one view of release risk, readiness and sign-off, without asking teams to change their tools.",
+    intro: "You're accountable for every change that reaches production, across dozens of teams that each work differently. Release Steward gives you one view of release risk, readiness and sign-off, without asking teams to change their tools.",
     challenges: ["Release status lives in spreadsheets, chat threads and people's heads", "Each team has its own process, so nothing is comparable", "You find out about risky changes after they've gone wrong"],
     questions: [
       { q: "Which releases this week are risky, and why?", a: "The dashboard and Releases list rank every release by risk, with the top reasons for each in plain English." },
@@ -182,7 +182,7 @@ export const ROLE_PAGES: Record<RoleId, RoleOverview> = {
     title: "For CTOs",
     name: "Chief Technology Officer",
     headline: "Ship faster, with fewer surprises",
-    intro: "Governance shouldn't slow good engineering down. ReleaseIQ lets low-risk changes flow through and puts the right eyes on risky ones early, in the pull request, where engineers already work.",
+    intro: "Governance shouldn't slow good engineering down. Release Steward lets low-risk changes flow through and puts the right eyes on risky ones early, in the pull request, where engineers already work.",
     challenges: ["Heavyweight change processes treat every change as high risk", "Reviews miss the risky bits in large changes", "CAB meetings eat engineering time"],
     questions: [
       { q: "Which pull requests need more review?", a: "Every pull request gets a risk score and its reasons as a comment in GitHub, so reviewers know where to look." },
@@ -201,12 +201,12 @@ export const ROLE_PAGES: Record<RoleId, RoleOverview> = {
     title: "For CISOs",
     name: "Chief Information Security Officer",
     headline: "Security and compliance, before production",
-    intro: "Security can't review every change by hand. ReleaseIQ flags the changes that touch authentication, secrets, dependencies and infrastructure, requires Security sign-off where it matters, and proves it happened.",
+    intro: "Security can't review every change by hand. Release Steward flags the changes that touch authentication, secrets, dependencies and infrastructure, requires Security sign-off where it matters, and proves it happened.",
     challenges: ["Security reviews are requested too late, or not at all", "No proof that controls ran on every change", "Access to release tooling isn't tied to your identity provider"],
     questions: [
       { q: "Which changes touch security-sensitive code?", a: "The engine recognises authentication, secrets, cryptography, dependency and infrastructure changes and adds the risk, with the evidence." },
       { q: "Did Security approve this release?", a: "Security sign-off is requested automatically when a change needs it, and recorded against that exact change." },
-      { q: "Can an unapproved change still be deployed?", a: "Not to a GitHub environment that uses ReleaseIQ as a deployment protection rule: GitHub waits until the change passes its gate, and rejects it if the gate is blocked." },
+      { q: "Can an unapproved change still be deployed?", a: "Not to a GitHub environment that uses Release Steward as a deployment protection rule: GitHub waits until the change passes its gate, and rejects it if the gate is blocked." },
       { q: "Can we prove segregation of duties?", a: "Authors can't approve their own changes, and the audit log records who decided what." },
       { q: "How do people sign in?", a: "With Microsoft Entra ID or GitHub, always with multi-factor authentication. Sessions end after 30 minutes idle or 12 hours." },
     ],
@@ -221,10 +221,10 @@ export const ROLE_PAGES: Record<RoleId, RoleOverview> = {
     title: "For CROs",
     name: "Chief Risk Officer",
     headline: "Operational risk you can measure, with evidence",
-    intro: "Technology change is one of the largest sources of operational risk. ReleaseIQ quantifies it for every release, in terms the board understands, and keeps the evidence your auditors and regulator ask for.",
+    intro: "Technology change is one of the largest sources of operational risk. Release Steward quantifies it for every release, in terms the board understands, and keeps the evidence your auditors and regulator ask for.",
     challenges: ["Change risk is judged by gut feel in a meeting", "Evidence is collected after the fact, if at all", "No consistent measure of exposure across releases"],
     questions: [
-      { q: "What's our exposure if this release fails?", a: "ReleaseIQ maps the blast radius and estimates the cost of downtime for the services affected." },
+      { q: "What's our exposure if this release fails?", a: "Release Steward maps the blast radius and estimates the cost of downtime for the services affected." },
       { q: "Is risk within our appetite?", a: "Set the maximum risk score your organisation accepts; releases above it are blocked or flagged by policy." },
       { q: "Can we show the regulator our controls worked?", a: "Every release has a CAB packet and an evidence pack with a SHA-256 manifest, and the audit log can't be quietly edited." },
       { q: "Are we learning from incidents?", a: "Release memory surfaces similar past releases and how they went, so known failure patterns are flagged early." },
@@ -248,7 +248,7 @@ export interface IntegrationDetail {
 }
 
 export const INTEGRATION_DETAILS: IntegrationDetail[] = [
-  { id: "github", name: "GitHub", icon: "git", category: "Source control", reads: "Pull requests, releases, commits and reviews, kept up to date in real time by webhook. Also GitHub Actions runs and deployments. Optionally, GitHub environments can wait for ReleaseIQ to approve a deployment.", connect: ["Sign in with GitHub", "Pick the repositories to connect", "ReleaseIQ imports history and adds a webhook"] },
+  { id: "github", name: "GitHub", icon: "git", category: "Source control", reads: "Pull requests, releases, commits and reviews, kept up to date in real time by webhook. Also GitHub Actions runs and deployments. Optionally, GitHub environments can wait for Release Steward to approve a deployment.", connect: ["Sign in with GitHub", "Pick the repositories to connect", "Release Steward imports history and adds a webhook"] },
   { id: "jira", name: "Jira", icon: "flag", category: "Work tracking", reads: "Issues and their parents (epics), found from keys like PAY-123 in branch names, pull request titles and commits, plus the sprints and fix versions they belong to for Release readiness.", connect: ["Add your Jira site and an API token", "Test the connection", "Work items are linked after each sync"] },
   { id: "azure-devops", name: "Azure DevOps", icon: "rocket", category: "Work tracking", reads: "Work items and their parent chain (AB#123 or item links), the iterations they're planned in, plus Azure Pipelines runs.", connect: ["Add your organisation and a personal access token", "Test the connection", "Work items and runs are matched after each sync"] },
   { id: "aws", name: "AWS", icon: "server", category: "Pipelines", reads: "CodePipeline executions, CodeBuild builds and CodeDeploy deployments, matched to each change's commits.", connect: ["Create a read-only IAM user or role", "Add the access key and region", "Runs are matched after each sync"] },
@@ -256,5 +256,5 @@ export const INTEGRATION_DETAILS: IntegrationDetail[] = [
   { id: "gitlab", name: "GitLab CI", icon: "zap", category: "Pipelines", reads: "Pipelines and their jobs for a project, matched to each change's commits.", connect: ["Add your GitLab URL, project and a read token", "Test the connection", "Pipelines are matched after each sync"] },
   { id: "test-results", name: "Test results from CI", icon: "check", category: "Pipelines", reads: "JUnit test reports and coverage (Cobertura, JaCoCo, LCOV, Istanbul) uploaded from any CI tool, matched to each change's commits.", connect: ["Create an upload token", "Add the upload step to your pipeline", "Results count from the next run"] },
   { id: "entra", name: "Microsoft Entra ID", icon: "users", category: "Identity", reads: "Sign-in with Microsoft (multi-factor counts), directory checks when you add a team member by work email, and welcome emails from your mailbox.", connect: ["Register an app in your tenant", "Grant User.Read.All and Mail.Send", "Add people by work email"] },
-  { id: "servicenow", name: "ServiceNow", icon: "clock", category: "Change management", reads: "Change requests opened and updated from ReleaseIQ, with the CAB packet attached.", connect: ["On the roadmap", "Tell us if you need it: request a demo"], soon: true },
+  { id: "servicenow", name: "ServiceNow", icon: "clock", category: "Change management", reads: "Change requests opened and updated from Release Steward, with the CAB packet attached.", connect: ["On the roadmap", "Tell us if you need it: request a demo"], soon: true },
 ];

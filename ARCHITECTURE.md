@@ -1,4 +1,4 @@
-# ReleaseIQ: MVP Architecture
+# Release Steward: MVP Architecture
 
 > **Know the risk before you release.** AI-powered release governance for regulated organizations (FinTech, banking, insurance).
 
@@ -15,7 +15,7 @@
 ## 2. System architecture (target)
 
 ```
- ┌──────────── Sources ────────────┐     ┌────────────── ReleaseIQ core ──────────────┐     ┌──── Surfaces ────┐
+ ┌──────────── Sources ────────────┐     ┌────────────── Release Steward core ──────────────┐     ┌──── Surfaces ────┐
  │ GitHub / Azure DevOps (PRs,     │     │                                            │     │                  │
  │   diffs, authors)               │──┐  │  Ingestion     →  Signal store (Postgres)  │     │  Web app         │
  │ CI (tests, coverage)            │  │  │  (webhooks,       ReleaseSignals per       │     │  (this repo)     │
@@ -41,7 +41,7 @@
 1. **The score is deterministic; the AI explains it.** Regulators and auditors need reproducible, explainable decisions. `lib/risk.ts` computes the score from signals with documented weights. The LLM never sets the score. It explains it, recommends actions and answers questions, grounded in the same data.
 2. **Hard policy gates override the score.** A critical CVE blocks a production release whatever the score (see Identity Service in the demo). Policies are code, versioned and auditable.
 3. **Every decision is evidence.** Approvals, AI output and policy results go to an append-only audit log and can be exported as an evidence pack (SOX, PCI-DSS, DORA ICT change records).
-4. **The CI/CD gate is an API.** Pipelines call `GET /api/releases/:id/analysis` and fail the deploy when `gate === "fail"`. ReleaseIQ governs; it doesn't replace your pipeline.
+4. **The CI/CD gate is an API.** Pipelines call `GET /api/releases/:id/analysis` and fail the deploy when `gate === "fail"`. Release Steward governs; it doesn't replace your pipeline.
 
 ## 3. MVP scope (what is real vs. mocked)
 

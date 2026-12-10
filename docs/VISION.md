@@ -1,4 +1,4 @@
-# ReleaseIQ
+# Release Steward
 
 Tagline:
 
@@ -6,7 +6,7 @@ Know the Risk Before You Release
 
 Mission:
 
-ReleaseIQ helps regulated organizations
+Release Steward helps regulated organizations
 understand software release risk before code
 reaches production.
 

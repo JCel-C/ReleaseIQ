@@ -3,7 +3,7 @@ import { GovernanceSignIn } from "@/components/governance/SignInPrompt";
 import { listAudit, verifyAuditChain } from "@/lib/governance/audit";
 import { liveContext } from "@/lib/live/page";
 
-export const metadata = { title: "Audit log · ReleaseIQ" };
+export const metadata = { title: "Audit log · Release Steward" };
 export const dynamic = "force-dynamic";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ action?: string; q?: string }> }) {

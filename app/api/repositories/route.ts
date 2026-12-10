@@ -36,7 +36,7 @@ export const POST = withAdmin(async (user, req: Request) => {
     try {
       connected.push(connectRepository(db, user.id, await a.client.repo(name))); // verifies access
     } catch (e) {
-      if (e instanceof GitHubError && [401, 403, 404].includes(e.status)) return error(`ReleaseIQ can't read ${name}.${installHint(name)}`, 403);
+      if (e instanceof GitHubError && [401, 403, 404].includes(e.status)) return error(`Release Steward can't read ${name}.${installHint(name)}`, 403);
       throw e;
     }
     access.set(name.toLowerCase(), a);

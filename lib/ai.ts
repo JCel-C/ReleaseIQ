@@ -18,7 +18,7 @@ const MITIGATIONS: Record<string, { title: string; detail: string; effort: "Low"
   window: { title: "Move to a low-traffic window", detail: "Reschedule to Tue 10:00 SAST, when traffic is at 31% of peak and the owning team is on shift.", effort: "Low", riskReduction: 10 },
   migrations: { title: "Ship migrations separately (expand / contract)", detail: "Release the additive schema change first, verify for 24h, then ship the code that depends on it.", effort: "Medium", riskReduction: 9 },
   failingTests: { title: "Fix the failing required test", detail: "A required test is red on the release branch. The policy gate stays failed until it passes.", effort: "Low", riskReduction: 4 },
-  coverage: { title: "Cover the highest-risk paths", detail: "Add tests around the files with the most churn. ReleaseIQ found 14 uncovered branches in them.", effort: "Medium", riskReduction: 5 },
+  coverage: { title: "Cover the highest-risk paths", detail: "Add tests around the files with the most churn. Release Steward found 14 uncovered branches in them.", effort: "Medium", riskReduction: 5 },
   coverageDelta: { title: "Recover the coverage regression", detail: "New code landed without tests. Require coverage on the changed lines before merging.", effort: "Medium", riskReduction: 4 },
   blast: { title: "Progressive canary with auto-rollback", detail: "Roll out 5% → 25% → 100% with SLO-burn auto-rollback and 15-minute bake times.", effort: "Low", riskReduction: 7 },
   criticalVulns: { title: "Patch the critical CVE", detail: "Upgrade the affected dependency to the fixed version. This is a hard policy gate for production.", effort: "Low", riskReduction: 20 },
@@ -104,7 +104,7 @@ export function analyze(release: Release): AIAnalysis & { risk: RiskAssessment; 
           rec === "Approve"
             ? "Yes. Every gate passes and the risk is low. Use the standard canary."
             : rec === "Block"
-              ? `Not as it stands. ${mitigations[0]?.title ?? "Resolve the failing gates"} first, then ask ReleaseIQ to re-analyze.`
+              ? `Not as it stands. ${mitigations[0]?.title ?? "Resolve the failing gates"} first, then ask Release Steward to re-analyze.`
               : `Yes, once these are done: ${conditions.slice(0, 2).map((c) => c.split(":")[0]).join(" and ")}. With the top mitigations applied, the score drops from ${risk.score} to ${projectedScore}.`,
       },
       {

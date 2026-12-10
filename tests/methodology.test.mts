@@ -204,17 +204,29 @@ test("settings: defaults, validation and audit", () => {
   assert.equal(ws.getSettings(db, other.id).currency, "USD", "scoped to the workspace");
 });
 
-test("methodology per repository: set in ReleaseIQ beats .releaseiq.yml, which beats the default", () => {
+test("methodology per repository: set in Release Steward beats .releaseiq.yml, which beats the default", () => {
   assert.deepEqual(ws.methodologyFor(db, user.id, repo.id), { repositoryId: repo.id, methodology: "kanban", source: "workspace default", declared: null });
   q.replaceManifests(db, repo.id, [{ path: ".releaseiq.yml", sha: "x", content: "service: payments\nmethodology: Test-Driven Development # we write tests first\n" }]);
   assert.deepEqual(ws.methodologyFor(db, user.id, repo.id), { repositoryId: repo.id, methodology: "tdd", source: ".releaseiq.yml", declared: "tdd" });
   const set = ws.setRepositoryMethodology(db, user.id, "sofia", repo.id, "waterfall");
   assert.equal(set.methodology, "waterfall");
-  assert.equal(set.source, "set in ReleaseIQ");
+  assert.equal(set.source, "set in Release Steward");
   assert.match(listAudit(db, { userId: user.id, action: "settings.methodology" })[0].summary, /TDD → Waterfall/);
   assert.throws(() => ws.setRepositoryMethodology(db, user.id, "sofia", repo.id, "cowboy"), /Unknown methodology/);
   assert.throws(() => ws.setRepositoryMethodology(db, other.id, "eve", repo.id, "scrum"), /not found/, "another workspace can't change it");
   assert.equal(ws.setRepositoryMethodology(db, user.id, "sofia", repo.id, null).source, ".releaseiq.yml", "clearing falls back to the file");
+  ws.setRepositoryMethodology(db, user.id, "sofia", repo.id, "waterfall");
+});
+
+test("the newer .releasesteward.yml wins over the older .releaseiq.yml; the old one still works on its own", () => {
+  ws.setRepositoryMethodology(db, user.id, "sofia", repo.id, null);
+  q.replaceManifests(db, repo.id, [
+    { path: ".releaseiq.yml", sha: "x", content: "methodology: Test-Driven Development\n" },
+    { path: ".releasesteward.yml", sha: "y", content: "methodology: scrum\n" },
+  ]);
+  assert.deepEqual(ws.methodologyFor(db, user.id, repo.id), { repositoryId: repo.id, methodology: "scrum", source: ".releasesteward.yml", declared: "scrum" });
+  q.replaceManifests(db, repo.id, [{ path: ".releaseiq.yml", sha: "x", content: "methodology: Test-Driven Development\n" }]);
+  assert.equal(ws.methodologyFor(db, user.id, repo.id).source, ".releaseiq.yml");
   ws.setRepositoryMethodology(db, user.id, "sofia", repo.id, "waterfall");
 });
 

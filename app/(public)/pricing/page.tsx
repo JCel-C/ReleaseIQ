@@ -6,7 +6,7 @@ import { Reveal } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import { PLANS } from "@/lib/org";
 
-export const metadata = { title: "Plans · ReleaseIQ" };
+export const metadata = { title: "Plans · Release Steward" };
 export const dynamic = "force-dynamic";
 
 const EVERY_PLAN = ["Risk score on every pull request and release", "Policies, approvals and stage gates", "Audit log, CAB packets and evidence packs", "Jira, Azure DevOps and CI/CD connectors", "Microsoft Entra sign-in and MFA for everyone"];

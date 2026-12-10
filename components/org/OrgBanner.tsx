@@ -16,8 +16,8 @@ export async function OrgBanner() {
   const text = state.paymentIssue && !state.readOnly
     ? "Your last payment failed. Stripe will retry; update your card to avoid the organisation becoming read-only."
     : state.readOnly
-    ? `${state.reason}${org.requestedPlan && !state.deletionScheduledFor ? " Your plan request has been sent to ReleaseIQ." : ""}`
-    : `Your free trial ends in ${state.trialDaysLeft} day${state.trialDaysLeft === 1 ? "" : "s"}.${org.requestedPlan ? " Your plan request has been sent to ReleaseIQ." : " Choose a plan to keep making changes after that."}`;
+    ? `${state.reason}${org.requestedPlan && !state.deletionScheduledFor ? " Your plan request has been sent to Release Steward." : ""}`
+    : `Your free trial ends in ${state.trialDaysLeft} day${state.trialDaysLeft === 1 ? "" : "s"}.${org.requestedPlan ? " Your plan request has been sent to Release Steward." : " Choose a plan to keep making changes after that."}`;
   return (
     <div role="status" className={state.readOnly ? "border-b border-red-200 bg-red-50 text-red-800" : "border-b border-amber-200 bg-amber-50 text-amber-900"}>
       <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px] sm:px-6">

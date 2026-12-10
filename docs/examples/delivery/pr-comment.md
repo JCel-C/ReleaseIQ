@@ -1,5 +1,5 @@
 <!-- releaseiq-review -->
-## ReleaseIQ review: **Approve with conditions**
+## Release Steward review: **Approve with conditions**
 
 > Medium risk, driven by database migrations (+12), payments & financial flows (+8), destructive / one-way operations (+6). Deploy once 3 conditions are met.
 
@@ -35,7 +35,7 @@ Engine v1.2.0 · Narrative v2.0.0 · Input hash `119ca8c9bed1f3ed…`
 
 ## Executive summary
 
-ReleaseIQ assessed PR #42 of contoso/payments-api as medium risk (36/100) with medium confidence (50/100). The main risk drivers are database migrations, payments & financial flows and destructive / one-way operations. Business exposure is high, centred on payments & financial flows and data processing & integrity. Rollback complexity is high and the blast radius is moderate.
+Release Steward assessed PR #42 of contoso/payments-api as medium risk (36/100) with medium confidence (50/100). The main risk drivers are database migrations, payments & financial flows and destructive / one-way operations. Business exposure is high, centred on payments & financial flows and data processing & integrity. Rollback complexity is high and the blast radius is moderate.
 
 **Bottom line:** Approve, provided 3 conditions are met before deployment.
 
@@ -147,7 +147,7 @@ Relevant control areas (indicative):
 
 Scope. This record documents the automated pre-deployment risk assessment of release PR #42 of repository contoso/payments-api, published 2026-11-28 18:10:00 UTC. The assessment covers every merged pull request into the default branch (main) and every default-branch commit between the previous release v1.4.0 (2026-11-20 10:00:00 UTC) and this release: 1 pull request and 2 commits.
 
-Method. The assessment was produced by the ReleaseIQ Release Intelligence Engine, a deterministic rules engine with no machine-learned or generative scoring. 31 rule evaluations were recorded across six scoring dimensions. Each rule's contribution, rationale and supporting evidence (pull request numbers and commit identifiers) is recorded in the explanation log. The same inputs always produce the same result.
+Method. The assessment was produced by the Release Steward Release Intelligence Engine, a deterministic rules engine with no machine-learned or generative scoring. 31 rule evaluations were recorded across six scoring dimensions. Each rule's contribution, rationale and supporting evidence (pull request numbers and commit identifiers) is recorded in the explanation log. The same inputs always produce the same result.
 
 Findings. Risk was scored 36/100 (Medium) with 50/100 confidence (Medium). The largest contributors were database migrations (+12), payments & financial flows (+8) and destructive / one-way operations (+6). Business impact was assessed as high, technical impact as high, blast radius as moderate and rollback complexity as high. Confidence was limited by: small sample; window not fully imported; no file-level diff statistics.
 
@@ -195,4 +195,4 @@ Reproducibility: engine v1.2.0, narrative v2.0.0, input hash sha256:119ca8c9bed1
 
 </details>
 
-<sub>RIQ-119CA8C9 · ReleaseIQ Release Intelligence Engine v1.2.0: deterministic rules, every point explained · input `119ca8c9bed1`. Updated on every push to this PR.</sub>
+<sub>RIQ-119CA8C9 · Release Steward Release Intelligence Engine v1.2.0: deterministic rules, every point explained · input `119ca8c9bed1`. Updated on every push to this PR.</sub>

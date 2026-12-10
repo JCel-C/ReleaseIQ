@@ -31,10 +31,10 @@ export interface SubProcessor {
 
 export function subProcessors(c: LegalConfig): SubProcessor[] {
   return [
-    { name: "Cloudflare, Inc.", purpose: "Secure network edge: TLS encryption in transit, the tunnel to our servers, protection against attacks", data: "All traffic to and from ReleaseIQ passes through it encrypted; nothing is stored", location: "Global network" },
-    { name: "Stripe, Inc. (and Stripe Payments Europe)", purpose: "Subscription billing and payment processing", data: "Billing contact name and email, organisation name, payment details (held by Stripe; ReleaseIQ never sees card numbers)", location: "United States, European Union" },
+    { name: "Cloudflare, Inc.", purpose: "Secure network edge: TLS encryption in transit, the tunnel to our servers, protection against attacks", data: "All traffic to and from Release Steward passes through it encrypted; nothing is stored", location: "Global network" },
+    { name: "Stripe, Inc. (and Stripe Payments Europe)", purpose: "Subscription billing and payment processing", data: "Billing contact name and email, organisation name, payment details (held by Stripe; Release Steward never sees card numbers)", location: "United States, European Union" },
     { name: "Anthropic, PBC", purpose: "AI analysis (only for organisations that turn it on): Claude writes release briefs and answers questions about a change", data: "The record of the change asked about: titles and descriptions of pull requests, work items and pipeline runs, risk factors, policy results, approvals and usernames; no source code. Not used to train models", location: "United States" },
-    { name: "Hosting", purpose: "Runs the ReleaseIQ application and stores its database and encrypted backups", data: "All customer data", location: c.hosting },
+    { name: "Hosting", purpose: "Runs the Release Steward application and stores its database and encrypted backups", data: "All customer data", location: c.hosting },
   ];
 }
 
@@ -43,18 +43,18 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
     {
       slug: "terms",
       title: "Terms of Service",
-      summary: `The agreement between your organisation and ${c.company} for using ReleaseIQ.`,
+      summary: `The agreement between your organisation and ${c.company} for using Release Steward.`,
       sections: [
         { id: "agreement", heading: "1. The agreement", body: [
-          `These Terms of Service ("Terms") are an agreement between ${who(c)} ("ReleaseIQ", "we") and the organisation that signs up for ReleaseIQ ("you", "the Customer"). The person who creates the organisation confirms they are authorised to accept these Terms on its behalf.`,
+          `These Terms of Service ("Terms") are an agreement between ${who(c)} ("Release Steward", "we") and the organisation that signs up for Release Steward ("you", "the Customer"). The person who creates the organisation confirms they are authorised to accept these Terms on its behalf.`,
           "The [Privacy Policy](/legal/privacy) and the [Data Processing Agreement](/legal/dpa) form part of these Terms. If you have a separately signed agreement with us, that agreement takes precedence where it differs.",
         ] },
         { id: "service", heading: "2. The service", body: [
-          "ReleaseIQ assesses the risk of software changes and releases, checks them against your policies, collects approvals and produces audit documents. It connects to tools you choose, such as GitHub, Microsoft Entra ID, Jira, Azure DevOps and CI/CD systems, using credentials you provide.",
+          "Release Steward assesses the risk of software changes and releases, checks them against your policies, collects approvals and produces audit documents. It connects to tools you choose, such as GitHub, Microsoft Entra ID, Jira, Azure DevOps and CI/CD systems, using credentials you provide.",
           "We may improve and change the service. We won't remove a core capability you pay for without telling you at least 30 days before.",
         ] },
         { id: "accounts", heading: "3. Accounts and security", body: [
-          "Everyone signs in with GitHub or Microsoft and confirms each login with multi-factor authentication. You are responsible for who you add to your organisation, for the roles you give them, and for what they do in ReleaseIQ.",
+          "Everyone signs in with GitHub or Microsoft and confirms each login with multi-factor authentication. You are responsible for who you add to your organisation, for the roles you give them, and for what they do in Release Steward.",
           `Tell us straight away at ${contact(c)} if you suspect unauthorised access to your organisation.`,
         ] },
         { id: "plans", heading: "4. Trials, plans and payment", body: [
@@ -68,26 +68,26 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
           ],
         ] },
         { id: "data", heading: "5. Your data", body: [
-          "You own your data: what ReleaseIQ imports from your tools and what your people enter. You give us the right to process it only to provide, secure and support the service for you, as described in the [Data Processing Agreement](/legal/dpa). We don't sell your data, and we don't use it to train AI models.",
-          "ReleaseIQ reads pull requests, commits, releases, work items and pipeline runs. It doesn't store your source code, apart from dependency manifest files (such as package.json) and your .releaseiq.yml, which it uses for the dependency map.",
+          "You own your data: what Release Steward imports from your tools and what your people enter. You give us the right to process it only to provide, secure and support the service for you, as described in the [Data Processing Agreement](/legal/dpa). We don't sell your data, and we don't use it to train AI models.",
+          "Release Steward reads pull requests, commits, releases, work items and pipeline runs. It doesn't store your source code, apart from dependency manifest files (such as package.json) and your .releasesteward.yml, which it uses for the dependency map.",
         ] },
         { id: "acceptable-use", heading: "6. Acceptable use", body: [
-          "Don't use ReleaseIQ to break the law or anyone's rights; to attack, probe or overload the service or other customers; to get around plan limits or security controls; or to resell it without our written agreement. We may suspend access that puts the service or other customers at risk, and will tell you why.",
+          "Don't use Release Steward to break the law or anyone's rights; to attack, probe or overload the service or other customers; to get around plan limits or security controls; or to resell it without our written agreement. We may suspend access that puts the service or other customers at risk, and will tell you why.",
         ] },
-        { id: "decision-support", heading: "7. ReleaseIQ supports your decisions; it doesn't make them", body: [
+        { id: "decision-support", heading: "7. Release Steward supports your decisions; it doesn't make them", body: [
           "Risk scores, recommendations, policy results and generated documents help your people decide. They depend on the data your tools provide and can be incomplete or wrong. You remain responsible for your release decisions, your change management and your regulatory obligations.",
         ] },
         { id: "third-parties", heading: "8. Your connected tools", body: [
           "Connected tools are provided by their own vendors under their own terms. We aren't responsible for their availability or for what they do with your data. You can disconnect them at any time.",
         ] },
         { id: "availability", heading: "9. Availability and support", body: [
-          "We work to keep ReleaseIQ available and to fix problems quickly, with monitoring, alerts and daily encrypted backups. Unless a signed agreement includes a service level, the service is provided without a guaranteed uptime. Support is by email, during business days.",
+          "We work to keep Release Steward available and to fix problems quickly, with monitoring, alerts and daily encrypted backups. Unless a signed agreement includes a service level, the service is provided without a guaranteed uptime. Support is by email, during business days.",
         ] },
         { id: "confidentiality", heading: "10. Confidentiality", body: [
           "Each of us keeps the other's confidential information confidential, uses it only for this agreement, and protects it at least as well as our own. This doesn't cover information that is public, already known, independently developed or that the law requires us to disclose (after notifying the other party where we're allowed to).",
         ] },
         { id: "ip", heading: "11. Intellectual property", body: [
-          "ReleaseIQ, including its software, scoring methods and documents, belongs to us. You may use it for your internal business purposes while your subscription is active. If you send us feedback, we may use it without obligation to you.",
+          "Release Steward, including its software, scoring methods and documents, belongs to us. You may use it for your internal business purposes while your subscription is active. If you send us feedback, we may use it without obligation to you.",
         ] },
         { id: "warranties", heading: "12. Warranties", body: [
           "We'll provide the service with reasonable skill and care. Beyond that, and to the extent the law allows, the service is provided \"as is\", without other warranties, including fitness for a particular purpose.",
@@ -96,7 +96,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
           "To the extent the law allows, neither of us is liable for indirect or consequential loss, or for lost profits, revenue or data that could have been restored from backups. Each party's total liability under these Terms is limited to the fees you paid in the 12 months before the claim. These limits don't apply to liability that can't be limited by law, to fraud, or to your payment obligations.",
         ] },
         { id: "termination", heading: "14. Ending the agreement", body: [
-          "You can stop using ReleaseIQ and cancel at any time. We may end the agreement with 30 days' notice, or straight away if the other party materially breaches it and doesn't fix that within 14 days of notice.",
+          "You can stop using Release Steward and cancel at any time. We may end the agreement with 30 days' notice, or straight away if the other party materially breaches it and doesn't fix that within 14 days of notice.",
           "Admins can download all of your organisation's data at any time from the Organisation page, and the owner can delete the organisation there: it becomes read-only and is deleted 14 days later unless an admin cancels. After the agreement ends you can ask for an export of your data within 30 days. We then delete your organisation's data; copies in encrypted backups roll off within the backup retention period (at most 40 days).",
         ] },
         { id: "changes", heading: "15. Changes to these Terms", body: [
@@ -111,10 +111,10 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
     {
       slug: "privacy",
       title: "Privacy Policy",
-      summary: "What personal information ReleaseIQ collects, why, how long we keep it, and your rights.",
+      summary: "What personal information Release Steward collects, why, how long we keep it, and your rights.",
       sections: [
         { id: "who", heading: "Who we are", body: [
-          `ReleaseIQ is provided by ${who(c)}. For information about our customers' people that we process for them (from their repositories and tools), the customer is in charge (the "controller" or "responsible party") and we act on their instructions under our [Data Processing Agreement](/legal/dpa). For our own website, sign-up, billing and support, we are in charge.`,
+          `Release Steward is provided by ${who(c)}. For information about our customers' people that we process for them (from their repositories and tools), the customer is in charge (the "controller" or "responsible party") and we act on their instructions under our [Data Processing Agreement](/legal/dpa). For our own website, sign-up, billing and support, we are in charge.`,
           "We follow applicable data protection laws, including the EU and UK GDPR and South Africa's Protection of Personal Information Act (POPIA).",
         ] },
         { id: "collect", heading: "What we collect", body: [
@@ -133,14 +133,14 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
             "**To provide the service** you or your organisation signed up for (performance of a contract).",
             "**To keep it secure:** multi-factor authentication, rate limits, audit logs and monitoring (our legitimate interest in security, and your organisation's).",
             "**To bill** and keep financial records (contract and legal obligation).",
-            "**For AI analysis, if your organisation turns it on:** the record of the release or pull request someone asks about is sent to Anthropic, whose Claude models write the brief or answer (performance of a contract, on your organisation's instructions). ReleaseIQ keeps the result with your organisation's data.",
+            "**For AI analysis, if your organisation turns it on:** the record of the release or pull request someone asks about is sent to Anthropic, whose Claude models write the brief or answer (performance of a contract, on your organisation's instructions). Release Steward keeps the result with your organisation's data.",
             "**To answer demo requests** and support questions (legitimate interest, or your request).",
             "**To meet legal obligations** and defend legal claims.",
           ],
           "We don't sell personal information, we don't use it for advertising, and we don't use customer data to train AI models.",
         ] },
         { id: "sharing", heading: "Who we share it with", body: [
-          "We share it only with the service providers that help us run ReleaseIQ (listed on our [sub-processors](/legal/subprocessors) page, under contracts that protect it), with the tools your organisation connects (on its instructions), and with authorities when the law requires it.",
+          "We share it only with the service providers that help us run Release Steward (listed on our [sub-processors](/legal/subprocessors) page, under contracts that protect it), with the tools your organisation connects (on its instructions), and with authorities when the law requires it.",
         ] },
         { id: "transfers", heading: "International transfers", body: [
           "Some providers process data in other countries. Where the law requires it, we use recognised safeguards such as the EU Standard Contractual Clauses, or rely on adequacy decisions or the protections POPIA requires.",
@@ -163,16 +163,16 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
           "You can also complain to a data protection authority, such as the Information Regulator in South Africa, the ICO in the UK, or the supervisory authority in your EU country.",
         ] },
         { id: "cookies", heading: "Cookies", body: [
-          "ReleaseIQ only uses cookies it needs to work, so there is no cookie banner:",
+          "Release Steward only uses cookies it needs to work, so there is no cookie banner:",
           [
             "**riq_session:** keeps you logged in. It ends when you close the browser, and after 30 minutes without activity.",
             "**riq_oauth_state, riq_ms_state:** protect sign-in with GitHub or Microsoft (10 minutes).",
-            "**riq_gh_install:** protects adding the ReleaseIQ GitHub App to your GitHub organisation (10 minutes).",
+            "**riq_gh_install:** protects adding the Release Steward GitHub App to your GitHub organisation (10 minutes).",
             "**riq_repos:** remembers which repositories you chose to view.",
           ],
           "There are no analytics, advertising or third-party tracking cookies.",
         ] },
-        { id: "children", heading: "Children", body: ["ReleaseIQ is a business service and isn't meant for children."] },
+        { id: "children", heading: "Children", body: ["Release Steward is a business service and isn't meant for children."] },
         { id: "changes", heading: "Changes", body: ["We'll update this policy when our practices change and show the date at the top. If a change matters, we'll tell organisation owners in the app."] },
         { id: "contact", heading: "Contact", body: [`Privacy questions and requests: ${contact(c)}.`] },
       ],
@@ -180,17 +180,17 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
     {
       slug: "dpa",
       title: "Data Processing Agreement",
-      summary: "How ReleaseIQ processes personal information on your organisation's behalf (GDPR Article 28, POPIA section 21).",
+      summary: "How Release Steward processes personal information on your organisation's behalf (GDPR Article 28, POPIA section 21).",
       sections: [
         { id: "parties", heading: "1. Parties and roles", body: [
-          `This Data Processing Agreement ("DPA") forms part of the [Terms of Service](/legal/terms) between the Customer (controller / responsible party) and ${who(c)} (processor / operator). It applies when we process personal information for the Customer while providing ReleaseIQ.`,
+          `This Data Processing Agreement ("DPA") forms part of the [Terms of Service](/legal/terms) between the Customer (controller / responsible party) and ${who(c)} (processor / operator). It applies when we process personal information for the Customer while providing Release Steward.`,
         ] },
         { id: "processing", heading: "2. Details of the processing", body: [
           [
-            "**Subject matter and purpose:** providing ReleaseIQ: assessing changes and releases, policy checks, approvals, audit trails and documents.",
+            "**Subject matter and purpose:** providing Release Steward: assessing changes and releases, policy checks, approvals, audit trails and documents.",
             "**Duration:** for the term of the Terms, then until deletion as set out in section 10.",
             "**Nature:** collecting from connected tools the Customer authorises, storing, analysing, displaying, and deleting.",
-            "**Data subjects:** the Customer's employees and contractors who use ReleaseIQ, and people who contribute to the Customer's repositories and tools.",
+            "**Data subjects:** the Customer's employees and contractors who use Release Steward, and people who contribute to the Customer's repositories and tools.",
             "**Personal information:** names, usernames, email addresses and profile pictures; content of pull requests, commits, releases and work items as the tools provide it; approval and audit records; login and security records.",
             "**Special categories:** none expected. The Customer shouldn't send them.",
           ],
@@ -237,23 +237,23 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
     {
       slug: "subprocessors",
       title: "Sub-processors",
-      summary: "The service providers that process customer data for ReleaseIQ.",
+      summary: "The service providers that process customer data for Release Steward.",
       sections: [
         { id: "intro", heading: "About this list", body: [
-          `${c.company} uses the sub-processors below to provide ReleaseIQ. Each is bound by data protection terms at least as protective as our [Data Processing Agreement](/legal/dpa). We give customers at least 30 days' notice before adding or replacing one.`,
+          `${c.company} uses the sub-processors below to provide Release Steward. Each is bound by data protection terms at least as protective as our [Data Processing Agreement](/legal/dpa). We give customers at least 30 days' notice before adding or replacing one.`,
         ] },
         { id: "tools", heading: "Tools you connect are not sub-processors", body: [
-          "GitHub, Microsoft Entra ID and Microsoft 365, Jira, Azure DevOps, CI/CD systems and alert channels are connected by your organisation, with your credentials, and process data under your own agreements with those vendors. ReleaseIQ's welcome emails are sent through your own Microsoft 365 tenant.",
+          "GitHub, Microsoft Entra ID and Microsoft 365, Jira, Azure DevOps, CI/CD systems and alert channels are connected by your organisation, with your credentials, and process data under your own agreements with those vendors. Release Steward's welcome emails are sent through your own Microsoft 365 tenant.",
         ] },
       ],
     },
     {
       slug: "security",
       title: "Security",
-      summary: "How ReleaseIQ protects your organisation's data, and how to report a vulnerability.",
+      summary: "How Release Steward protects your organisation's data, and how to report a vulnerability.",
       sections: [
         { id: "identity", heading: "Identity and access", body: [[
-          "Sign-in with GitHub or Microsoft Entra ID; no ReleaseIQ passwords to steal.",
+          "Sign-in with GitHub or Microsoft Entra ID; no Release Steward passwords to steal.",
           "Multi-factor authentication for everyone on every login (Microsoft MFA or an authenticator app), with one-time recovery codes stored only as hashes.",
           "Sessions end when the browser closes, after 30 minutes idle and after 12 hours at most.",
           "Five wrong codes end a login attempt; ten in 15 minutes pause the account. Per-IP rate limits protect sign-in and public forms.",
@@ -262,7 +262,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
         { id: "data", heading: "Data protection", body: [[
           "Each organisation's data is separated in every query.",
           "TLS encryption in transit; tokens and secrets for connected tools encrypted at rest with AES-256-GCM and never shown again.",
-          "Least-privilege access to your tools. On GitHub, your organisation installs the ReleaseIQ GitHub App on the repositories it chooses, with read-only permissions and tokens that expire after an hour; you can remove it from GitHub at any time. The one thing it can do on GitHub is answer a deployment that waits for ReleaseIQ (approve or reject it), and only where you add ReleaseIQ to an environment's protection rules and turn deployment protection on. ReleaseIQ doesn't store your source code, apart from dependency manifests and .releaseiq.yml.",
+          "Least-privilege access to your tools. On GitHub, your organisation installs the Release Steward GitHub App on the repositories it chooses, with read-only permissions and tokens that expire after an hour; you can remove it from GitHub at any time. The one thing it can do on GitHub is answer a deployment that waits for Release Steward (approve or reject it), and only where you add Release Steward to an environment's protection rules and turn deployment protection on. Release Steward doesn't store your source code, apart from dependency manifests and .releasesteward.yml.",
           "No analytics or advertising trackers; error reports are scrubbed of credentials and email addresses.",
           "CI upload tokens can only send test results; they can't read anything, are stored only as a hash, and can be revoked at any time.",
           "AI analysis is off until an admin turns it on. It sends only the record of the change being asked about (no source code) to Anthropic, which doesn't train on it; every request is in the audit log, and AI never changes a risk score, decision or approval.",
@@ -279,7 +279,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
         { id: "appsec", heading: "Application security", body: [[
           "Strict security headers: content security policy, HSTS, no framing, nosniff.",
           "Signed GitHub webhooks; unsigned requests are rejected.",
-          "Every change by pull request with automated type checking, tests, builds, secret scanning, dependency audits and static security analysis (CodeQL), and ReleaseIQ's own risk review on its own pull requests.",
+          "Every change by pull request with automated type checking, tests, builds, secret scanning, dependency audits and static security analysis (CodeQL), and Release Steward's own risk review on its own pull requests.",
           "Dependencies, build actions and the container image kept up to date automatically; known vulnerabilities fixed within set targets (critical within 2 days).",
           "A written incident response plan; we tell affected customers within 48 hours of a breach affecting their personal information.",
         ]] },

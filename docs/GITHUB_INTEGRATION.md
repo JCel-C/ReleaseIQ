@@ -1,6 +1,6 @@
 # GitHub integration
 
-Connect GitHub with OAuth, pick repositories, and import pull requests, commits and releases into the local ReleaseIQ database.
+Connect GitHub with OAuth, pick repositories, and import pull requests, commits and releases into the local Release Steward database.
 
 ## Setup (≈2 minutes)
 
@@ -14,11 +14,11 @@ Requires **Node.js 22.13+**: the database uses Node's built-in `node:sqlite`, so
 
 ## GitHub App (recommended for production)
 
-With an OAuth App, ReleaseIQ reads repositories with the token of the person who connected them, using the `repo` scope. That scope covers **every** private repository the person can reach, in every organisation, with write access. Security reviewers at banks and insurers rightly push back. With the **GitHub App**:
+With an OAuth App, Release Steward reads repositories with the token of the person who connected them, using the `repo` scope. That scope covers **every** private repository the person can reach, in every organisation, with write access. Security reviewers at banks and insurers rightly push back. With the **GitHub App**:
 
 - the customer's GitHub organisation installs it on the repositories it chooses, and can change or remove that on GitHub at any time;
-- permissions are limited to what ReleaseIQ uses and are read-only, except that it can approve or reject deployments that wait for it (only where you add it as a deployment protection rule, see [DEPLOYMENTS.md](DEPLOYMENTS.md));
-- ReleaseIQ reads with **installation tokens** that belong to the organisation and expire after an hour, so syncing keeps working when the person who connected it leaves;
+- permissions are limited to what Release Steward uses and are read-only, except that it can approve or reject deployments that wait for it (only where you add it as a deployment protection rule, see [DEPLOYMENTS.md](DEPLOYMENTS.md));
+- Release Steward reads with **installation tokens** that belong to the organisation and expire after an hour, so syncing keeps working when the person who connected it leaves;
 - GitHub sends webhooks for the whole installation, so nobody needs repository admin rights.
 
 Logins don't change: people still use **Continue with GitHub** (the app's own login, which has no scopes).
@@ -29,11 +29,11 @@ github.com → your organisation (or your account) → **Settings → Developer 
 
 | Field | Value |
 |---|---|
-| GitHub App name | `ReleaseIQ` (its URL name, the **slug**, is shown afterwards: `github.com/apps/<slug>`) |
+| GitHub App name | `Release Steward` (its URL name, the **slug**, is shown afterwards: `github.com/apps/<slug>`) |
 | Homepage URL | your public URL, e.g. `https://releaseiq.nodesandnotions.com` |
 | Callback URL | `<public URL>/api/auth/github/callback` |
 | Expire user authorization tokens | on |
-| Request user authorization (OAuth) during installation | **off** (ReleaseIQ's own login handles it) |
+| Request user authorization (OAuth) during installation | **off** (Release Steward's own login handles it) |
 | Setup URL | `<public URL>/api/github/app/setup`, with **Redirect on update** ticked |
 | Webhook | active. URL `<public URL>/api/webhooks/github`, secret = your `WEBHOOK_SECRET` |
 | Repository permissions | **Contents: Read-only**, **Pull requests: Read-only**, **Actions: Read-only**, **Deployments: Read and write** (only used to answer deployment protection rules; Metadata: Read-only is added automatically) |
@@ -49,26 +49,26 @@ Then on the app's page:
 4. In `.env.local` (and Key Vault, with `set-secrets.ps1`):
    - `GITHUB_APP_ID`, `GITHUB_APP_SLUG` and `GITHUB_APP_PRIVATE_KEY` (the base64 line);
    - **replace** `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` with the app's Client ID and new client secret.
-5. Restart ReleaseIQ, then delete the `.pem` file from Downloads (Key Vault and `.env.local` hold it now).
+5. Restart Release Steward, then delete the `.pem` file from Downloads (Key Vault and `.env.local` hold it now).
 
 Afterwards the old OAuth App can be deleted on GitHub, once every workspace has moved (below).
 
 ### What customers do
 
-**Connect repository** → **Add the GitHub App** → GitHub asks which account and which repositories → back in ReleaseIQ, the repositories appear in the list. In an organisation where only owners may install apps, GitHub sends the owner a request instead; ReleaseIQ adds the installation when the owner approves it and a workspace admin opens the Connect page again (or, from GitHub, when "Redirect on update" brings them back).
+**Connect repository** → **Add the GitHub App** → GitHub asks which account and which repositories → back in Release Steward, the repositories appear in the list. In an organisation where only owners may install apps, GitHub sends the owner a request instead; Release Steward adds the installation when the owner approves it and a workspace admin opens the Connect page again (or, from GitHub, when "Redirect on update" brings them back).
 
-ReleaseIQ accepts an installation only when GitHub confirms that the signed-in person can manage it (`GET /user/installations` with their own token), so an installation id can't be borrowed from another customer.
+Release Steward accepts an installation only when GitHub confirms that the signed-in person can manage it (`GET /user/installations` with their own token), so an installation id can't be borrowed from another customer.
 
 ### Moving existing workspaces
 
-Nothing breaks when the app is switched on. A repository is read with the installation on its owner when there is one, and otherwise with the connecting person's token, as before. The Connect page lists repositories still read the old way. Adding the app on their owner moves them: their repository webhooks are removed and the app's webhooks take over. Removing the app on GitHub (or "Stop using" in ReleaseIQ) stops syncing for those repositories, and the sync error says to add the app.
+Nothing breaks when the app is switched on. A repository is read with the installation on its owner when there is one, and otherwise with the connecting person's token, as before. The Connect page lists repositories still read the old way. Adding the app on their owner moves them: their repository webhooks are removed and the app's webhooks take over. Removing the app on GitHub (or "Stop using" in Release Steward) stops syncing for those repositories, and the sync error says to add the app.
 
 Installation events (uninstalled, suspended, repositories changed) are recorded in the audit log. Deleting an organisation uninstalls the app where no other workspace uses that installation.
 
 ## Flow
 
 ```
-Browser                         ReleaseIQ                                   GitHub
+Browser                         Release Steward                                   GitHub
   │ Continue with GitHub          │                                           │
   ├──GET /api/auth/github/login──▶│ state = random; Set-Cookie riq_oauth_state│
   │◀── 302 github.com/login/oauth/authorize?client_id&scope&state ───────────▶│
@@ -107,7 +107,7 @@ All endpoints except `login`, `callback` and `me` need a signed-in session. Erro
 | GET | `/api/auth/github/callback` | OAuth callback: creates the session |
 | GET | `/api/auth/me` | `{ configured, user, github: { scopes, connectedAt } }` |
 | POST | `/api/auth/logout` | End the session |
-| GET | `/api/github/repos` | Repos ReleaseIQ can read (the workspace's GitHub App installations, or the person's own without the app), with `connectedId` if connected |
+| GET | `/api/github/repos` | Repos Release Steward can read (the workspace's GitHub App installations, or the person's own without the app), with `connectedId` if connected |
 | GET | `/api/github/installations` | GitHub App state: installations, and connected repos no installation covers (`needsApp`) |
 | DELETE | `/api/github/installations/:id` | Stop using an installation in this workspace (admins) |
 | GET | `/api/github/app/install` | Start adding the app (redirect to GitHub, admins) |
@@ -135,7 +135,7 @@ curl -X POST http://localhost:3000/api/repositories/1/import \
 - **CSRF:** the OAuth `state` is random, kept in an httpOnly cookie for 10 minutes and checked on callback.
 - **Tokens:** GitHub access tokens are encrypted with AES-256-GCM (key derived from `SESSION_SECRET`) and never sent to the browser.
 - **Sessions:** random 256-bit IDs in an httpOnly, `SameSite=Lax` cookie (`Secure` when `APP_URL` is https). They expire after 30 days.
-- **Read-only, with one exception:** ReleaseIQ only reads from GitHub, apart from approving or rejecting a deployment that waits for it as a deployment protection rule (GitHub App only, and only for environments where the customer added the rule and turned protection on; see [DEPLOYMENTS.md](DEPLOYMENTS.md)). With the GitHub App, the other permissions are read-only and limited to the repositories each customer chooses. Without it (OAuth App), the `repo` scope is needed for private repos; set `GITHUB_SCOPES="public_repo read:user"` for public-only.
+- **Read-only, with one exception:** Release Steward only reads from GitHub, apart from approving or rejecting a deployment that waits for it as a deployment protection rule (GitHub App only, and only for environments where the customer added the rule and turned protection on; see [DEPLOYMENTS.md](DEPLOYMENTS.md)). With the GitHub App, the other permissions are read-only and limited to the repositories each customer chooses. Without it (OAuth App), the `repo` scope is needed for private repos; set `GITHUB_SCOPES="public_repo read:user"` for public-only.
 - **App key:** `GITHUB_APP_PRIVATE_KEY` signs a 9-minute JWT to ask GitHub for installation tokens (cached in memory, never stored). Keep it in Key Vault or `.env.local` only; rotate it on the app's page if it leaks.
 - **Isolation:** every query is scoped by `user_id`, so users only see repositories they connected.
 

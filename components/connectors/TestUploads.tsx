@@ -63,7 +63,7 @@ export function TestUploads({ tokens, recent, admin, demo, baseUrl }: { tokens: 
           <>
             <div>
               <div className="mb-1.5 font-medium text-slate-900">GitHub Actions: add after your test step</div>
-              <Code>{`      - name: Upload test results to ReleaseIQ
+              <Code>{`      - name: Upload test results to Release Steward
         if: always()   # also when tests fail
         env:
           RELEASEIQ_TOKEN: \${{ secrets.RELEASEIQ_UPLOAD_TOKEN }}

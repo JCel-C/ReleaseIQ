@@ -84,8 +84,8 @@ export function AnalyticsView() {
           <Card className="xl:col-span-2">
             <CardHeader
               title="Release outcomes"
-              description="Weekly releases by outcome. Rollbacks fall as ReleaseIQ stops risky changes earlier."
-              action={<Legend series={[{ name: "Successful", color: "#0078d4" }, { name: "Rolled back", color: "#f97316" }, { name: "Stopped by ReleaseIQ", color: "#00b7a8" }]} />}
+              description="Weekly releases by outcome. Rollbacks fall as Release Steward stops risky changes earlier."
+              action={<Legend series={[{ name: "Successful", color: "#0078d4" }, { name: "Rolled back", color: "#f97316" }, { name: "Stopped by Release Steward", color: "#00b7a8" }]} />}
             />
             <div className="p-4">
               <StackedBars
@@ -93,7 +93,7 @@ export function AnalyticsView() {
                 series={[
                   { name: "Successful", color: "#0078d4", data: d.deploys.success },
                   { name: "Rolled back", color: "#f97316", data: d.deploys.rolledBack },
-                  { name: "Stopped by ReleaseIQ", color: "#00b7a8", data: d.deploys.blockedByAI },
+                  { name: "Stopped by Release Steward", color: "#00b7a8", data: d.deploys.blockedByAI },
                 ]}
                 height={240}
               />

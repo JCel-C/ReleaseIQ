@@ -1,6 +1,6 @@
 # Release Memory (v1.0.0)
 
-ReleaseIQ remembers every release: what was decided, what actually happened, and which incidents followed. Every new release is compared against that history: **"Similar Releases"**.
+Release Steward remembers every release: what was decided, what actually happened, and which incidents followed. Every new release is compared against that history: **"Similar Releases"**.
 
 ## 1. What is stored per release
 

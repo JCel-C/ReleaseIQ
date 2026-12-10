@@ -112,7 +112,7 @@ export function methodologiesFor(db: DatabaseSync, ownerId: number): Methodology
   return [...METHODOLOGIES, ...listCustom(db, ownerId).map((c) => compiled(ownerId, c))];
 }
 
-/** What a person or .releaseiq.yml typed → an id: built-in names and spellings, "custom:x", or a custom methodology's id/name. */
+/** What a person or .releasesteward.yml typed → an id: built-in names and spellings, "custom:x", or a custom methodology's id/name. */
 export function resolveMethodologyId(db: DatabaseSync, ownerId: number, raw: unknown): string | null {
   const n = normalizeMethodology(raw);
   if (n && resolveMethodology(db, ownerId, n)) return n;

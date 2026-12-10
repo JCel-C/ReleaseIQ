@@ -1,6 +1,6 @@
 # Jira and Azure DevOps (linked work)
 
-ReleaseIQ links every release and pull request to the epics, features, stories, tasks and bugs it delivers.
+Release Steward links every release and pull request to the epics, features, stories, tasks and bugs it delivers.
 
 ## How references are found
 
@@ -25,7 +25,7 @@ A release's references are those of the pull requests and commits attributed to 
 
 Read-only. Tokens are encrypted with `SESSION_SECRET`, never returned by the API or written to the audit log. **Test connection** makes one read-only call (`/myself` or `/_apis/projects`).
 
-**Fetching.** After each GitHub sync (and on **Refresh all work items now**), ReleaseIQ fetches the items referenced by the repository's 200 most recent pull requests and commits, then walks up their parents (sub-task → story → epic in Jira; task → user story → feature → epic in Azure DevOps), at most 150 items per run, each cached for 10 minutes. A tracker error is recorded on the connector and never fails the sync. Items that don't exist or aren't visible are shown as "not found".
+**Fetching.** After each GitHub sync (and on **Refresh all work items now**), Release Steward fetches the items referenced by the repository's 200 most recent pull requests and commits, then walks up their parents (sub-task → story → epic in Jira; task → user story → feature → epic in Azure DevOps), at most 150 items per run, each cached for 10 minutes. A tracker error is recorded on the connector and never fails the sync. Items that don't exist or aren't visible are shown as "not found".
 
 ## Where it shows
 

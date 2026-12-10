@@ -6,10 +6,10 @@ import type { LiveDetail } from "../live/views";
 import type { WorkNode } from "../workitems/tree";
 
 /**
- * What Claude is told about one release or pull request: everything ReleaseIQ already knows about it,
+ * What Claude is told about one release or pull request: everything Release Steward already knows about it,
  * as labelled evidence (F1 = risk factor, C1 = change, W1 = work item, P1 = pipeline run, S1 = similar
  * past release, G1 = policy, A1 = approval, K1 = cost of failure). Claude cites these labels, and
- * ReleaseIQ drops any citation it didn't give, so every claim points back at real data.
+ * Release Steward drops any citation it didn't give, so every claim points back at real data.
  *
  * Pure and deterministic: the same inputs give the same text (and the same prompt-cache prefix).
  */
@@ -55,7 +55,7 @@ export function buildContext(input: AssistantInput): AssistantContext {
   L.push(`# ${title}`);
   L.push(`Service: ${d.service}. Status: ${d.status}. Author: ${d.author ?? "unknown"}. Date: ${d.at}.`);
   L.push("");
-  L.push("## ReleaseIQ assessment (deterministic; the source of truth for scores and decisions)");
+  L.push("## Release Steward assessment (deterministic; the source of truth for scores and decisions)");
   L.push(`Risk ${a.risk.score}/100 (${a.risk.level}). Confidence ${a.confidence.score}/100 (${a.confidence.level}). Business impact ${a.businessImpact.level}. Technical impact ${a.technicalImpact.level}. Blast radius ${a.blastRadius.level}${a.blastRadius.components.length ? ` (${a.blastRadius.components.slice(0, 8).join(", ")})` : ""}. Rollback ${a.rollback.level}: ${clip(a.rollback.strategy, 200)}.`);
   L.push(`Recommendation: ${a.recommendation.decision}. ${clip(a.recommendation.summary, 300)}`);
   if (a.recommendation.conditions.length) L.push(`Conditions: ${a.recommendation.conditions.map((c) => clip(c, 160)).join(" | ")}`);
@@ -146,7 +146,7 @@ export function buildContext(input: AssistantInput): AssistantContext {
   return { text: L.join("\n"), evidence };
 }
 
-/** Keep only citations ReleaseIQ actually gave Claude (the grounding check). */
+/** Keep only citations Release Steward actually gave Claude (the grounding check). */
 export function keepKnown(ids: unknown, evidence: EvidenceItem[]): string[] {
   const known = new Set(evidence.map((e) => e.id));
   return Array.isArray(ids) ? [...new Set(ids.filter((x): x is string => typeof x === "string" && known.has(x)))] : [];

@@ -24,7 +24,7 @@ export function SignInView({ email: initial, error, notice }: { email: string; e
       <div className="w-full max-w-[420px]">
         <div className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
           <div className="flex items-center gap-2 text-azure-700"><Icon name="shield" className="h-5 w-5" /><span className="text-[12px] font-semibold uppercase tracking-wider">Secure login</span></div>
-          <h1 className="mt-2 text-[22px] font-semibold tracking-tight text-slate-900">Log in to ReleaseIQ</h1>
+          <h1 className="mt-2 text-[22px] font-semibold tracking-tight text-slate-900">Log in to Release Steward</h1>
           <p className="mt-1 text-[13px] text-slate-600">Use the account your organisation added you with.</p>
           {notice && <p role="status" className="mt-4 rounded-md bg-amber-50 px-3 py-2.5 text-[13px] text-amber-900 ring-1 ring-inset ring-amber-200">{notice}</p>}
           {error && (
@@ -52,7 +52,7 @@ export function SignInView({ email: initial, error, notice }: { email: string; e
             Every login is confirmed with multi-factor authentication: your Microsoft MFA, or a code from your authenticator app.
           </p>
         </div>
-        <p className="mt-4 text-center text-[13px] text-slate-600">New to ReleaseIQ? <Link href="/signup" className="font-medium text-azure-700 hover:underline">Start a free trial</Link></p>
+        <p className="mt-4 text-center text-[13px] text-slate-600">New to Release Steward? <Link href="/signup" className="font-medium text-azure-700 hover:underline">Start a free trial</Link></p>
       </div>
     </div>
   );

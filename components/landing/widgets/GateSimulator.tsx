@@ -45,7 +45,7 @@ export function GateSimulator() {
             </ul>
           </div>
         ))}
-        <p className="text-[12px] text-slate-500 sm:col-span-2">Click a check to change it. In ReleaseIQ these come from the assessment, your policies and the people on your team.</p>
+        <p className="text-[12px] text-slate-500 sm:col-span-2">Click a check to change it. In Release Steward these come from the assessment, your policies and the people on your team.</p>
       </div>
       <div aria-live="polite" className={cn("relative overflow-hidden rounded-xl bg-gradient-to-br p-5 text-white transition-colors duration-500", tone)}>
         <span aria-hidden className="riq-float pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/20 blur-2xl" />

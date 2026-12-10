@@ -7,7 +7,7 @@ import { currentViewer, oauthStateCookie } from "@/lib/server/session";
 
 export const runtime = "nodejs";
 
-// GET /api/github/app/install → GitHub's "Install ReleaseIQ" page (workspace admins). GitHub sends the
+// GET /api/github/app/install → GitHub's "Install Release Steward" page (workspace admins). GitHub sends the
 // person back to /api/github/app/setup with the installation id and this state.
 export async function GET() {
   const base = githubConfig().appUrl;

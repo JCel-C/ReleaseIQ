@@ -5,7 +5,7 @@ import { setRepositoryMethodology, SettingsError } from "@/lib/workspace";
 export const runtime = "nodejs";
 type Ctx = { params: Promise<{ id: string }> };
 
-// PUT /api/repositories/:id/methodology { methodology: "scrum" | … | null } (admins; null = use .releaseiq.yml or the default)
+// PUT /api/repositories/:id/methodology { methodology: "scrum" | … | null } (admins; null = use .releasesteward.yml or the default)
 export const PUT = withAdmin(async (user, req: Request, { params }: Ctx) => {
   const id = parseId((await params).id);
   if (!id) return error("Repository not found", 404);

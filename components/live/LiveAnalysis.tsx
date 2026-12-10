@@ -104,7 +104,7 @@ function Detail({ sel, admin }: { sel: AnalysisSelection; admin: boolean }) {
       <Card className="ai-surface border-iq-200 p-5">
         <div className="flex flex-wrap items-center gap-2 text-[12px]">
           <span className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-iq-500 to-azure-600 text-white"><Icon name="sparkles" className="h-3 w-3" /></span>
-          <span className="font-semibold text-iq-700">ReleaseIQ analysis</span>
+          <span className="font-semibold text-iq-700">Release Steward analysis</span>
           <span className="text-slate-300">·</span>
           <Link href={`/releases/${sel.slug}`} className="font-medium text-azure-700 hover:underline">{d.service} {label}</Link>
           <span className="text-slate-300">·</span>

@@ -1,13 +1,13 @@
 # Logging in and multi-factor authentication
 
-Every login to ReleaseIQ is confirmed with multi-factor authentication (MFA), for everyone, always. Sessions end when the browser closes, after 30 minutes without activity, and at most 12 hours after logging in.
+Every login to Release Steward is confirmed with multi-factor authentication (MFA), for everyone, always. Sessions end when the browser closes, after 30 minutes without activity, and at most 12 hours after logging in.
 
 ## The login
 
 1. **Home page** (`/`): anyone not logged in sees **Please log in** next to **Request a demo** (and a link to start a free trial). Someone already logged in on this browser sees **Continue to your dashboard**. **Log in** is also in the top bar.
 2. **Login screen** (`/signin`, also `/login`):
    - **Continue with Microsoft**: for people added by work email (see `docs/ENTRA.md`).
-   - **Continue with GitHub**: for workspace owners, and developers added by GitHub username. GitHub always shows its account picker (`prompt=select_account`), because otherwise it silently reuses whichever account is logged in on github.com. To use another account, pick **Use a different account** there. Logging out of ReleaseIQ doesn't log you out of GitHub.
+   - **Continue with GitHub**: for workspace owners, and developers added by GitHub username. GitHub always shows its account picker (`prompt=select_account`), because otherwise it silently reuses whichever account is logged in on github.com. To use another account, pick **Use a different account** there. Logging out of Release Steward doesn't log you out of GitHub.
 3. **MFA** (`/signin/mfa`):
    - **Microsoft did MFA:** the id_token's `amr` claim contains `mfa`, for example because of a Conditional Access policy or security defaults. Nothing extra; the person goes straight in.
    - **Otherwise:** this covers every GitHub login (GitHub doesn't tell us whether 2FA was used) and Microsoft logins without MFA. The person enters a 6-digit code from an authenticator app (Microsoft Authenticator, Google Authenticator, Authy, 1Password).

@@ -61,7 +61,7 @@ export async function completeInstallation(
     actor: viewer.login,
     action: "github.app_installed",
     subject: inst.account?.login ?? `installation ${inst.id}`,
-    summary: `Added the ReleaseIQ GitHub App on ${inst.account?.login} (${inst.repository_selection === "all" ? "all repositories" : "selected repositories"})${moved.length ? `; ${moved.length} connected repositor${moved.length === 1 ? "y" : "ies"} now read through the app` : ""}`,
+    summary: `Added the Release Steward GitHub App on ${inst.account?.login} (${inst.repository_selection === "all" ? "all repositories" : "selected repositories"})${moved.length ? `; ${moved.length} connected repositor${moved.length === 1 ? "y" : "ies"} now read through the app` : ""}`,
     details: { installationId: inst.id, accountType: inst.account?.type, selection: inst.repository_selection, moved },
   });
   publish({ userId: viewer.id, repositoryId: 0, repository: "", type: "governance.changed", title: `GitHub App added on ${inst.account?.login}` });
@@ -98,13 +98,13 @@ export function handleInstallationEvent(db: DatabaseSync, event: string, body: I
   if (event === "installation") {
     if (body.action === "deleted") {
       removeInstallation(db, id);
-      summary = `${by} uninstalled the ReleaseIQ GitHub App from ${account}. Its repositories stop syncing until it's installed again.`;
+      summary = `${by} uninstalled the Release Steward GitHub App from ${account}. Its repositories stop syncing until it's installed again.`;
     } else if (body.action === "suspend") {
       updateInstallationState(db, id, { suspendedAt: body.installation?.suspended_at ?? new Date().toISOString() });
-      summary = `${by} suspended the ReleaseIQ GitHub App on ${account}.`;
+      summary = `${by} suspended the Release Steward GitHub App on ${account}.`;
     } else if (body.action === "unsuspend") {
       updateInstallationState(db, id, { suspendedAt: null });
-      summary = `${by} resumed the ReleaseIQ GitHub App on ${account}.`;
+      summary = `${by} resumed the Release Steward GitHub App on ${account}.`;
     } else if (body.action === "new_permissions_accepted") {
       summary = `${by} accepted the GitHub App's updated permissions on ${account}.`;
     } else return [];

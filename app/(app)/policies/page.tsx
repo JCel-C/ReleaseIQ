@@ -8,7 +8,7 @@ import { liveContext } from "@/lib/live/page";
 import { MethodologyPicker } from "@/components/methodology/MethodologyPicker";
 import { getSettings } from "@/lib/workspace";
 
-export const metadata = { title: "Policies · ReleaseIQ" };
+export const metadata = { title: "Policies · Release Steward" };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {

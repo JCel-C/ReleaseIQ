@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { currentUser } from "@/lib/server/session";
 import { TRIAL_DAYS } from "@/lib/org";
 
-export const metadata = { title: "Start your free trial · ReleaseIQ" };
+export const metadata = { title: "Start your free trial · Release Steward" };
 export const dynamic = "force-dynamic";
 
 export default async function SignUp() {
@@ -14,7 +14,7 @@ export default async function SignUp() {
       <h1 className="text-[24px] font-semibold tracking-tight text-slate-900">Start your free trial</h1>
       <p className="mt-1.5 text-[14px] text-slate-600">{TRIAL_DAYS} days with everything included. You&apos;ll be the owner of your organisation and can invite your team afterwards.</p>
       <ol className="mt-6 space-y-3 text-[13.5px] text-slate-700">
-        {["Sign in with GitHub, where your code lives, so ReleaseIQ can read your repositories (read-only).", "Name your organisation.", "Connect your repositories and add your team. Approvers can sign in with their Microsoft work account."].map((t, i) => (
+        {["Sign in with GitHub, where your code lives, so Release Steward can read your repositories (read-only).", "Name your organisation.", "Connect your repositories and add your team. Approvers can sign in with their Microsoft work account."].map((t, i) => (
           <li key={t} className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-azure-600 text-[12px] font-semibold text-white">{i + 1}</span>{t}</li>
         ))}
       </ol>

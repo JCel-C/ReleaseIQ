@@ -17,7 +17,7 @@ const STATUS: Record<ReviewView["status"], { text: string; cls: string }> = {
 };
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-/** GitHub environments that wait for ReleaseIQ before deploying (custom deployment protection rule). */
+/** GitHub environments that wait for Release Steward before deploying (custom deployment protection rule). */
 export function DeploymentProtection({ settings, reviews, appConfigured, appSlug, admin }: { settings: ProtectionSettings; reviews: ReviewView[]; appConfigured: boolean; appSlug: string | null; admin: boolean }) {
   const router = useRouter();
   const [envs, setEnvs] = useState(settings.environments.join(", "));
@@ -45,13 +45,13 @@ export function DeploymentProtection({ settings, reviews, appConfigured, appSlug
       <CardHeader
         icon="shield"
         title={<span className="flex items-center gap-2">Deployment protection <Badge className={settings.enabled ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20" : "bg-slate-50 text-slate-600 ring-slate-300"}>{settings.enabled ? "On" : "Off"}</Badge></span>}
-        description="Let GitHub environments such as production wait for ReleaseIQ. A deployment goes ahead once the change it deploys passes its policy gate with every required approval; ReleaseIQ rejects it when the gate is blocked."
+        description="Let GitHub environments such as production wait for Release Steward. A deployment goes ahead once the change it deploys passes its policy gate with every required approval; Release Steward rejects it when the gate is blocked."
       />
       <div className="space-y-4 px-5 pb-5 pt-3 text-[13px] text-slate-700">
         <ol className="list-decimal space-y-1 pl-5 text-slate-600">
-          <li>{appConfigured ? <>The ReleaseIQ GitHub App{appSlug ? <> (<span className="font-mono text-[12px]">{appSlug}</span>)</> : null} needs <strong className="font-medium text-slate-800">Deployments: Read and write</strong> and the <strong className="font-medium text-slate-800">Deployment protection rule</strong> event; your GitHub organisation accepts the updated permissions once.</> : <>This needs the ReleaseIQ GitHub App, which isn&apos;t set up on this server yet. See <Link href="/connect" className="font-medium text-azure-700 hover:underline">Connect repository</Link>.</>}</li>
-          <li>In each repository on GitHub: <strong className="font-medium text-slate-800">Settings → Environments → production → Deployment protection rules</strong>, tick ReleaseIQ and save.</li>
-          <li>Turn it on here. ReleaseIQ never deploys anything itself; it only answers GitHub.</li>
+          <li>{appConfigured ? <>The Release Steward GitHub App{appSlug ? <> (<span className="font-mono text-[12px]">{appSlug}</span>)</> : null} needs <strong className="font-medium text-slate-800">Deployments: Read and write</strong> and the <strong className="font-medium text-slate-800">Deployment protection rule</strong> event; your GitHub organisation accepts the updated permissions once.</> : <>This needs the Release Steward GitHub App, which isn&apos;t set up on this server yet. See <Link href="/connect" className="font-medium text-azure-700 hover:underline">Connect repository</Link>.</>}</li>
+          <li>In each repository on GitHub: <strong className="font-medium text-slate-800">Settings → Environments → production → Deployment protection rules</strong>, tick Release Steward and save.</li>
+          <li>Turn it on here. Release Steward never deploys anything itself; it only answers GitHub.</li>
         </ol>
 
         {admin ? (
@@ -66,7 +66,7 @@ export function DeploymentProtection({ settings, reviews, appConfigured, appSlug
                 <span className="mt-1 block text-[11.5px] text-slate-500">Comma-separated, e.g. production, staging. Empty = every environment that uses the rule.</span>
               </label>
               <label className="block">
-                <span className="text-[12px] font-medium text-slate-600">Commits ReleaseIQ can&apos;t match</span>
+                <span className="text-[12px] font-medium text-slate-600">Commits Release Steward can&apos;t match</span>
                 <select value={unknown} onChange={(e) => setUnknown(e.target.value as "reject" | "approve")} className="mt-1 h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-[13px] focus:border-azure-400 focus:outline-none focus:ring-2 focus:ring-azure-100">
                   <option value="reject">Reject (recommended)</option>
                   <option value="approve">Approve</option>
@@ -105,7 +105,7 @@ export function DeploymentProtection({ settings, reviews, appConfigured, appSlug
               ))}
             </ul>
           ) : (
-            <p className="mt-1 text-[12.5px] text-slate-500">None yet. They appear here when a protected environment asks ReleaseIQ.</p>
+            <p className="mt-1 text-[12.5px] text-slate-500">None yet. They appear here when a protected environment asks Release Steward.</p>
           )}
         </div>
       </div>

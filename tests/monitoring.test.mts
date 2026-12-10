@@ -69,8 +69,8 @@ test("stored messages are scrubbed", () => {
 test("alert bodies match each webhook's format", () => {
   const a = { key: "k", title: "Backups is failing", text: "No backup since yesterday", severity: "critical" as const, url: "https://riq.example.com/platform#monitoring" };
   assert.equal(alerts.webhookKind("https://hooks.slack.com/services/T/B/x"), "slack");
-  assert.match(String((alerts.formatAlert("https://hooks.slack.com/services/T/B/x", a) as { text: string }).text), /^\*🔴 ReleaseIQ: Backups is failing\*\nNo backup since yesterday\n<https:\/\/riq\.example\.com\/platform#monitoring\|Open the platform console>$/);
-  assert.match(String((alerts.formatAlert("https://discord.com/api/webhooks/1/x", a) as { content: string }).content), /^\*\*🔴 ReleaseIQ/);
+  assert.match(String((alerts.formatAlert("https://hooks.slack.com/services/T/B/x", a) as { text: string }).text), /^\*🔴 Release Steward: Backups is failing\*\nNo backup since yesterday\n<https:\/\/riq\.example\.com\/platform#monitoring\|Open the platform console>$/);
+  assert.match(String((alerts.formatAlert("https://discord.com/api/webhooks/1/x", a) as { content: string }).content), /^\*\*🔴 Release Steward/);
   const teams = alerts.formatAlert("https://prod-12.westeurope.logic.azure.com/workflows/x", a) as { attachments: { contentType: string; content: { body: { text: string }[] } }[] };
   assert.equal(teams.attachments[0].contentType, "application/vnd.microsoft.card.adaptive");
   assert.equal(teams.attachments[0].content.body[1].text, "No backup since yesterday");
@@ -107,10 +107,10 @@ test("a check alerts once when it starts failing (after blips), stays quiet, the
   assert.equal(await checks.applyCheck(db, fail, { now: T + 2, fetch: f }), "started-failing");
   assert.equal(await checks.applyCheck(db, fail, { now: T + 3, fetch: f }), "still-failing");
   assert.equal(calls.length, 1);
-  assert.match((calls[0].body as { text: string }).text, /🔴 ReleaseIQ: Public URL is failing\*\ncan't be reached/);
+  assert.match((calls[0].body as { text: string }).text, /🔴 Release Steward: Public URL is failing\*\ncan't be reached/);
   assert.equal(checks.checkStates(db).find((c) => c.key === "tunnel")?.state, "failing");
   assert.equal(await checks.applyCheck(db, ok, { now: T + 4, fetch: f }), "recovered");
-  assert.match((calls[1].body as { text: string }).text, /✅ ReleaseIQ: Public URL recovered/);
+  assert.match((calls[1].body as { text: string }).text, /✅ Release Steward: Public URL recovered/);
   // a blip after recovery starts the count again
   assert.equal(await checks.applyCheck(db, fail, { now: T + 5, fetch: f }), "pending");
 });

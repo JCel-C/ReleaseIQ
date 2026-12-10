@@ -7,9 +7,9 @@ import { planForPrice, priceFor, stripeConfig, stripeRequest, StripeError, type 
 
 /**
  * Self-service billing with Stripe Checkout and the Stripe customer portal. Stripe is the source
- * of truth for subscriptions; ReleaseIQ keeps a copy in org_billing (one row per organisation)
+ * of truth for subscriptions; Release Steward keeps a copy in org_billing (one row per organisation)
  * and sets the organisation's plan from the subscription's price. Webhooks are idempotent
- * (stripe_events). Enterprise stays a request: ReleaseIQ sets it up and invoices.
+ * (stripe_events). Enterprise stays a request: Release Steward sets it up and invoices.
  */
 
 export class BillingError extends Error {
@@ -65,7 +65,7 @@ function mustOrg(db: DatabaseSync, ownerId: number): Organization {
 }
 
 function mustConfig(cfg: StripeConfig) {
-  if (!cfg.configured) throw new BillingError("Online payment isn't set up on this ReleaseIQ. Request a plan instead and we'll invoice you.", 503);
+  if (!cfg.configured) throw new BillingError("Online payment isn't set up on this Release Steward. Request a plan instead and we'll invoice you.", 503);
 }
 
 async function ensureCustomer(db: DatabaseSync, org: Organization, actorEmail: string | null, o: Required<Pick<Opts, "cfg">> & Opts): Promise<string> {
@@ -81,7 +81,7 @@ export async function startCheckout(db: DatabaseSync, ownerId: number, actor: { 
   const cfg = o.cfg ?? stripeConfig();
   mustConfig(cfg);
   const org = mustOrg(db, ownerId);
-  if (org.status === "suspended") throw new BillingError("This organisation is suspended. Contact ReleaseIQ to reactivate it.", 402);
+  if (org.status === "suspended") throw new BillingError("This organisation is suspended. Contact Release Steward to reactivate it.", 402);
   if (input.plan !== "team" && input.plan !== "business") throw new BillingError("Choose the Team or Business plan. For Enterprise, request it and we'll be in touch.");
   const interval: Interval = input.interval === "year" ? "year" : "month";
   const price = priceFor(cfg, input.plan, interval);
@@ -119,7 +119,7 @@ export async function startCheckout(db: DatabaseSync, ownerId: number, actor: { 
 /** Open the Stripe customer portal (change plan, card, invoices, cancel). */
 export async function openPortal(db: DatabaseSync, ownerId: number, actor: string, o: Opts = {}): Promise<{ url: string }> {
   const cfg = o.cfg ?? stripeConfig();
-  if (!cfg.secretKey) throw new BillingError("Online payment isn't set up on this ReleaseIQ.", 503);
+  if (!cfg.secretKey) throw new BillingError("Online payment isn't set up on this Release Steward.", 503);
   const org = mustOrg(db, ownerId);
   const b = billingOf(db, org.id);
   if (!b) throw new BillingError("There's no billing account yet. Choose a plan first.", 404);
@@ -188,7 +188,7 @@ function applySubscription(db: DatabaseSync, sub: Subscription, cfg: StripeConfi
   } else if ((status === "active" || status === "trialing") && mapped && org.requestedPlan === mapped.plan) {
     db.prepare(`UPDATE organizations SET requested_plan = NULL, requested_by = NULL, requested_at = NULL WHERE id = ?`).run(org.id);
   }
-  if (!mapped && priceId) parts.push(`Subscription uses a price ReleaseIQ doesn't recognise (${priceId}); the plan was left as it is`);
+  if (!mapped && priceId) parts.push(`Subscription uses a price Release Steward doesn't recognise (${priceId}); the plan was left as it is`);
   if (before?.status !== status) parts.push(statusSentence(status));
   if (sub.cancel_at_period_end && !before?.cancelAtPeriodEnd && !deleted) parts.push(`Subscription set to end${periodEnd ? ` on ${new Date(periodEnd * 1000).toISOString().slice(0, 10)}` : ""}`);
   if (!sub.cancel_at_period_end && before?.cancelAtPeriodEnd && !deleted) parts.push("Subscription will renew again");

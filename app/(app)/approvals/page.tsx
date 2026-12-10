@@ -4,7 +4,7 @@ import { type ApprovalRow, governanceFor, getPolicySettings, listSubjects, syncA
 import { liveContext } from "@/lib/live/page";
 import { roleHolders } from "@/lib/team";
 
-export const metadata = { title: "Approvals · ReleaseIQ" };
+export const metadata = { title: "Approvals · Release Steward" };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {

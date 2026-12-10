@@ -1,6 +1,6 @@
 # Legal pages
 
-ReleaseIQ publishes the documents regulated buyers ask for first, at public URLs linked from every page's footer:
+Release Steward publishes the documents regulated buyers ask for first, at public URLs linked from every page's footer:
 
 | Page | URL |
 |---|---|
@@ -11,7 +11,7 @@ ReleaseIQ publishes the documents regulated buyers ask for first, at public URLs
 | Security overview and vulnerability reporting | `/legal/security` |
 | `security.txt` (RFC 9116) | `/.well-known/security.txt` |
 
-The text lives in `components/legal/content.ts`. It describes what ReleaseIQ actually does (data stored, cookies, retention, security controls); `tests/legal.test.mts` checks the cookie list against the code. Company details come from `.env.local`.
+The text lives in `components/legal/content.ts`. It describes what Release Steward actually does (data stored, cookies, retention, security controls); `tests/legal.test.mts` checks the cookie list against the code. Company details come from `.env.local`.
 
 > **Have counsel review these documents before you rely on them.** They are a solid, plain-English starting point written for a B2B SaaS serving regulated customers, not legal advice. Pay particular attention to liability, governing law, and any sector rules your customers bring (for example bank outsourcing requirements).
 

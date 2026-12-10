@@ -16,7 +16,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       <RequestDemoDialog />
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-6 text-[13px] text-slate-500 sm:px-6">
-          <span className="flex items-center gap-2 font-semibold text-navy-900"><Logo className="h-5 w-5" />ReleaseIQ</span>
+          <span className="flex items-center gap-2 font-semibold text-navy-900"><Logo className="h-5 w-5" />Release Steward</span>
           <span>Know the risk before you release</span>
           <nav className="ml-auto flex flex-wrap gap-4">
             <Link href="/product/governance" className="hover:text-azure-700">Platform</Link>

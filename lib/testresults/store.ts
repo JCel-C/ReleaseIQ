@@ -9,7 +9,7 @@ import type { ChangeTests } from "./types";
 
 /**
  * Test results and coverage uploaded from CI. A pipeline step sends each report file with an upload
- * token (Connectors page); ReleaseIQ stores the numbers (never the file) against the commit, and the
+ * token (Connectors page); Release Steward stores the numbers (never the file) against the commit, and the
  * engine reads the latest results for a change's commits (lib/engine/context.ts, assessPrCandidate).
  */
 
@@ -98,7 +98,7 @@ export interface UploadResult {
 export function ingestReport(db: DatabaseSync, auth: { userId: number; tokenId: number; name: string }, input: UploadInput, now = new Date()): UploadResult {
   const repoName = (input.repository ?? "").trim().toLowerCase();
   const repo = db.prepare(`SELECT id, full_name FROM repositories WHERE user_id = ? AND lower(full_name) = ?`).get(auth.userId, repoName) as { id: number; full_name: string } | undefined;
-  if (!repo) throw new UploadError(`Repository "${input.repository}" isn't connected to this organisation in ReleaseIQ.`, 404);
+  if (!repo) throw new UploadError(`Repository "${input.repository}" isn't connected to this organisation in Release Steward.`, 404);
   const sha = (input.sha ?? "").trim().toLowerCase();
   if (!/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(sha)) throw new UploadError("sha must be the full commit SHA (40 hex characters). On pull requests, send the PR's head commit, not GitHub's merge ref.");
   const suite = (input.suite ?? "").trim().slice(0, 60) || "default";

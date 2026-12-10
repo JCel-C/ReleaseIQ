@@ -88,7 +88,7 @@ test("every table with a workspace column is covered by the deletion scope (or e
 
 test("export: everything the organisation has, nothing of another's, no secrets, verifiable manifest", () => {
   const r = privacy.exportOrganisation(db, acme.id, acme.login, { now: NOW });
-  assert.equal(r.filename, "releaseiq-acme-bank-2026-12-07.zip");
+  assert.equal(r.filename, "releasesteward-acme-bank-2026-12-07.zip");
   const files = new Map(readZip(r.zip).map((e) => [e.path, new TextDecoder().decode(e.data)]));
   for (const f of ["README.txt", "manifest.json", "audit-log.csv", "data/organizations.json", "data/pull_requests.json", "data/release_assessments.json", "data/policies.json", "data/team_members.json"]) assert.ok(files.has(f), f);
   assert.ok(!files.has("data/sessions.json") && !files.has("data/user_mfa.json") && !files.has("data/github_accounts.json"), "sign-in state isn't exported");
@@ -164,7 +164,7 @@ test("tampering with the erased links is detected", () => {
 test("platform admins can delete straight away (e.g. a contract ended)", async () => {
   const gOrg = org.orgOf(db, globex.id)!;
   const d = await privacy.requestDeletion(db, globex.id, "ops-admin", { confirmName: "Globex", graceDays: 0, byPlatform: true }, { now: NOW, stripe });
-  const r = await privacy.purgeOrganisation(db, d.id, "ReleaseIQ (ops-admin)", { now: NOW, stripe });
+  const r = await privacy.purgeOrganisation(db, d.id, "Release Steward (ops-admin)", { now: NOW, stripe });
   assert.equal(r.orgId, gOrg.id);
   assert.equal(org.orgOf(db, globex.id), null);
 });

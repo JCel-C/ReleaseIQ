@@ -2,7 +2,7 @@
 
 ## Methodologies
 
-Each repository follows a delivery methodology: one of eight built-ins, or **your organisation's own** (below). ReleaseIQ checks every pull request and release against that methodology's practices and shows a **conformance** score (0–100%) on Release Details and AI Analysis. Conformance is shown next to the risk score and **never changes it**, so risk stays comparable across teams.
+Each repository follows a delivery methodology: one of eight built-ins, or **your organisation's own** (below). Release Steward checks every pull request and release against that methodology's practices and shows a **conformance** score (0–100%) on Release Details and AI Analysis. Conformance is shown next to the risk score and **never changes it**, so risk stays comparable across teams.
 
 | Methodology | Practices checked |
 |---|---|
@@ -17,10 +17,10 @@ Each repository follows a delivery methodology: one of eight built-ins, or **you
 
 Each practice is **met**, **partly met**, **missed** or **doesn't apply** (for example, the change window only applies to releases; cadence needs a previous release). The score is met = 1, partly = ½, averaged over the practices that apply. Levels: Conforms ≥ 80%, Partly ≥ 50%, Off track below.
 
-**Where the methodology comes from** (first found wins): set for the repository in ReleaseIQ (Services page, admins) → `methodology:` in the repository's `.releaseiq.yml` → the workspace default.
+**Where the methodology comes from** (first found wins): set for the repository in Release Steward (Services page, admins) → `methodology:` in the repository's `.releasesteward.yml` → the workspace default.
 
 ```yaml
-# .releaseiq.yml
+# .releasesteward.yml
 service: payments-api
 methodology: scrum        # scrum | kanban | tdd | bdd | devops | trunk | waterfall | safe, or your own id/name, e.g. contoso-delivery
 ```
@@ -31,7 +31,7 @@ Code: `lib/methodology/` (engine, blocks, built-ins, schema: pure; `custom.ts` a
 
 ## Your organisation's own methodology
 
-Most enterprises deliver their own way: a named framework with stage gates (SIT, UAT, CAB…), roles that must sign off, and controls their auditors expect. ReleaseIQ treats a methodology as **data**, so you can describe yours and every change is checked against it, by the same engine as the built-ins (which are written in the same format: `lib/methodology/builtins.ts`).
+Most enterprises deliver their own way: a named framework with stage gates (SIT, UAT, CAB…), roles that must sign off, and controls their auditors expect. Release Steward treats a methodology as **data**, so you can describe yours and every change is checked against it, by the same engine as the built-ins (which are written in the same format: `lib/methodology/builtins.ts`).
 
 **Ways in** (Methodologies page, admins):
 - **Build it** in the form: practices, stage gates, required sign-offs, policy preset, with live validation and a preview.
@@ -46,7 +46,7 @@ Most enterprises deliver their own way: a named framework with stage gates (SIT,
 ### The definition
 
 ```yaml
-id: contoso-delivery          # lowercase id; referenced as custom:contoso-delivery, or by id/name in .releaseiq.yml
+id: contoso-delivery          # lowercase id; referenced as custom:contoso-delivery, or by id/name in .releasesteward.yml
 name: Contoso Delivery Framework
 short: CDF
 summary: …
@@ -81,7 +81,7 @@ preset:                       # optional policy preset
 | `pipeline` | | the latest CI/CD runs passed |
 | `environment` | `environment` | deployed to (or beyond) an environment first |
 | `role-approved` | `role` | a specific role approved this change |
-| `rule` | `metric`, `max` or `min`, `tolerance` | your own limit on anything ReleaseIQ measures |
+| `rule` | `metric`, `max` or `min`, `tolerance` | your own limit on anything Release Steward measures |
 
 **Measures for `rule`:** `pull_count`, `commit_count`, `author_count`, `first_time_authors`, `days_since_previous`, `unreviewed_commit_ratio`, `undocumented_ratio`, `fast_merges`, `reverts_and_hotfixes`, `breaking_changes`, `test_ratio`, `flagged_changes`, `traceability_ratio`, `pipeline_pass_ratio`, `published_hour_utc` (ratios are 0–1).
 
@@ -98,7 +98,7 @@ The card shows every gate and **the stage reached** (the last gate passed in ord
 
 **Required approvals** (`requiredApprovals`) are requested automatically for every pull request and release in repositories that follow the methodology, with the reason ("Required by Contoso Delivery Framework (version 3) for every change"), and appear on the Approvals page like the engine's requests.
 
-Roles must be ReleaseIQ approval roles (Engineering lead, Security, Database owner / DBA, Data owner, Finance operations, Platform / SRE, API owner, Change Advisory Board). Validation explains every problem by field ("practices[2].params.min: must be between 0 and 1 (write 0.8 for 80%)").
+Roles must be Release Steward approval roles (Engineering lead, Security, Database owner / DBA, Data owner, Finance operations, Platform / SRE, API owner, Change Advisory Board). Validation explains every problem by field ("practices[2].params.min: must be between 0 and 1 (write 0.8 for 80%)").
 
 ## Cost of failure
 

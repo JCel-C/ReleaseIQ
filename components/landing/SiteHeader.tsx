@@ -35,7 +35,7 @@ const MENUS: { id: string; label: string; items: Item[]; footer?: string }[] = [
     id: "resources",
     label: "Resources",
     items: [
-      { href: "/resources/demo", icon: "sparkles", title: "Live demo", text: "Explore ReleaseIQ with sample data, no sign-up" },
+      { href: "/resources/demo", icon: "sparkles", title: "Live demo", text: "Explore Release Steward with sample data, no sign-up" },
       { href: "/resources/faq", icon: "help", title: "Help and FAQ", text: "How scoring, policies and approvals work" },
       { href: "/pricing", icon: "calendar", title: "Plans", text: "Free 14-day trial, then a plan that fits" },
       { href: "/resources/integrations", icon: "git", title: "Integrations", text: "GitHub, Jira, Azure DevOps, AWS and Entra" },
@@ -84,9 +84,9 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
   return (
     <header className={cn("sticky top-0 z-40 transition-[background-color,box-shadow,backdrop-filter] duration-300", scrolled || mobile ? "bg-white/85 shadow-[0_1px_0_rgba(15,23,42,0.06),0_8px_24px_-16px_rgba(15,23,42,0.25)] backdrop-blur-md" : "bg-transparent")}>
       <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-3 px-4 sm:px-6">
-        <Link href="/" className="group flex items-center gap-2.5" aria-label="ReleaseIQ home">
+        <Link href="/" className="group flex items-center gap-2.5" aria-label="Release Steward home">
           <Logo className="h-8 w-8 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110" />
-          <span className="text-[19px] font-bold tracking-tight text-navy-900">Release<span className="text-azure-700">IQ</span></span>
+          <span className="text-[17px] font-bold tracking-tight text-navy-900 sm:text-[19px]">Release<span className="text-azure-700">Steward</span></span>
         </Link>
         <span aria-hidden className="mx-3 hidden h-6 w-px bg-slate-200 lg:block" />
         <nav ref={navRef} aria-label="Main" className="hidden items-center gap-1 lg:flex">
@@ -135,7 +135,7 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
           ) : (
             <Link href="/signin" className="hidden rounded-md px-3 py-2 text-[14px] font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-navy-900 sm:inline-flex">Log in</Link>
           )}
-          <RequestDemoButton source="header" size="sm" />
+          <span className="hidden min-[420px]:block"><RequestDemoButton source="header" size="sm" className="whitespace-nowrap" /></span>
           <button type="button" onClick={() => setMobile((v) => !v)} aria-expanded={mobile} aria-label="Menu" className="flex h-10 w-10 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 lg:hidden">
             <Icon name={mobile ? "x" : "menu"} />
           </button>

@@ -18,7 +18,7 @@ export const POST = withPlatformAdmin(async (user, req: Request, { params }: Ctx
     const db = getDb();
     const d = pendingDeletion(db, ownerId) ?? (await requestDeletion(db, ownerId, user.login, { confirmName: body.confirmName, graceDays: body.now === true ? 0 : Number(body.graceDays ?? 14), byPlatform: true }));
     if (body.now !== true) return json({ deletion: d }, 201);
-    return json({ deleted: await purgeOrganisation(db, d.id, `ReleaseIQ (${user.login})`) });
+    return json({ deleted: await purgeOrganisation(db, d.id, `Release Steward (${user.login})`) });
   });
 });
 

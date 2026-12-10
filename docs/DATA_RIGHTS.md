@@ -4,7 +4,7 @@ Customers can take all their data with them and delete their organisation themse
 
 ## Download all data
 
-**Organisation page → Your data → Download all data** (admins), or **Platform console → Export data** (ReleaseIQ, e.g. after a contract ends). The ZIP holds:
+**Organisation page → Your data → Download all data** (admins), or **Platform console → Export data** (Release Steward, e.g. after a contract ends). The ZIP holds:
 
 | File | What |
 |---|---|
@@ -20,11 +20,11 @@ Left out: encrypted secrets (GitHub tokens, connector tokens, client secrets, au
 1. The **owner** chooses **Delete organisation…** and types the organisation's name.
 2. The organisation becomes **read-only** for **14 days** (`DELETION_GRACE_DAYS`); a red banner shows the date on every page. Stripe is told not to renew. Any admin can **cancel**, which restores everything and turns renewal back on.
 3. When the date passes, the scheduler (every 15 minutes) deletes it:
-   - removes ReleaseIQ's webhooks from the organisation's GitHub repositories,
+   - removes Release Steward's webhooks from the organisation's GitHub repositories,
    - ends the Stripe subscription,
    - deletes every row of the organisation in one transaction, including its people's accounts (members who also belong to another organisation, or are platform admins, keep theirs), and fails rather than leave anything behind,
    - erases its audit events (see below) and records an `organisation.deleted` event,
-   - alerts ReleaseIQ (`ALERT_WEBHOOK_URL`).
+   - alerts Release Steward (`ALERT_WEBHOOK_URL`).
 
    GitHub and Stripe calls are best effort: a failure is recorded as a warning and never stops the deletion.
 4. Encrypted backups containing the organisation roll off within the backup retention: 14 on the server, 30 days in the off-site copy on Azure (plus a 7-day recovery window), so at most 40 days. The legal pages promise this; change them before lengthening any retention.

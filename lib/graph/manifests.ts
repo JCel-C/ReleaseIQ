@@ -7,7 +7,7 @@
 import type { EdgeType } from "./types";
 
 /** Files the importer fetches from each repository's default branch. */
-export const MANIFEST_PATHS = [".releaseiq.yml", "catalog-info.yaml", "package.json", "go.mod", "requirements.txt", "pom.xml"] as const;
+export const MANIFEST_PATHS = [".releasesteward.yml", ".releaseiq.yml", "catalog-info.yaml", "package.json", "go.mod", "requirements.txt", "pom.xml"] as const;
 export type ManifestPath = (typeof MANIFEST_PATHS)[number];
 
 export interface DeclaredDependency {
@@ -85,7 +85,7 @@ export function parseCatalog(text: string) {
 }
 
 /**
- * ReleaseIQ's own optional declaration file, `.releaseiq.yml`:
+ * Release Steward's own optional declaration file, `.releaseiq.yml`:
  *
  *   service: payments-api
  *   criticality: high
@@ -154,15 +154,24 @@ export function parsePom(text: string) {
   return { name, deps };
 }
 
+/** The repository's own config file: `.releasesteward.yml`, else the older `.releaseiq.yml`, else null. */
+export function configFileOf(files: Partial<Record<string, string>>): ".releasesteward.yml" | ".releaseiq.yml" | null {
+  if (files[".releasesteward.yml"]) return ".releasesteward.yml";
+  if (files[".releaseiq.yml"]) return ".releaseiq.yml";
+  return null;
+}
+
 export function parseManifests(files: Partial<Record<string, string>>): ParsedManifests {
   const out: ParsedManifests = { serviceName: null, publishes: [], declared: [], packages: [], providesApis: [], consumesApis: [] };
 
-  if (files[".releaseiq.yml"]) {
-    const r = parseReleaseiqYml(files[".releaseiq.yml"]);
+  // .releasesteward.yml, or the older .releaseiq.yml when a repository still has only that one.
+  const own = configFileOf(files);
+  if (own) {
+    const r = parseReleaseiqYml(files[own]!);
     out.serviceName = r.service;
     out.criticality = r.criticality;
     out.audience = r.audience;
-    out.declared.push(...r.dependsOn.map((d) => ({ ...d, file: ".releaseiq.yml" })));
+    out.declared.push(...r.dependsOn.map((d) => ({ ...d, file: own })));
   }
   if (files["catalog-info.yaml"]) {
     const c = parseCatalog(files["catalog-info.yaml"]);

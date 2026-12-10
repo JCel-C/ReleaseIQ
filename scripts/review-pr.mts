@@ -1,5 +1,5 @@
 /**
- * GitHub Action entry point: ReleaseIQ reviews a pull request.
+ * GitHub Action entry point: Release Steward reviews a pull request.
  *   npx tsx scripts/review-pr.mts
  * Env (set by GitHub Actions): GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_EVENT_PATH, GITHUB_STEP_SUMMARY,
  *   GITHUB_SERVER_URL, GITHUB_RUN_ID. Optional: RELEASEIQ_FAIL_ON_BLOCK=true makes "Block" fail the check.
@@ -34,7 +34,7 @@ const gh = new GitHubClient(token);
 const api = async (method: "POST" | "PATCH", path: string, body: unknown) => {
   const res = await fetch(`https://api.github.com${path}`, {
     method,
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json", "User-Agent": "ReleaseIQ" },
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json", "User-Agent": "Release Steward" },
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${await res.text()}`);
@@ -79,7 +79,7 @@ writeFileSync(join(outDir, "assessment.json"), canonicalJson(assessment));
 for (const f of renderAll(delivery)) writeFileSync(join(outDir, f.path), f.content);
 console.log(`Wrote delivery documents to ${outDir}/`);
 
-console.log(`ReleaseIQ: PR #${pr.number}, risk ${assessment.risk.score}/100 (${assessment.risk.level}), ${assessment.recommendation.decision}`);
+console.log(`Release Steward: PR #${pr.number}, risk ${assessment.risk.score}/100 (${assessment.risk.level}), ${assessment.recommendation.decision}`);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, body.replace(COMMENT_MARKER, "") + "\n");
 
 // One sticky comment per PR, updated on every push
@@ -88,19 +88,19 @@ try {
   const existing = comments.find((c) => c.body?.includes(COMMENT_MARKER));
   if (existing) await api("PATCH", `/repos/${repo}/issues/comments/${existing.id}`, { body });
   else await api("POST", `/repos/${repo}/issues/${pr.number}/comments`, { body });
-  console.log(existing ? "Updated the ReleaseIQ comment." : "Posted the ReleaseIQ comment.");
+  console.log(existing ? "Updated the Release Steward comment." : "Posted the Release Steward comment.");
 } catch (e) {
   // e.g. PRs from forks get a read-only token. The job summary still has the full review.
   console.warn(`Could not post the PR comment (${e instanceof Error ? e.message : e}). See the job summary.`);
 }
 
 const gate = gateOf(delivery).gate;
-console.log(`ReleaseIQ policy gate: ${gate.status}. ${gate.summary}`);
+console.log(`Release Steward policy gate: ${gate.status}. ${gate.summary}`);
 if (gate.status === "Blocked" && process.env.RELEASEIQ_FAIL_ON_GATE === "true") {
-  console.error("ReleaseIQ policy gate is Blocked. Failing the check (RELEASEIQ_FAIL_ON_GATE=true).");
+  console.error("Release Steward policy gate is Blocked. Failing the check (RELEASEIQ_FAIL_ON_GATE=true).");
   process.exit(1);
 }
 if (assessment.recommendation.decision === "Block" && process.env.RELEASEIQ_FAIL_ON_BLOCK === "true") {
-  console.error("ReleaseIQ recommends Block. Failing the check (RELEASEIQ_FAIL_ON_BLOCK=true).");
+  console.error("Release Steward recommends Block. Failing the check (RELEASEIQ_FAIL_ON_BLOCK=true).");
   process.exit(1);
 }

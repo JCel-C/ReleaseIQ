@@ -25,7 +25,7 @@ const INFO: Record<ConnectorProvider, Info> = {
     user: { label: "Access key ID", hint: "AKIA…" },
     region: true,
     secret: "Secret access key",
-    help: "Create an IAM user (or role) for ReleaseIQ, attach the read-only policy below, then create an access key for it. ReleaseIQ only lists pipelines, builds and deployments; it can't start, change or approve anything.",
+    help: "Create an IAM user (or role) for Release Steward, attach the read-only policy below, then create an access key for it. Release Steward only lists pipelines, builds and deployments; it can't start, change or approve anything.",
   },
   azure: {
     name: "Azure Pipelines",
@@ -39,7 +39,7 @@ const INFO: Record<ConnectorProvider, Info> = {
     name: "Jenkins",
     tools: "jobs and Pipeline stages",
     url: { label: "Jenkins URL", hint: "https://jenkins.your-company.com" },
-    user: { label: "Username", hint: "releaseiq" },
+    user: { label: "Username", hint: "releasesteward" },
     projects: { label: "Jobs (comma separated; folder/job for jobs in folders)", hint: "payments-api, platform/ledger-core" },
     secret: "API token",
     help: "In Jenkins: your user → Configure → API Token → Add new token. Use a user with Overall/Read and Job/Read only.",
@@ -175,7 +175,7 @@ function PipelineCard({ provider, c, admin, awsPolicy }: { provider: ConnectorPr
       )}
       {provider === "aws" && (editing || !c) && (
         <details className="mx-5 mb-4 rounded-md bg-slate-50 ring-1 ring-inset ring-slate-200" open={editing}>
-          <summary className="cursor-pointer px-3 py-2 text-[12.5px] font-medium text-slate-700">Read-only IAM policy for ReleaseIQ</summary>
+          <summary className="cursor-pointer px-3 py-2 text-[12.5px] font-medium text-slate-700">Read-only IAM policy for Release Steward</summary>
           <div className="border-t border-slate-200 px-3 py-2">
             <div className="mb-2 flex items-center justify-between gap-2 text-[12px] text-slate-500">
               <span>IAM → Policies → Create policy → JSON. Attach it to the user that owns the access key.</span>

@@ -96,7 +96,7 @@ export class GitHubClient {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${this.token}`,
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "ReleaseIQ",
+        "User-Agent": "Release Steward",
       },
       cache: "no-store",
     });
@@ -122,7 +122,7 @@ export class GitHubClient {
   async send<T>(method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
     const res = await fetch(`${GITHUB_API}${path}`, {
       method,
-      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${this.token}`, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "ReleaseIQ", "Content-Type": "application/json" },
+      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${this.token}`, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Release Steward", "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
     });
@@ -198,7 +198,7 @@ export class GitHubClient {
 export async function exchangeCodeForToken(opts: { clientId: string; clientSecret: string; code: string; redirectUri: string }) {
   const res = await fetch("https://github.com/login/oauth/access_token", {
     method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json", "User-Agent": "ReleaseIQ" },
+    headers: { Accept: "application/json", "Content-Type": "application/json", "User-Agent": "Release Steward" },
     body: JSON.stringify({ client_id: opts.clientId, client_secret: opts.clientSecret, code: opts.code, redirect_uri: opts.redirectUri }),
     cache: "no-store",
   });

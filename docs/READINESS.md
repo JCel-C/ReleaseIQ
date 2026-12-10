@@ -22,8 +22,8 @@ Readiness is about what's still to ship, so only **open** pull requests are gate
 
 | Verdict | When |
 |---|---|
-| **Not ready** | a linked open change is **blocked** by a policy gate, ReleaseIQ recommends **Block**, its tests fail, or the end date (release date for a version) has passed with items not done |
-| **At risk** | approvals pending, a gate needs action, ReleaseIQ recommends **Delay**, a change is High or Critical risk, or items are open with two days or less to go |
+| **Not ready** | a linked open change is **blocked** by a policy gate, Release Steward recommends **Block**, its tests fail, or the end date (release date for a version) has passed with items not done |
+| **At risk** | approvals pending, a gate needs action, Release Steward recommends **Delay**, a change is High or Critical risk, or items are open with two days or less to go |
 | **Ready** | none of the above |
 | **Done** | the sprint is closed or the version released |
 | **No items** | nothing listed yet: press **Refresh** |

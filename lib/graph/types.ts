@@ -17,7 +17,7 @@ export interface GraphNode {
   id: string; // normalised service name, e.g. "payments-api"
   label: string;
   kind: NodeKind;
-  connected: boolean; // a repository connected in ReleaseIQ
+  connected: boolean; // a repository connected in Release Steward
   repositoryId?: number;
   criticality?: "high" | "medium" | "low";
   audience?: string; // who is affected if it's down, from a declaration

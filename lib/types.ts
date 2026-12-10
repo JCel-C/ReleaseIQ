@@ -1,4 +1,4 @@
-// Core domain model for ReleaseIQ.
+// Core domain model for Release Steward.
 // Everything the UI renders is derived from these types, so swapping the mock
 // data layer for real integrations (GitHub, CI, Jira, PagerDuty) touches lib/ only.
 

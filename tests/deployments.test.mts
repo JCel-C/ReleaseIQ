@@ -1,4 +1,4 @@
-// Deployment protection: GitHub environments wait for ReleaseIQ through the GitHub App's custom deployment
+// Deployment protection: GitHub environments wait for Release Steward through the GitHub App's custom deployment
 // protection rule. The pure decision, matching a deployment to an assessed change, answering GitHub on the
 // callback URL, waiting for approvals and re-checking after them, time-outs, and the webhook.
 // Simulated GitHub; in-memory SQLite. Run with: npm test
@@ -27,7 +27,7 @@ const change = (o: Partial<import("../lib/deployments/decide").MatchedChange> = 
 test("decision: approve a compliant change, reject a blocked one, wait for approvals, then time out", () => {
   const ok = dd.decideDeployment({ settings: ON, environment: "production", change: change(), waitedMinutes: 0 });
   assert.equal(ok.state, "approved");
-  assert.match(ok.comment, /^ReleaseIQ approved: v2.4.0 in contoso\/payments: risk 31\/100 \(Medium\)/);
+  assert.match(ok.comment, /^Steward approved: v2.4.0 in contoso\/payments: risk 31\/100 \(Medium\)/);
   assert.match(ok.comment, /releases\/live-2$/);
 
   const blocked = dd.decideDeployment({ settings: ON, environment: "Production", change: change({ gate: "Blocked", blocking: ["Risk threshold", "Separation of duties"] }), waitedMinutes: 0 });
@@ -46,8 +46,8 @@ test("decision: approve a compliant change, reject a blocked one, wait for appro
   assert.ok(long.comment.length <= 1024, "fits GitHub's comment limit");
 });
 
-test("decision: off, unprotected environments and commits ReleaseIQ can't match", () => {
-  assert.equal(dd.decideDeployment({ settings: { ...ON, enabled: false }, environment: "production", change: change({ gate: "Blocked" }), waitedMinutes: 0 }).state, "approved", "turned off: ReleaseIQ doesn't hold deployments");
+test("decision: off, unprotected environments and commits Release Steward can't match", () => {
+  assert.equal(dd.decideDeployment({ settings: { ...ON, enabled: false }, environment: "production", change: change({ gate: "Blocked" }), waitedMinutes: 0 }).state, "approved", "turned off: Release Steward doesn't hold deployments");
   assert.match(dd.decideDeployment({ settings: ON, environment: "staging", change: null, waitedMinutes: 0 }).comment, /doesn't decide for the "staging" environment/);
   assert.equal(dd.decideDeployment({ settings: { ...ON, environments: [] }, environment: "staging", change: change(), waitedMinutes: 0 }).state, "approved", "empty list = every environment");
   assert.equal(dd.decideDeployment({ settings: ON, environment: "production", change: null, waitedMinutes: 2 }).state, "waiting", "give a sync a chance");
@@ -195,7 +195,7 @@ test("a release tag whose gate passes is approved; the review names the release"
   const status = await dep.reviewDeployment(db, a.reviewId);
   assert.equal(row(a.reviewId).subject_label, "v2.4.0");
   assert.equal(status, g.gate.status === "Compliant" ? "approved" : g.gate.status === "Blocked" ? "rejected" : "waiting");
-  assert.equal(status, "approved"); assert.match(lastAnswer().body.comment, /^ReleaseIQ approved: v2.4.0/);
+  assert.equal(status, "approved"); assert.match(lastAnswer().body.comment, /^Steward approved: v2.4.0/);
 });
 
 test("an open pull request with pending approvals waits, then is approved once they're given", async () => {
@@ -230,17 +230,17 @@ test("a blocked gate rejects the deployment and says why", async () => {
   assert.equal(await dep.reviewDeployment(db, a.reviewId), "rejected");
   assert.equal(row(a.reviewId).subject_label, "PR #7");
   assert.equal(lastAnswer().body.state, "rejected");
-  assert.match(lastAnswer().body.comment, /^ReleaseIQ blocked this deployment: PR #7 .*Blocked by Risk within appetite/);
+  assert.match(lastAnswer().body.comment, /^Steward blocked this deployment: PR #7 .*Blocked by Risk within appetite/);
   gov.savePolicySetting(db, user.id, "sofia", "max-risk", "block", { max: 70 });
 });
 
-test("a merge commit of a PR ReleaseIQ never saw open is treated as unknown", async () => {
+test("a merge commit of a PR Release Steward never saw open is treated as unknown", async () => {
   const a = await ask({ sha: sha("c5"), ref: "main" });
   assert.equal(await dep.reviewDeployment(db, a.reviewId), "waiting");
   assert.equal(row(a.reviewId).subject_label, null);
 });
 
-test("a commit ReleaseIQ hasn't seen waits for a sync, then follows the workspace setting", async () => {
+test("a commit Release Steward hasn't seen waits for a sync, then follows the workspace setting", async () => {
   const t0 = new Date("2026-12-09T10:00:00Z");
   const a = await ask({ sha: sha("dead"), ref: "main" }, t0);
   assert.equal(await dep.reviewDeployment(db, a.reviewId, t0), "waiting");
@@ -302,7 +302,7 @@ test("events are checked: repeats ignored, foreign callback URLs refused, unconn
   assert.equal((await dep.handleProtectionRule(db, stranger.body)).ignored, "repository not connected");
   assert.equal(answers.length, before + 1);
   assert.equal(lastAnswer().body.state, "rejected");
-  assert.match(lastAnswer().body.comment, /isn't connected to a ReleaseIQ workspace/);
+  assert.match(lastAnswer().body.comment, /isn't connected to a Release Steward workspace/);
 });
 
 test("the GitHub webhook accepts deployment_protection_rule (signed) and answers in the background", async () => {

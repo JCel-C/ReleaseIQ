@@ -1,6 +1,6 @@
 # Organisations, plans and the platform console
 
-ReleaseIQ can host many organisations on one deployment. Each organisation's data is visible only to its own members.
+Release Steward can host many organisations on one deployment. Each organisation's data is visible only to its own members.
 
 ## Isolation
 
@@ -21,7 +21,7 @@ Workspaces created before organisations existed get one automatically (named aft
 
 Everyone who opens the site lands on the welcome page at `/` (`/welcome` redirects there). Signed-in people get an **Open dashboard** button; the dashboard itself is at `/dashboard`. **Try the demo** opens `/demo` and the other screens with the Contoso Bank sample data. The sample people are role labels such as "Security Lead (SL)", never names.
 
-The home page is interactive (`components/landing/`): the governance map in the hero tours the four leaders (CIO, CTO, CISO, CRO) until someone picks one, and lights up the pillars (governance, risk, compliance, audit) and tools that matter to them; pick a pillar to see how it works, or point at a tool to see what ReleaseIQ reads from it. Copy lives in `components/landing/content.ts`.
+The home page is interactive (`components/landing/`): the governance map in the hero tours the four leaders (CIO, CTO, CISO, CRO) until someone picks one, and lights up the pillars (governance, risk, compliance, audit) and tools that matter to them; pick a pillar to see how it works, or point at a tool to see what Release Steward reads from it. Copy lives in `components/landing/content.ts`.
 
 Every top-menu item opens its own public overview page (never a screen inside the app), all built from the same blocks (`components/landing/Overview.tsx`) with long-form copy in `components/landing/overviews.ts`:
 
@@ -43,7 +43,7 @@ A test in `tests/pages.test.mts` fails if a menu item points at an app screen.
 | Enterprise | unlimited | unlimited |
 
 - **Limits** are checked when repositories are connected (only new ones count) and when people are added (by GitHub username or work email). Going over returns HTTP 402 with a message pointing to the Organisation page.
-- **Read-only:** when the trial has ended, or ReleaseIQ has suspended the organisation:
+- **Read-only:** when the trial has ended, or Release Steward has suspended the organisation:
   - everything stays readable;
   - every change (non-GET API call) returns 402, except signing in or out, the organisation and plan-request endpoints, the repository picker and marking notifications read;
   - background and webhook syncs are skipped.
@@ -54,7 +54,7 @@ A test in `tests/pages.test.mts` fails if a menu item points at an app screen.
 
 With Stripe set up, admins subscribe to Team or Business on the Organisation page and the plan changes as soon as the payment goes through; a lapsed subscription makes the organisation read-only like an ended trial. See `docs/BILLING.md`.
 
-### Leaving ReleaseIQ
+### Leaving Release Steward
 
 Admins can download all of the organisation's data at any time, and the owner can delete the organisation (14 days' grace, read-only meanwhile, cancellable). See `docs/DATA_RIGHTS.md`.
 
@@ -74,7 +74,7 @@ Actions:
 - **Extend trial 14 days**;
 - **Suspend** / **Reactivate**.
 
-Each action is written to that organisation's audit log as "ReleaseIQ (your login)". The console never shows an organisation's own data.
+Each action is written to that organisation's audit log as "Release Steward (your login)". The console never shows an organisation's own data.
 
 | Route | |
 |---|---|

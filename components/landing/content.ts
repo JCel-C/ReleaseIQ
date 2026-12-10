@@ -1,7 +1,7 @@
 import type { IconName } from "@/components/ui/Icon";
 
 /**
- * Home page content: who ReleaseIQ is for, the four pillars, and what it connects to. Links from
+ * Home page content: who Release Steward is for, the four pillars, and what it connects to. Links from
  * here go to the public overview pages (/product/*, /solutions/*), never into the app.
  */
 
@@ -64,6 +64,6 @@ export const INTEGRATIONS: { id: IntegrationId; name: string; short: string; ico
   { id: "jira", name: "Jira", short: "Jira", icon: "flag", reads: "Issues, epics, sprints and fix versions, linked from branch names, titles and commits" },
   { id: "github", name: "GitHub", short: "GitHub", icon: "git", reads: "Pull requests, releases, commits, Actions runs and deployments, in real time" },
   { id: "aws", name: "AWS", short: "AWS", icon: "server", reads: "CodePipeline, CodeBuild and CodeDeploy runs matched to each change" },
-  { id: "servicenow", name: "ServiceNow", short: "ServiceNow", icon: "clock", reads: "Change requests, opened and updated from ReleaseIQ", soon: true },
+  { id: "servicenow", name: "ServiceNow", short: "ServiceNow", icon: "clock", reads: "Change requests, opened and updated from Release Steward", soon: true },
   { id: "entra", name: "Microsoft Entra", short: "Entra ID", icon: "users", reads: "Sign-in, identity checks for new team members, and welcome emails" },
 ];

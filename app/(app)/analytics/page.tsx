@@ -4,7 +4,7 @@ import { AnalyticsView } from "@/components/views/AnalyticsView";
 import { liveContext } from "@/lib/live/page";
 import { analytics, overview } from "@/lib/live/views";
 
-export const metadata = { title: "Analytics · ReleaseIQ" };
+export const metadata = { title: "Analytics · Release Steward" };
 export const dynamic = "force-dynamic";
 
 export default async function Page() {

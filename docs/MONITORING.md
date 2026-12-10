@@ -1,6 +1,6 @@
 # Monitoring and alerts
 
-ReleaseIQ watches itself and tells you when something needs attention, before a customer does. Everything runs inside the app (`lib/monitoring/`), with no third-party error service: error details stay in your own database.
+Release Steward watches itself and tells you when something needs attention, before a customer does. Everything runs inside the app (`lib/monitoring/`), with no third-party error service: error details stay in your own database.
 
 ## What it watches
 
@@ -38,7 +38,7 @@ Run `.\deploy\start.ps1`, then **Platform console → Monitoring → Send test a
 
 ## Set up the heartbeat (when the PC itself is off)
 
-The app can't tell you it's down when it isn't running. The heartbeat inverts that: ReleaseIQ pings an outside service every 5 minutes, and the service alerts you (email, SMS, Slack) when the pings stop. This covers the PC being off or asleep, Docker stopping, the app crashing, or the internet going down.
+The app can't tell you it's down when it isn't running. The heartbeat inverts that: Release Steward pings an outside service every 5 minutes, and the service alerts you (email, SMS, Slack) when the pings stop. This covers the PC being off or asleep, Docker stopping, the app crashing, or the internet going down.
 
 1. Create a free check at [Healthchecks.io](https://healthchecks.io) (or a Better Stack / UptimeRobot heartbeat). Set the period to 5 minutes and the grace time to 10.
 2. Put its ping URL in `.env.local`: `HEARTBEAT_URL=https://hc-ping.com/<uuid>`

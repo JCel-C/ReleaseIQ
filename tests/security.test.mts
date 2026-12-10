@@ -25,7 +25,7 @@ const FAKES: [string, string][] = [
   ["env-secret", `${"ANTHROPIC" + "_API_KEY"}=${x(40, "z")}`],
 ];
 
-test("the scanner finds every kind of credential ReleaseIQ handles", () => {
+test("the scanner finds every kind of credential Release Steward handles", () => {
   for (const [rule, line] of FAKES) {
     const f = scanText("src/example.ts", `const a = 1;\n${line}\n`);
     assert.equal(f.length, 1, `${rule}: ${line.slice(0, 30)}`);

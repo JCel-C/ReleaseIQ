@@ -58,7 +58,7 @@ function timelineFor(status: ReleaseStatus, owner: Person, created: string): Tim
     { at: created, kind: "created", title: "Release candidate created", actor: owner.name, detail: "Cut from main via release pipeline" },
     { at: created, kind: "build", title: "Build & unit tests completed", detail: "GitHub Actions · 11m 42s" },
     { at: created, kind: "scan", title: "Security scan finished", detail: "Snyk, CodeQL, Trivy" },
-    { at: created, kind: "ai", title: "ReleaseIQ risk analysis generated", actor: "ReleaseIQ AI" },
+    { at: created, kind: "ai", title: "Release Steward risk analysis generated", actor: "Steward" },
   ];
   if (status === "Blocked") t.push({ at: "Nov 27, 09:42", kind: "approval", title: "Rejected by Security", actor: "Security Lead", detail: "Critical CVE must be patched before prod." });
   if (status === "Approved" || status === "Deployed" || status === "Rolled back") t.push({ at: "Nov 27, 16:30", kind: "approval", title: "All approvals granted", actor: "CAB" });

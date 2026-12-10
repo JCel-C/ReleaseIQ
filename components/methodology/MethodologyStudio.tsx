@@ -75,7 +75,7 @@ export function MethodologyStudio({ custom, templates, catalog, admin, limit, pl
           {custom.length === 0 ? (
             <div className="rounded-lg border border-dashed border-slate-300 px-5 py-8 text-center">
               <Icon name="layers" className="mx-auto h-6 w-6 text-slate-400" />
-              <p className="mx-auto mt-2 max-w-xl text-[13px] text-slate-600">Most organisations deliver their own way. Describe yours (practices, stage gates such as SIT, UAT and CAB, the roles that must sign off, and the policies that apply) and ReleaseIQ checks every change against it.</p>
+              <p className="mx-auto mt-2 max-w-xl text-[13px] text-slate-600">Most organisations deliver their own way. Describe yours (practices, stage gates such as SIT, UAT and CAB, the roles that must sign off, and the policies that apply) and Release Steward checks every change against it.</p>
               {admin && (
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   <Button variant="primary" icon="plus" onClick={() => setEditing({ draft: emptyDraft(), existing: false, source: "builder" })}>Build from scratch</Button>
@@ -295,7 +295,7 @@ function Builder({ initial, existing, source, catalog, templates, onClose }: { i
             <>
               <section className="grid gap-3 sm:grid-cols-2">
                 <Field l="Name" errors={errFor("name")}><input value={draft.name ?? ""} onChange={(e) => set({ name: e.target.value, ...(existing || draft.id ? {} : {}) })} onBlur={() => !existing && !draft.id && draft.name && set({ id: slugify(draft.name) })} placeholder="Contoso Delivery Framework" className={input} /></Field>
-                <Field l="Id (used in .releaseiq.yml)" errors={errFor("id")}><input value={draft.id ?? ""} onChange={(e) => set({ id: e.target.value.toLowerCase() })} disabled={existing} placeholder="contoso-delivery" className={cn(input, "font-mono", existing && "bg-slate-50")} /></Field>
+                <Field l="Id (used in .releasesteward.yml)" errors={errFor("id")}><input value={draft.id ?? ""} onChange={(e) => set({ id: e.target.value.toLowerCase() })} disabled={existing} placeholder="contoso-delivery" className={cn(input, "font-mono", existing && "bg-slate-50")} /></Field>
                 <Field l="Short name" errors={errFor("short")}><input value={draft.short ?? ""} onChange={(e) => set({ short: e.target.value })} placeholder="CDF" className={input} /></Field>
                 <Field l="Summary" errors={errFor("summary")}><input value={draft.summary ?? ""} onChange={(e) => set({ summary: e.target.value })} placeholder="How we deliver, in one sentence" className={input} /></Field>
               </section>
@@ -311,7 +311,7 @@ function Builder({ initial, existing, source, catalog, templates, onClose }: { i
                 <Button icon="plus" onClick={() => set({ gates: [...draft.gates, { id: uniqueId("gate", draft.gates.map((x) => x.id)), name: `Gate ${draft.gates.length + 1}`, requires: { approvals: [] } }] })}>Add gate</Button>
               </Section>
 
-              <Section title="Always requires sign-off from" hint="ReleaseIQ requests these approvals for every change in repositories that follow this methodology.">
+              <Section title="Always requires sign-off from" hint="Release Steward requests these approvals for every change in repositories that follow this methodology.">
                 <Chips options={catalog.roles} value={draft.requiredApprovals} onChange={(r) => set({ requiredApprovals: r })} />
               </Section>
 

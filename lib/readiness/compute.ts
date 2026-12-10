@@ -4,7 +4,7 @@ import type { ChangeLink, PlanItem, PlanSummary, Readiness, ReadinessReason, Ver
  * Release readiness for one sprint, fix version or iteration. Pure and deterministic: everything it
  * needs (items, their linked changes and today's date) is passed in.
  *
- *   Not ready  a linked change is blocked by a policy gate, ReleaseIQ recommends blocking it, its tests
+ *   Not ready  a linked change is blocked by a policy gate, Release Steward recommends blocking it, its tests
  *              fail, or the plan has ended with work still open
  *   At risk    approvals are pending, a gate needs action, a change is high risk or should be delayed,
  *              or open work is left with two days or less to go
@@ -60,12 +60,12 @@ export function assessReadiness(input: { plan: PlanSummary; items: PlanItem[]; r
   const labels = (cs: ChangeLink[]) => cs.map((c) => c.label);
 
   if (blocked.length) add("blocker", `${plural(blocked.length, "change")} blocked by a policy gate: ${list(labels(blocked))}.`, labels(blocked));
-  if (blockRec.length) add("blocker", `ReleaseIQ recommends blocking ${list(labels(blockRec))}.`, labels(blockRec));
+  if (blockRec.length) add("blocker", `Release Steward recommends blocking ${list(labels(blockRec))}.`, labels(blockRec));
   if (failing.length) add("blocker", `Failing tests in ${list(labels(failing))}.`, labels(failing));
   if (plan.state !== "closed" && daysLeft !== null && daysLeft < 0 && open.length)
     add("blocker", `${plan.kind === "version" ? "The release date" : "The end date"} passed ${plural(-daysLeft, "day")} ago with ${plural(open.length, "item")} not done.`, open.map((i) => i.label));
 
-  if (delayRec.length) add("warning", `ReleaseIQ recommends delaying ${list(labels(delayRec))}.`, labels(delayRec));
+  if (delayRec.length) add("warning", `Release Steward recommends delaying ${list(labels(delayRec))}.`, labels(delayRec));
   if (pendingApprovals) add("warning", `${plural(pendingApprovals, "approval")} still pending.`, labels(gated.filter((c) => c.pendingApprovals)));
   if (needsAction.length) add("warning", `${plural(needsAction.length, "change")} ${needsAction.length === 1 ? "needs" : "need"} action before the gate passes: ${list(labels(needsAction))}.`, labels(needsAction));
   if (highRisk.length) add("warning", `${plural(highRisk.length, "high-risk change")} still open: ${list(labels(highRisk))}.`, labels(highRisk));
@@ -83,7 +83,7 @@ export function assessReadiness(input: { plan: PlanSummary; items: PlanItem[]; r
   const what = plan.kind === "version" ? "This version" : plan.kind === "sprint" ? "This sprint" : "This iteration";
   const summary =
     verdict === "Done" ? `${what} is ${plan.kind === "version" ? "released" : "closed"}: ${done} of ${plural(items.length, "item")} done.`
-    : verdict === "No items" ? `${what} has no work items in ReleaseIQ yet. Refresh to list them from the tracker.`
+    : verdict === "No items" ? `${what} has no work items in Release Steward yet. Refresh to list them from the tracker.`
     : verdict === "Not ready" ? `${what} is not ready: ${reasons.filter((r) => r.severity === "blocker").length} blocking issue${reasons.filter((r) => r.severity === "blocker").length === 1 ? "" : "s"}, ${pct}% of items done.`
     : verdict === "At risk" ? `${what} is at risk: ${reasons.filter((r) => r.severity === "warning").length} thing${reasons.filter((r) => r.severity === "warning").length === 1 ? "" : "s"} to resolve, ${pct}% of items done.`
     : `${what} is ready as far as its linked changes go: no blocked gates, pending approvals or failing tests; ${pct}% of items done.`;

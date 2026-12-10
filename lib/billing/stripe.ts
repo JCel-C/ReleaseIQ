@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
- * A small Stripe REST client (no SDK, like the rest of ReleaseIQ's integrations) plus webhook
+ * A small Stripe REST client (no SDK, like the rest of Release Steward's integrations) plus webhook
  * signature verification. Encoding and verification are pure; calls take an injectable fetch.
  *
  *  STRIPE_SECRET_KEY        sk_live_… / sk_test_… (or a restricted key with the same permissions)

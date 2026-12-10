@@ -1,16 +1,16 @@
 # Incident response plan
 
-For anything that threatens the confidentiality, integrity or availability of customer data or of the ReleaseIQ service: a leaked secret, an account taken over, data exposed to the wrong organisation, a vulnerability being exploited, a lost or stolen machine, or an outage.
+For anything that threatens the confidentiality, integrity or availability of customer data or of the Release Steward service: a leaked secret, an account taken over, data exposed to the wrong organisation, a vulnerability being exploited, a lost or stolen machine, or an outage.
 
 **Promise to customers (DPA §8):** notify affected customers **without undue delay and within 48 hours** of becoming aware of a breach affecting their personal information, then keep them updated.
 
 ## Roles
 
-ReleaseIQ is run by a small team, so one person may hold several roles. Fill in the names and keep this table current (it's reviewed with access every quarter).
+Release Steward is run by a small team, so one person may hold several roles. Fill in the names and keep this table current (it's reviewed with access every quarter).
 
 | Role | Who | Responsibilities |
 |---|---|---|
-| Incident lead | _owner of the ReleaseIQ service_ | Declares the incident, decides, keeps the timeline |
+| Incident lead | _owner of the Release Steward service_ | Declares the incident, decides, keeps the timeline |
 | Technical responder | _incident lead or engineer_ | Investigates, contains, fixes, restores |
 | Communications | _incident lead_ | Customers, regulator, status updates |
 | Legal / privacy adviser | _external counsel_ | Notification duties (POPIA, GDPR), wording |
@@ -54,14 +54,14 @@ Rotate first, investigate second. Secrets live only in `.env.local` (and the pas
 | `STRIPE_SECRET_KEY` | Stripe → Developers → API keys → roll key; update; restart | None |
 | `STRIPE_WEBHOOK_SECRET` | Stripe → Webhooks → endpoint → roll secret; update; restart | None |
 | `ALERT_WEBHOOK_URL` / `HEARTBEAT_URL` | Regenerate in Slack/Teams/Discord or Healthchecks.io | None |
-| A customer's connector token | Ask the customer to revoke it at the provider; they reconnect in ReleaseIQ | Their syncs pause until reconnected |
+| A customer's connector token | Ask the customer to revoke it at the provider; they reconnect in Release Steward | Their syncs pause until reconnected |
 
 If it was pushed to GitHub, GitHub push protection normally blocks it. If it got through, rotating is what matters: removing it from history doesn't un-leak it.
 
 ### An account taken over
 
-- **A customer's member:** the organisation's admin removes the person (Team), or ReleaseIQ resets their MFA (Platform console). Ask the customer to secure the GitHub or Microsoft account itself. Review that organisation's audit log for the window.
-- **A platform admin:** remove them from `PLATFORM_ADMINS`, restart, rotate every secret they could see, review the audit log for `ReleaseIQ (…)` actions.
+- **A customer's member:** the organisation's admin removes the person (Team), or Release Steward resets their MFA (Platform console). Ask the customer to secure the GitHub or Microsoft account itself. Review that organisation's audit log for the window.
+- **A platform admin:** remove them from `PLATFORM_ADMINS`, restart, rotate every secret they could see, review the audit log for `Release Steward (…)` actions.
 
 ### Data visible to the wrong organisation
 
@@ -81,7 +81,7 @@ Run Deploy → `status` and `check` (or the VM's Run command in the Azure portal
 
 ## Customer notification template
 
-> **Subject: Security incident affecting your ReleaseIQ organisation**
+> **Subject: Security incident affecting your Release Steward organisation**
 >
 > On [date, time UTC] we became aware that [what happened, in plain words]. It affected [which data: e.g. pull request titles and approval records] for [time window]. [Personal information involved: e.g. GitHub usernames and email addresses of commit authors / none.]
 >

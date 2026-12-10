@@ -1,6 +1,6 @@
-name: ReleaseIQ review
+name: Steward review
 
-# ReleaseIQ reviews its own pull requests: risk score, recommendation, conditions and the
+# Release Steward reviews its own pull requests: risk score, recommendation, conditions and the
 # full audit report, posted as one PR comment that's updated on every push. The executive brief,
 # CAB packet, email summary and audit evidence pack are attached to the run as an artifact.
 on:

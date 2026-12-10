@@ -34,7 +34,7 @@ const ERRORS: Record<string, string> = {
   access_denied: "You cancelled the GitHub authorization.",
   invalid_state: "The sign-in link expired or was tampered with. Please try again.",
   not_configured: "GitHub OAuth isn't configured on this server yet.",
-  app_not_configured: "The ReleaseIQ GitHub App isn't set up on this server yet.",
+  app_not_configured: "The Release Steward GitHub App isn't set up on this server yet.",
   app_admin_only: "Only workspace admins can add the GitHub App.",
   app_not_yours: "GitHub says your account can't manage that installation.",
   app_relogin: "Log out, log in with GitHub again, then add the GitHub App.",
@@ -78,7 +78,7 @@ export function ConnectView({ owner }: { owner: string }) {
       const moved = Number(p.get("moved") ?? 0);
       flash({ kind: "success", text: `GitHub App added on ${p.get("account")}. Pick its repositories below.${moved ? ` ${moved} connected repositor${moved === 1 ? "y is" : "ies are"} now read through the app.` : ""}` });
     }
-    if (p.get("app") === "requested") flash({ kind: "success", text: "Request sent. An owner of that GitHub organisation needs to approve the ReleaseIQ app." });
+    if (p.get("app") === "requested") flash({ kind: "success", text: "Request sent. An owner of that GitHub organisation needs to approve the Release Steward app." });
     if (err || p.get("connected") || p.get("app")) window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
@@ -192,7 +192,7 @@ export function ConnectView({ owner }: { owner: string }) {
         crumbs={[{ label: owner, href: "/dashboard" }, { label: "Integrations" }, { label: "Connect repository" }]}
         icon="git"
         title="Connect repository"
-        subtitle="Import pull requests, commits and releases from GitHub. ReleaseIQ scores every release from this data."
+        subtitle="Import pull requests, commits and releases from GitHub. Release Steward scores every release from this data."
         actions={
           me?.user ? (
             <div className="flex items-center gap-2">
@@ -225,7 +225,7 @@ export function ConnectView({ owner }: { owner: string }) {
               <CardHeader
                 icon="search"
                 title="Select repositories"
-                description={repos ? (app?.app.configured ? `${repos.length} repositories the ReleaseIQ GitHub App can read` : `${repos.length} repositories you can access on GitHub`) : "Loading from GitHub…"}
+                description={repos ? (app?.app.configured ? `${repos.length} repositories the Release Steward GitHub App can read` : `${repos.length} repositories you can access on GitHub`) : "Loading from GitHub…"}
                 action={<button onClick={loadRepos} className="text-slate-400 hover:text-slate-700" aria-label="Refresh"><Icon name="refresh" /></button>}
               />
               <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3">
@@ -248,7 +248,7 @@ export function ConnectView({ owner }: { owner: string }) {
                 {loadError && <li className="px-4 py-6 text-center text-[13px] text-red-600">{loadError}</li>}
                 {repos && !loadError && filtered.length === 0 && (
                   <li className="px-4 py-8 text-center text-[13px] text-slate-500">
-                    {app?.app.configured && repos.length === 0 ? "Add the ReleaseIQ GitHub App above, on the repositories you want to govern. They'll appear here." : "No repositories match."}
+                    {app?.app.configured && repos.length === 0 ? "Add the Release Steward GitHub App above, on the repositories you want to govern. They'll appear here." : "No repositories match."}
                   </li>
                 )}
                 {filtered.map((r) => {
@@ -294,14 +294,14 @@ export function ConnectView({ owner }: { owner: string }) {
               <CardHeader
                 icon="database"
                 title="Connected repositories"
-                description="Imported data is stored in the local ReleaseIQ database"
+                description="Imported data is stored in the local Release Steward database"
                 action={connected.length > 0 && <Button icon="download" onClick={importAll} disabled={Object.values(importing).some(Boolean)}>Import all</Button>}
               />
               {connected.length === 0 ? (
                 <div className="flex flex-col items-center px-6 py-14 text-center">
                   <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-azure-50 text-azure-600"><Icon name="git" className="h-6 w-6" /></span>
                   <h4 className="mt-3 text-[14px] font-semibold text-slate-900">No repositories connected yet</h4>
-                  <p className="mt-1 max-w-sm text-[13px] text-slate-500">Select repositories on the left. ReleaseIQ imports their pull requests, commits and releases and starts scoring release risk.</p>
+                  <p className="mt-1 max-w-sm text-[13px] text-slate-500">Select repositories on the left. Release Steward imports their pull requests, commits and releases and starts scoring release risk.</p>
                 </div>
               ) : (
                 <ul className="divide-y divide-slate-100">
@@ -338,10 +338,10 @@ export function ConnectView({ owner }: { owner: string }) {
   );
 }
 
-/** The GitHub App: where ReleaseIQ gets read-only access to an organisation's chosen repositories. */
+/** The GitHub App: where Release Steward gets read-only access to an organisation's chosen repositories. */
 function GitHubAppCard({ state, onChange, onError }: { state: AppState; onChange: () => void; onError: (text: string) => void }) {
   const forget = async (id: number, account: string) => {
-    if (!window.confirm(`Stop using the GitHub App installation on ${account} in ReleaseIQ? Repositories on ${account} stop syncing. To remove the app from GitHub as well, use "Manage on GitHub".`)) return;
+    if (!window.confirm(`Stop using the GitHub App installation on ${account} in Release Steward? Repositories on ${account} stop syncing. To remove the app from GitHub as well, use "Manage on GitHub".`)) return;
     try {
       await api(`/api/github/installations/${id}`, { method: "DELETE" });
       onChange();
@@ -353,14 +353,14 @@ function GitHubAppCard({ state, onChange, onError }: { state: AppState; onChange
     <Card>
       <CardHeader
         icon="shield"
-        title="ReleaseIQ GitHub App"
+        title="Release Steward GitHub App"
         description="Read-only access to the repositories your GitHub organisation chooses. Tokens belong to the organisation and expire after an hour."
         action={<a href={state.app.installPath}><Button variant="primary" icon="plus">{state.installations.length ? "Add another organisation" : "Add the GitHub App"}</Button></a>}
       />
       <div className="space-y-3 px-5 pb-5">
         {state.installations.length === 0 ? (
           <p className="text-[13px] text-slate-600">
-            Add the app to your GitHub organisation (or your own account) and choose which repositories ReleaseIQ may read. It asks for read access to code, pull requests, Actions and deployments, and nothing else. A GitHub organisation owner may need to approve it.
+            Add the app to your GitHub organisation (or your own account) and choose which repositories Release Steward may read. It asks for read access to code, pull requests, Actions and deployments, and nothing else. A GitHub organisation owner may need to approve it.
           </p>
         ) : (
           <ul className="divide-y divide-slate-100 rounded-xl ring-1 ring-slate-200">
@@ -393,8 +393,8 @@ function GitHubAppCard({ state, onChange, onError }: { state: AppState; onChange
 
 function Stepper({ step }: { step: number }) {
   const steps = [
-    { n: 1, title: "Authenticate with GitHub", desc: "Log in, then choose what ReleaseIQ may read" },
-    { n: 2, title: "Select repositories", desc: "Choose what ReleaseIQ governs" },
+    { n: 1, title: "Authenticate with GitHub", desc: "Log in, then choose what Release Steward may read" },
+    { n: 2, title: "Select repositories", desc: "Choose what Release Steward governs" },
     { n: 3, title: "Import data", desc: "PRs, commits and releases" },
   ];
   return (
@@ -433,19 +433,19 @@ function SignInCard() {
         <div className="p-8">
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-white"><GithubMark className="h-6 w-6" /></span>
           <h2 className="mt-4 text-[20px] font-semibold tracking-tight text-slate-900">Connect your GitHub account</h2>
-          <p className="mt-1.5 max-w-md text-[14px] leading-relaxed text-slate-600">ReleaseIQ reads pull requests, commits and releases to score release risk before code reaches production.</p>
+          <p className="mt-1.5 max-w-md text-[14px] leading-relaxed text-slate-600">Release Steward reads pull requests, commits and releases to score release risk before code reaches production.</p>
           <a href="/api/auth/github/login" className="mt-5 inline-flex h-10 items-center gap-2 rounded-md bg-slate-900 px-4 text-[14px] font-medium text-white shadow-sm hover:bg-slate-800">
             <GithubMark className="h-4 w-4" /> Continue with GitHub
           </a>
           <p className="mt-3 text-[11px] text-slate-400">You'll be redirected to github.com to approve access.</p>
         </div>
         <div className="border-t border-slate-100 bg-slate-50/70 p-8 md:border-l md:border-t-0">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">What ReleaseIQ can access</div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">What Release Steward can access</div>
           <ul className="mt-3 space-y-3 text-[13px]">
             {[
               { icon: "git" as const, t: "Read repositories", d: "Pull requests, commits, releases and branch metadata" },
-              { icon: "shield" as const, t: "Read-only governance", d: "ReleaseIQ never pushes code or changes your repositories" },
-              { icon: "database" as const, t: "Stored locally, encrypted", d: "Data stays in your ReleaseIQ database; tokens are AES-256-GCM encrypted" },
+              { icon: "shield" as const, t: "Read-only governance", d: "Release Steward never pushes code or changes your repositories" },
+              { icon: "database" as const, t: "Stored locally, encrypted", d: "Data stays in your Release Steward database; tokens are AES-256-GCM encrypted" },
               { icon: "x" as const, t: "Revoke any time", d: "Disconnect here or in GitHub → Settings → Applications" },
             ].map((x) => (
               <li key={x.t} className="flex gap-3">

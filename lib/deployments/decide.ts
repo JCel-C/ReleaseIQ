@@ -1,5 +1,5 @@
 /**
- * What ReleaseIQ answers when a GitHub environment asks whether a deployment may go ahead.
+ * What Release Steward answers when a GitHub environment asks whether a deployment may go ahead.
  * Pure and deterministic: the matched change's gate, the workspace's settings and the clock are passed in.
  *
  *   gate Compliant      approve (all policies pass and the required approvals are in)
@@ -21,7 +21,7 @@ export const DEFAULT_PROTECTION: ProtectionSettings = { enabled: false, environm
 export interface MatchedChange {
   label: string; // "v2.4.0" / "PR #42"
   repository: string;
-  url: string; // Release Details on ReleaseIQ
+  url: string; // Release Details on Release Steward
   gate: "Compliant" | "Needs action" | "Blocked";
   riskScore: number;
   riskLevel: string;
@@ -36,7 +36,7 @@ export interface DeploymentDecision {
   comment: string;
 }
 
-/** Minutes to wait for a sync to pick up a commit ReleaseIQ hasn't seen yet. */
+/** Minutes to wait for a sync to pick up a commit Release Steward hasn't seen yet. */
 export const UNKNOWN_GRACE_MINUTES = 10;
 const MAX_COMMENT = 1000; // GitHub allows 1024
 
@@ -49,21 +49,21 @@ export function protects(settings: ProtectionSettings, environment: string): boo
 
 export function decideDeployment(input: { settings: ProtectionSettings; environment: string; change: MatchedChange | null; waitedMinutes: number }): DeploymentDecision {
   const { settings, environment, change, waitedMinutes } = input;
-  if (!settings.enabled) return { state: "approved", comment: "ReleaseIQ deployment protection is turned off for this workspace, so ReleaseIQ doesn't hold deployments." };
-  if (!protects(settings, environment)) return { state: "approved", comment: `ReleaseIQ doesn't decide for the "${environment}" environment (it isn't in the workspace's protected environments).` };
+  if (!settings.enabled) return { state: "approved", comment: "Release Steward deployment protection is turned off for this workspace, so Release Steward doesn't hold deployments." };
+  if (!protects(settings, environment)) return { state: "approved", comment: `Release Steward doesn't decide for the "${environment}" environment (it isn't in the workspace's protected environments).` };
   const timedOut = waitedMinutes >= settings.maxWaitHours * 60;
 
   if (!change) {
-    if (waitedMinutes < UNKNOWN_GRACE_MINUTES) return { state: "waiting", comment: "ReleaseIQ hasn't seen this commit yet; waiting for the repository to sync." };
+    if (waitedMinutes < UNKNOWN_GRACE_MINUTES) return { state: "waiting", comment: "Release Steward hasn't seen this commit yet; waiting for the repository to sync." };
     return settings.unknownChanges === "approve"
-      ? { state: "approved", comment: "ReleaseIQ couldn't match this commit to a release or pull request it has assessed. The workspace allows unmatched deployments." }
-      : { state: "rejected", comment: "ReleaseIQ couldn't match this commit to a release or pull request it has assessed, so it can't confirm the change was approved. Deploy a release or the head of an assessed pull request, or ask an admin to allow unmatched deployments." };
+      ? { state: "approved", comment: "Release Steward couldn't match this commit to a release or pull request it has assessed. The workspace allows unmatched deployments." }
+      : { state: "rejected", comment: "Release Steward couldn't match this commit to a release or pull request it has assessed, so it can't confirm the change was approved. Deploy a release or the head of an assessed pull request, or ask an admin to allow unmatched deployments." };
   }
 
   const head = `${change.label} in ${change.repository}: risk ${change.riskScore}/100 (${change.riskLevel}), ${change.recommendation}.`;
-  if (change.gate === "Compliant") return { state: "approved", comment: clip(`ReleaseIQ approved: ${head} All policies pass and the required approvals are in. ${change.url}`) };
-  if (change.gate === "Blocked") return { state: "rejected", comment: clip(`ReleaseIQ blocked this deployment: ${head} Blocked by ${join(change.blocking)}. ${change.url}`) };
-  if (timedOut) return { state: "rejected", comment: clip(`ReleaseIQ rejected this deployment after waiting ${settings.maxWaitHours} hours: ${head} Still needed: ${join(change.pendingRoles.length ? change.pendingRoles.map((r) => `${r} approval`) : change.actions)}. Re-run the job once it's done. ${change.url}`) };
+  if (change.gate === "Compliant") return { state: "approved", comment: clip(`Steward approved: ${head} All policies pass and the required approvals are in. ${change.url}`) };
+  if (change.gate === "Blocked") return { state: "rejected", comment: clip(`Steward blocked this deployment: ${head} Blocked by ${join(change.blocking)}. ${change.url}`) };
+  if (timedOut) return { state: "rejected", comment: clip(`Steward rejected this deployment after waiting ${settings.maxWaitHours} hours: ${head} Still needed: ${join(change.pendingRoles.length ? change.pendingRoles.map((r) => `${r} approval`) : change.actions)}. Re-run the job once it's done. ${change.url}`) };
   return { state: "waiting", comment: clip(`Waiting for ${change.pendingRoles.length ? `approval from ${join(change.pendingRoles)}` : join(change.actions) || "the policy gate"}: ${head} ${change.url}`) };
 }
 

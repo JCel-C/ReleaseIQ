@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     const affected = handleInstallationEvent(getDb(), event, body as InstallationEvent);
     return Response.json({ ok: true, workspaces: affected.length });
   }
-  // GitHub App: an environment's deployment waits for ReleaseIQ (custom deployment protection rule).
+  // GitHub App: an environment's deployment waits for Release Steward (custom deployment protection rule).
   if (event === "deployment_protection_rule") {
     const db = getDb();
     const r = await handleProtectionRule(db, body as ProtectionRuleEvent);

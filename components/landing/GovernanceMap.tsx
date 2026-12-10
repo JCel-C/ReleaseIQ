@@ -13,9 +13,9 @@ const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(pre
 /**
  * The hero diagram, live. Every tool tile looks the same; the ones that matter to the current
  * selection get a blue tint and data flowing along their line.
- * leaders at the top, the ReleaseIQ governance layer in the middle, the
+ * leaders at the top, the Release Steward governance layer in the middle, the
  * tools it reads at the bottom. Pick a role to see what it gets, a pillar to see how it works, or a
- * tool to see what ReleaseIQ reads from it. Until someone interacts it tours the roles by itself.
+ * tool to see what Release Steward reads from it. Until someone interacts it tours the roles by itself.
  * Links like /#role-ciso and /#pillar-audit (from the top menus) open the matching view.
  */
 export function GovernanceMap() {
@@ -105,7 +105,7 @@ export function GovernanceMap() {
 
       <Flow className="mx-auto h-9 w-6" lit />
 
-      {/* ReleaseIQ */}
+      {/* Release Steward */}
       <div
         ref={layer}
         onMouseMove={onMove}
@@ -114,7 +114,7 @@ export function GovernanceMap() {
         <span aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rotate-12 bg-gradient-to-br from-azure-400/40 to-transparent blur-xl" />
         <div className="relative flex items-center justify-center gap-2.5">
           <Logo className="h-8 w-8" />
-          <span className="text-[22px] font-bold tracking-tight">ReleaseIQ</span>
+          <span className="text-[22px] font-bold tracking-tight">Release Steward</span>
         </div>
         <p className="relative text-center text-[14px] text-white/80">Release governance layer</p>
         <div role="tablist" aria-label="How it works" className="relative mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
@@ -172,7 +172,7 @@ export function GovernanceMap() {
         {tool ? (
           <div key={`t-${tool.id}`} className="riq-page">
             <p className="text-[11.5px] font-semibold uppercase tracking-wider text-azure-700">{tool.name}{tool.soon ? " · coming soon" : ""}</p>
-            <p className="mt-1 text-[14px] text-slate-700"><span className="font-semibold text-slate-900">What ReleaseIQ reads: </span>{tool.reads}.</p>
+            <p className="mt-1 text-[14px] text-slate-700"><span className="font-semibold text-slate-900">What Release Steward reads: </span>{tool.reads}.</p>
             <p className="mt-1 text-[12.5px] text-slate-500">Read-only by default. Tokens are encrypted and never shown again.</p>
           </div>
         ) : p ? (
@@ -192,7 +192,7 @@ export function GovernanceMap() {
               {r.gets.map((x) => <li key={x} className="flex gap-2 text-[13px] text-slate-600"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-iq-600" />{x}</li>)}
             </ul>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-              <Link href={`/solutions/${r.id}`} className="group inline-flex items-center gap-1 text-[13px] font-semibold text-azure-700 hover:text-azure-800">ReleaseIQ for the {r.title}<Icon name="arrowRight" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></Link>
+              <Link href={`/solutions/${r.id}`} className="group inline-flex items-center gap-1 text-[13px] font-semibold text-azure-700 hover:text-azure-800">Release Steward for the {r.title}<Icon name="arrowRight" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></Link>
               <RequestDemoButton source={`map-${r.id}`} role={r.demoRole} size="sm" label={`Book a ${r.title} walkthrough`} className="h-8 px-3 text-[12.5px]" />
             </div>
           </div>

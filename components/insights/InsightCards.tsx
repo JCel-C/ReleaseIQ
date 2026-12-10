@@ -26,7 +26,7 @@ export function MethodologyCard({ conformance, source, admin }: { conformance: C
         <CardHeader icon="layers" title="Delivery methodology" description="Not set for this repository" />
         <p className="px-5 pb-5 text-[13px] text-slate-600">
           Pick the team&apos;s methodology (Scrum, Kanban, TDD, Waterfall…) to check each change against its practices.{" "}
-          {admin ? <Link href="/methodologies" className="font-medium text-azure-700 hover:underline">Choose one</Link> : <>A workspace admin can choose one on the <Link href="/methodologies" className="font-medium text-azure-700 hover:underline">Methodologies</Link> page.</>} You can also declare <code className="rounded bg-slate-100 px-1 font-mono text-[12px]">methodology: scrum</code> in the repository&apos;s .releaseiq.yml.
+          {admin ? <Link href="/methodologies" className="font-medium text-azure-700 hover:underline">Choose one</Link> : <>A workspace admin can choose one on the <Link href="/methodologies" className="font-medium text-azure-700 hover:underline">Methodologies</Link> page.</>} You can also declare <code className="rounded bg-slate-100 px-1 font-mono text-[12px]">methodology: scrum</code> in the repository&apos;s .releasesteward.yml.
         </p>
       </Card>
     );
@@ -89,7 +89,7 @@ export function DowntimeCard({ estimate, admin }: { estimate: DowntimeEstimate |
     return (
       <Card>
         <CardHeader icon="target" title="Cost of failure" description="Needs the service in the dependency graph" />
-        <p className="px-5 pb-5 text-[13px] text-slate-600">This repository isn&apos;t in the dependency graph yet. Re-import it, or declare it in a .releaseiq.yml, to estimate what a failure would cost.</p>
+        <p className="px-5 pb-5 text-[13px] text-slate-600">This repository isn&apos;t in the dependency graph yet. Re-import it, or declare it in a .releasesteward.yml, to estimate what a failure would cost.</p>
       </Card>
     );
   const e = estimate;

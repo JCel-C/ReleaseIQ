@@ -42,13 +42,13 @@ export interface ExportResult {
   counts: Record<string, number>;
 }
 
-const README = (org: Organization, at: string, counts: Record<string, number>) => `ReleaseIQ data export
+const README = (org: Organization, at: string, counts: Record<string, number>) => `Release Steward data export
 =====================
 
 Organisation: ${org.name} (${org.slug})
 Created:      ${at}
 
-This archive holds all of your organisation's data in ReleaseIQ:
+This archive holds all of your organisation's data in Release Steward:
 
   data/<table>.json   one file per kind of record, as stored (JSON arrays; dates are UTC ISO 8601;
                       some columns hold JSON text, e.g. labels, settings, assessment signals)
@@ -67,7 +67,7 @@ const csvCell = (v: unknown) => {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-/** Everything the organisation has in ReleaseIQ, as a ZIP. */
+/** Everything the organisation has in Release Steward, as a ZIP. */
 export function exportOrganisation(db: DatabaseSync, ownerId: number, actor: string, o: { now?: Date } = {}): ExportResult {
   const org = orgOf(db, ownerId);
   if (!org) throw new PrivacyError("Organisation not found", 404);
@@ -91,7 +91,7 @@ export function exportOrganisation(db: DatabaseSync, ownerId: number, actor: str
   files.push({ path: "manifest.json", data: enc.encode(`${JSON.stringify(manifest, null, 2)}\n`) });
   const zip = createZip(files, at);
   audit(db, { userId: ownerId, actor, action: "organisation.exported", subject: org.name, summary: `Downloaded all of the organisation's data (${Object.values(counts).reduce((a, b) => a + b, 0).toLocaleString("en-GB")} records)`, details: { sha256: sha256(zip), bytes: zip.length } });
-  return { filename: `releaseiq-${org.slug}-${at.slice(0, 10)}.zip`, zip, counts };
+  return { filename: `releasesteward-${org.slug}-${at.slice(0, 10)}.zip`, zip, counts };
 }
 
 // ------------------------------------------------------------------ deletion requests
@@ -133,7 +133,7 @@ async function setRenewal(db: DatabaseSync, orgId: number, cancel: boolean, o: S
 }
 
 /**
- * Schedule the organisation's deletion. The owner must type the organisation's name. ReleaseIQ
+ * Schedule the organisation's deletion. The owner must type the organisation's name. Release Steward
  * (platform admins) can choose a shorter grace period, e.g. 0 when a contract has ended.
  */
 export async function requestDeletion(db: DatabaseSync, ownerId: number, actor: string, input: { confirmName?: unknown; graceDays?: number; byPlatform?: boolean }, o: StripeOpts & { now?: Date } = {}): Promise<DeletionRow & { warning: string | null }> {
@@ -146,7 +146,7 @@ export async function requestDeletion(db: DatabaseSync, ownerId: number, actor: 
   const after = new Date(now.getTime() + days * 86400_000).toISOString();
   const id = Number(db.prepare(`INSERT INTO org_deletions (org_id, owner_user_id, org_name, requested_by, requested_at, delete_after) VALUES (?, ?, ?, ?, ?, ?)`).run(org.id, ownerId, org.name, actor, now.toISOString(), after).lastInsertRowid);
   const warning = await setRenewal(db, org.id, true, o);
-  const who = input.byPlatform ? `ReleaseIQ (${actor})` : actor;
+  const who = input.byPlatform ? `Release Steward (${actor})` : actor;
   audit(db, { userId: ownerId, actor: who, action: "organisation.deletion_requested", subject: org.name, summary: days ? `Scheduled the organisation and all its data for deletion on ${fmt(after)}` : "Scheduled the organisation and all its data for deletion now", details: { deletionId: id, deleteAfter: after, graceDays: days, ...(warning ? { warning } : {}) } });
   changed(ownerId, "Organisation scheduled for deletion");
   void sendAlert(db, { key: `deletion:${org.id}`, title: `Deletion requested: ${org.name}`, text: `${who} scheduled ${org.name} for deletion on ${fmt(after)}.${warning ? ` ${warning}` : ""}`, severity: "info", url: consoleUrl() });
@@ -158,7 +158,7 @@ export async function cancelDeletion(db: DatabaseSync, ownerId: number, actor: s
   if (!d) throw new PrivacyError("There's no deletion to cancel", 404);
   db.prepare(`UPDATE org_deletions SET cancelled_by = ?, cancelled_at = ? WHERE id = ?`).run(actor, (o.now ?? new Date()).toISOString(), d.id);
   const warning = await setRenewal(db, d.orgId, false, o);
-  audit(db, { userId: ownerId, actor: o.byPlatform ? `ReleaseIQ (${actor})` : actor, action: "organisation.deletion_cancelled", subject: d.orgName, summary: "Cancelled the organisation's deletion", details: { deletionId: d.id, ...(warning ? { warning } : {}) } });
+  audit(db, { userId: ownerId, actor: o.byPlatform ? `Release Steward (${actor})` : actor, action: "organisation.deletion_cancelled", subject: d.orgName, summary: "Cancelled the organisation's deletion", details: { deletionId: d.id, ...(warning ? { warning } : {}) } });
   changed(ownerId, "Organisation deletion cancelled");
   return { warning };
 }

@@ -10,5 +10,5 @@ type Ctx = { params: Promise<{ id: string }> };
 export const GET = withPlatformAdmin(async (user, _req: Request, { params }: Ctx) => {
   const owner = ownerOfOrg(getDb(), Number((await params).id));
   if (!owner) return error("Organisation not found", 404);
-  return privacyErrors(() => zipResponse(getDb(), owner, `ReleaseIQ (${user.login})`));
+  return privacyErrors(() => zipResponse(getDb(), owner, `Release Steward (${user.login})`));
 });

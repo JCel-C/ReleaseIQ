@@ -1,6 +1,6 @@
 # Pipelines (CI/CD)
 
-ReleaseIQ finds the CI/CD runs that built, tested and deployed every release and pull request, shows their stages and results and the environments the change reached, and can block a release whose pipeline didn't pass.
+Release Steward finds the CI/CD runs that built, tested and deployed every release and pull request, shows their stages and results and the environments the change reached, and can block a release whose pipeline didn't pass.
 
 ## How runs are matched
 
@@ -24,14 +24,14 @@ Statuses are normalised to passed, failed, running, cancelled or not run (for ex
 
 ### AWS: read-only IAM policy
 
-ReleaseIQ signs AWS requests itself (Signature Version 4, no SDK) against `https://{codepipeline|codebuild|codedeploy}.{region}.amazonaws.com`. Create a dedicated IAM user and attach:
+Release Steward signs AWS requests itself (Signature Version 4, no SDK) against `https://{codepipeline|codebuild|codedeploy}.{region}.amazonaws.com`. Create a dedicated IAM user and attach:
 
 ```json
 {
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "ReleaseIQReadPipelines",
+      "Sid": "ReleaseStewardReadPipelines",
       "Effect": "Allow",
       "Action": [
         "codepipeline:ListPipelines",
@@ -51,7 +51,7 @@ ReleaseIQ signs AWS requests itself (Signature Version 4, no SDK) against `https
 }
 ```
 
-The Connectors page shows the same policy with a copy button. ReleaseIQ cannot start, stop, change or approve anything with it. To limit it further, replace `"Resource": "*"` with the ARNs of the pipelines, projects and applications ReleaseIQ should see.
+The Connectors page shows the same policy with a copy button. Release Steward cannot start, stop, change or approve anything with it. To limit it further, replace `"Resource": "*"` with the ARNs of the pipelines, projects and applications Release Steward should see.
 
 ## Connectors (Inventory → Connectors → Pipelines, admins)
 
@@ -74,4 +74,4 @@ Secrets are encrypted with `SESSION_SECRET` and never returned by the API or wri
 
 Code: `lib/pipelines/types.ts` (pure), `sigv4.ts`, `providers.ts`, `store.ts`, `demo.ts`; `components/insights/PipelinesCard.tsx`; `components/connectors/PipelineConnectors.tsx`. Tests: `tests/pipelines.test.mts` (SigV4 against AWS's published example, every provider faked).
 
-Test results and coverage aren't read from pipeline runs; pipelines upload them to ReleaseIQ. See `docs/TEST_RESULTS.md`.
+Test results and coverage aren't read from pipeline runs; pipelines upload them to Release Steward. See `docs/TEST_RESULTS.md`.

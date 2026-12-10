@@ -8,7 +8,7 @@ import { awsRuns, awsTest, azureRuns, azureTest, githubRuns, gitlabRuns, gitlabT
 import { PROVIDER_NAME, summarize, type ChangePipelines, type PipelineProvider, type PipelineRun, type PipelineSummary, type Stage } from "./types";
 
 /**
- * CI/CD pipeline connectors and the cache of runs matched to the commits ReleaseIQ tracks.
+ * CI/CD pipeline connectors and the cache of runs matched to the commits Release Steward tracks.
  *
  *   GitHub Actions   always on for connected repositories (uses the GitHub sign-in, no connector)
  *   AWS              access key ID + secret access key (read-only IAM policy), region

@@ -43,7 +43,7 @@ export function UserMenu() {
           <div className="text-[12px] font-semibold text-navy-900">Demo user</div>
           <div className="text-[10px] text-slate-500">Contoso Bank · sample data</div>
         </div>
-        <a href={session.configured ? "/signin" : "/connect"} className="flex h-8 items-center gap-1.5 rounded-full bg-gradient-to-b from-azure-600 to-[#0a4fb0] px-3 text-[12px] font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
+        <a href={session.configured ? "/signin" : "/connect"} className="flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-b from-azure-600 to-[#0a4fb0] px-3 text-[12px] font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
           <Icon name="users" className="h-3.5 w-3.5" />
           Sign in
         </a>

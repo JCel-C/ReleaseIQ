@@ -11,7 +11,7 @@ type Props = { params: Promise<{ role: string }> };
 
 export async function generateMetadata({ params }: Props) {
   const r = ROLE_PAGES[(await params).role as RoleId];
-  return { title: r ? `${r.title} · ReleaseIQ` : "ReleaseIQ" };
+  return { title: r ? `${r.title} · Release Steward` : "Release Steward" };
 }
 
 /** Public overview for one leader: /solutions/cio, /cto, /ciso, /cro. */
@@ -50,10 +50,10 @@ export default async function Page({ params }: Props) {
           ))}
         </div>
       </Section>
-      <Section eyebrow="How ReleaseIQ helps" title="The parts of the platform you'll use most">
+      <Section eyebrow="How Release Steward helps" title="The parts of the platform you'll use most">
         <RelatedCards items={PILLARS.filter((p) => role.pillars.includes(p.id)).concat(PILLARS.filter((p) => !role.pillars.includes(p.id))).slice(0, 3).map((p) => ({ href: `/product/${p.id}`, icon: p.icon, title: p.title, text: p.headline }))} />
       </Section>
-      <Section eyebrow="Other leaders" title="ReleaseIQ for the rest of your leadership team">
+      <Section eyebrow="Other leaders" title="Release Steward for the rest of your leadership team">
         <RelatedCards items={ROLES.filter((r) => r.id !== id).map((r) => ({ href: `/solutions/${r.id}`, icon: r.icon, title: ROLE_PAGES[r.id].title, text: ROLE_PAGES[r.id].headline }))} />
       </Section>
       <ClosingCta title={`Book a ${role.title} walkthrough`} source={`solutions-${id}-cta`} />

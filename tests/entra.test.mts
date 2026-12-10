@@ -20,7 +20,7 @@ const jwt = (claims: Record<string, unknown>) => `${b64({ alg: "RS256", typ: "JW
 
 const people: Record<string, Record<string, unknown>> = {
   "thandi@contoso.com": { id: "oid-thandi", displayName: "Thandi Nkosi", mail: "thandi@contoso.com", userPrincipalName: "thandi@contoso.com", jobTitle: "Head of Security", department: "Risk", accountEnabled: true, userType: "Member" },
-  "releaseiq@contoso.com": { id: "oid-mailbox", displayName: "ReleaseIQ", mail: "releaseiq@contoso.com", userPrincipalName: "releaseiq@contoso.com", jobTitle: null, department: null, accountEnabled: true, userType: "Member" },
+  "releasesteward@contoso.com": { id: "oid-mailbox", displayName: "Release Steward", mail: "releasesteward@contoso.com", userPrincipalName: "releasesteward@contoso.com", jobTitle: null, department: null, accountEnabled: true, userType: "Member" },
   "gone@contoso.com": { id: "oid-gone", displayName: "Old Account", mail: "gone@contoso.com", userPrincipalName: "gone@contoso.com", jobTitle: null, department: null, accountEnabled: false, userType: "Member" },
   "pieter.alias@contoso.onmicrosoft.com": { id: "oid-pieter", displayName: "Pieter Botha", mail: "pieter@contoso.com", userPrincipalName: "pieter.alias@contoso.onmicrosoft.com", jobTitle: "CAB chair", department: null, accountEnabled: true, userType: "Member" },
 };
@@ -83,18 +83,18 @@ const owner = q.upsertUser(db, { id: 9001, login: "jcel", name: "Nodes & Notions
 const otherOwner = q.upsertUser(db, { id: 9002, login: "eve", name: null, email: null, avatar_url: "" });
 
 // ------------------------------------------------------------------ the email itself (pure)
-test("the welcome email names the role, explains what it approves and what ReleaseIQ is, and links to sign-in", () => {
+test("the welcome email names the role, explains what it approves and what Release Steward is, and links to sign-in", () => {
   const m = welcomeEmail({ name: "Thandi Nkosi", email: "thandi@contoso.com", roles: ["Security", "Change Advisory Board"], admin: false, workspace: "Nodes & Notions", addedBy: "jcel", signInUrl: `${APP}/api/auth/microsoft/start?ws=1&email=thandi%40contoso.com`, appUrl: APP });
-  assert.equal(m.subject, "You've been added to ReleaseIQ as Security and Change Advisory Board");
+  assert.equal(m.subject, "You've been added to Release Steward as Security and Change Advisory Board");
   assert.match(m.html, /Hi Thandi,/);
   assert.match(m.html, /Nodes &amp; Notions/, "escaped");
   assert.ok(m.html.includes(ROLE_DUTIES.Security) && m.html.includes(ROLE_DUTIES["Change Advisory Board"]));
-  assert.match(m.html, /What is ReleaseIQ\?/);
+  assert.match(m.html, /What is Release Steward\?/);
   assert.match(m.html, /scores the risk of every pull request and release/);
   assert.ok(m.html.includes(`href="${APP}/api/auth/microsoft/start?ws=1&amp;email=thandi%40contoso.com"`));
   assert.match(m.text, /Your role: Security and Change Advisory Board\./);
   const adm = welcomeEmail({ name: null, email: "a@b.co", roles: [], admin: true, workspace: "W", addedBy: "x", signInUrl: "#", appUrl: APP });
-  assert.equal(adm.subject, "You've been added to ReleaseIQ as team member (workspace admin)");
+  assert.equal(adm.subject, "You've been added to Release Steward as team member (workspace admin)");
   assert.match(adm.html, /Hi there,/);
   assert.match(adm.html, /connect repositories, change release policies and manage the team/);
 });
@@ -105,12 +105,12 @@ test("adding by work email needs Microsoft Entra set up first", async () => {
 });
 
 test("Entra settings are validated; the client secret is encrypted, never returned or audited", () => {
-  assert.throws(() => entra.saveEntraSettings(db, owner.id, "jcel", { tenant: "not a tenant", clientId: CLIENT, secret: "x", sender: "releaseiq@contoso.com" }), /tenant/);
-  assert.throws(() => entra.saveEntraSettings(db, owner.id, "jcel", { tenant: "contoso.com", clientId: "nope", secret: "x", sender: "releaseiq@contoso.com" }), /client\) ID/);
+  assert.throws(() => entra.saveEntraSettings(db, owner.id, "jcel", { tenant: "not a tenant", clientId: CLIENT, secret: "x", sender: "releasesteward@contoso.com" }), /tenant/);
+  assert.throws(() => entra.saveEntraSettings(db, owner.id, "jcel", { tenant: "contoso.com", clientId: "nope", secret: "x", sender: "releasesteward@contoso.com" }), /client\) ID/);
   assert.throws(() => entra.saveEntraSettings(db, owner.id, "jcel", { tenant: "contoso.com", clientId: CLIENT, secret: "x", sender: "nobody" }), /mailbox/);
-  assert.throws(() => entra.saveEntraSettings(db, owner.id, "jcel", { tenant: "contoso.com", clientId: CLIENT, sender: "releaseiq@contoso.com" }), /client secret/);
-  const s = entra.saveEntraSettings(db, owner.id, "jcel", { tenant: "Contoso.com", clientId: CLIENT.toUpperCase(), secret: "s3cret-value", sender: "ReleaseIQ@contoso.com" });
-  assert.deepEqual([s.tenant, s.clientId, s.sender, s.tenantId], ["contoso.com", CLIENT, "releaseiq@contoso.com", null]);
+  assert.throws(() => entra.saveEntraSettings(db, owner.id, "jcel", { tenant: "contoso.com", clientId: CLIENT, sender: "releasesteward@contoso.com" }), /client secret/);
+  const s = entra.saveEntraSettings(db, owner.id, "jcel", { tenant: "Contoso.com", clientId: CLIENT.toUpperCase(), secret: "s3cret-value", sender: "ReleaseSteward@Contoso.com" });
+  assert.deepEqual([s.tenant, s.clientId, s.sender, s.tenantId], ["contoso.com", CLIENT, "releasesteward@contoso.com", null]);
   assert.doesNotMatch(JSON.stringify(db.prepare("SELECT * FROM entra_settings").all()), /s3cret-value/);
   assert.doesNotMatch(JSON.stringify(entra.getEntraSettings(db, owner.id)), /s3cret|secret_enc/);
   assert.doesNotMatch(JSON.stringify(listAudit(db, { userId: owner.id, action: "settings.entra" })), /s3cret-value/);
@@ -120,9 +120,9 @@ test("Entra settings are validated; the client secret is encrypted, never return
 test("test connection: app-only token, learns the tenant ID, checks the sender mailbox, can send a test email", async () => {
   const t = await entra.testEntra(db, owner.id, "jcel@contoso.com");
   assert.equal(t.ok, true, t.detail);
-  assert.match(t.detail, new RegExp(`tenant ${TENANT}.*Sender: ReleaseIQ.*Test email sent to jcel@contoso.com`));
+  assert.match(t.detail, new RegExp(`tenant ${TENANT}.*Sender: Release Steward.*Test email sent to jcel@contoso.com`));
   assert.equal(entra.getEntraSettings(db, owner.id)!.tenantId, TENANT);
-  assert.deepEqual([sent[0].from, sent[0].to], ["releaseiq@contoso.com", "jcel@contoso.com"]);
+  assert.deepEqual([sent[0].from, sent[0].to], ["releasesteward@contoso.com", "jcel@contoso.com"]);
   secretOk = false;
   const bad = await entra.testEntra(db, owner.id);
   assert.equal(bad.ok, false);
@@ -152,8 +152,8 @@ test("adding by work email confirms the person in Entra and emails them their ro
   assert.deepEqual([m.entra!.displayName, m.entra!.jobTitle, m.entra!.enabled, m.entra!.guest], ["Thandi Nkosi", "Head of Security", true, false]);
   assert.ok(m.entra!.welcomeSentAt);
   assert.equal(sent.length, 1);
-  assert.deepEqual([sent[0].from, sent[0].to], ["releaseiq@contoso.com", "thandi@contoso.com"]);
-  assert.equal(sent[0].subject, "You've been added to ReleaseIQ as Security and Change Advisory Board");
+  assert.deepEqual([sent[0].from, sent[0].to], ["releasesteward@contoso.com", "thandi@contoso.com"]);
+  assert.equal(sent[0].subject, "You've been added to Release Steward as Security and Change Advisory Board");
   assert.match(sent[0].html, /Head|Thandi/);
   assert.ok(sent[0].html.includes(`${APP}/api/auth/microsoft/start?ws=${owner.id}&amp;email=thandi%40contoso.com`));
   const added = listAudit(db, { userId: owner.id, action: "team.member_added" })[0];
@@ -173,7 +173,7 @@ test("an alias resolves to the person's primary email; a failed email is recorde
   mailFails = false;
   const again = await entra.resendWelcome(db, owner.id, "jcel", r.member.id, APP);
   assert.equal(again.sent, true);
-  assert.equal(sent.at(-1)!.subject, "You've been added to ReleaseIQ as Change Advisory Board (workspace admin)");
+  assert.equal(sent.at(-1)!.subject, "You've been added to Release Steward as Change Advisory Board (workspace admin)");
   assert.equal(team.listTeam(db, owner.id).find((x) => x.id === r.member.id)!.entra!.welcomeError, null);
 });
 
@@ -188,7 +188,7 @@ const claims = (nonce: string, o: Record<string, unknown> = {}) => ({ aud: CLIEN
 const now = Date.parse("2026-12-02T10:01:00Z");
 
 test("sign-in starts at the workspace's own tenant and app, with the email as a hint", () => {
-  assert.throws(() => entra.beginMicrosoftSignIn(db, { email: "stranger@contoso.com" }, APP), /No ReleaseIQ team has added stranger@contoso\.com/);
+  assert.throws(() => entra.beginMicrosoftSignIn(db, { email: "stranger@contoso.com" }, APP), /No Release Steward team has added stranger@contoso\.com/);
   const { u, cookie } = begin();
   assert.equal(u.origin + u.pathname, `https://login.microsoftonline.com/${TENANT}/oauth2/v2.0/authorize`);
   assert.equal(u.searchParams.get("client_id"), CLIENT);
@@ -205,7 +205,7 @@ test("sign-in is refused unless it's the same Entra account, from the same tenan
   nextIdToken = claims(b.nonce, { tid: OTHER_TENANT, iss: `https://login.microsoftonline.com/${OTHER_TENANT}/v2.0` });
   await assert.rejects(entra.completeMicrosoftSignIn(db, { code: "good-code", state: b.state, cookie: b.cookie }, APP, now), /different organisation/);
   nextIdToken = claims(b.nonce, { oid: "oid-someone-else", preferred_username: "mallory@contoso.com" });
-  await assert.rejects(entra.completeMicrosoftSignIn(db, { code: "good-code", state: b.state, cookie: b.cookie }, APP, now), /mallory@contoso\.com isn't on this ReleaseIQ team/);
+  await assert.rejects(entra.completeMicrosoftSignIn(db, { code: "good-code", state: b.state, cookie: b.cookie }, APP, now), /mallory@contoso\.com isn't on this Release Steward team/);
   nextIdToken = claims("other-nonce");
   await assert.rejects(entra.completeMicrosoftSignIn(db, { code: "good-code", state: b.state, cookie: b.cookie }, APP, now), /didn't match this browser/);
   nextIdToken = claims(b.nonce, { aud: "another-app" });
@@ -220,7 +220,7 @@ test("the right account signs in, lands in the workspace with their roles, and k
   nextIdToken = claims(b.nonce);
   const r = await entra.completeMicrosoftSignIn(db, { code: "good-code", state: b.state, cookie: b.cookie }, APP, now);
   assert.equal(r.ownerId, owner.id);
-  assert.equal(r.providerMfa, false, "no amr claim: ReleaseIQ asks for an authenticator code");
+  assert.equal(r.providerMfa, false, "no amr claim: Release Steward asks for an authenticator code");
   const person = db.prepare("SELECT id, github_id, login, name, email, avatar_url FROM users WHERE id = ?").get(r.userId) as unknown as import("../lib/db/queries").UserRow;
   assert.ok(person.github_id < 0, "no GitHub account");
   assert.equal(person.login, "thandi@contoso.com");

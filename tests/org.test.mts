@@ -1,4 +1,4 @@
-// Organisations on a hosted ReleaseIQ: self-service sign-up with a trial, plans and limits,
+// Organisations on a hosted Release Steward: self-service sign-up with a trial, plans and limits,
 // read-only when the trial ends or the platform suspends an organisation, the platform console,
 // and isolation (one organisation never sees another's data). In-memory SQLite, fake GitHub.
 import assert from "node:assert/strict";
@@ -129,7 +129,7 @@ test("platform console: only PLATFORM_ADMINS; extend a trial, change plan, suspe
   org.platformUpdate(db, g.id, "JCel-C", { status: "active" }, NOW);
   org.assertCanChange(db, globex.id, NOW);
   const log = listAudit(db, { userId: globex.id, action: "organisation.platform_changed" }).map((e) => e.summary);
-  assert.ok(log.some((s) => /ReleaseIQ suspended/.test(s)) && log.some((s) => /plan set to Business/.test(s)));
+  assert.ok(log.some((s) => /Release Steward suspended/.test(s)) && log.some((s) => /plan set to Business/.test(s)));
   assert.equal(listAudit(db, { userId: acme.id, action: "organisation.platform_changed" }).filter((e) => /Business/.test(e.summary)).length, 0, "logged in the right organisation only");
   const list = org.listOrgs(db, NOW);
   assert.deepEqual(list.map((o) => o.name).sort(), ["Acme Bank", "Acme Bank", "JCel-C"]);

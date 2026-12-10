@@ -24,7 +24,7 @@ const STATUS: Record<string, { label: string; tone: string }> = {
   unpaid: { label: "Unpaid", tone: "bg-red-50 text-red-700" },
   canceled: { label: "Ended", tone: "bg-slate-100 text-slate-700" },
   incomplete_expired: { label: "Not started", tone: "bg-slate-100 text-slate-700" },
-  manual: { label: "Set by ReleaseIQ", tone: "bg-slate-100 text-slate-700" },
+  manual: { label: "Set by Release Steward", tone: "bg-slate-100 text-slate-700" },
 };
 
 /** The organisation's name, plan, usage against its limits, trial, subscription and plan requests. */
@@ -84,7 +84,7 @@ export function OrganisationView({ org, state, plans, admin, billing, returned }
                 {u.limit !== null && <Progress value={Math.min(100, (u.used / u.limit) * 100)} tone={u.used >= u.limit ? "bg-red-500" : u.used / u.limit > 0.8 ? "bg-amber-500" : "bg-azure-600"} />}
               </div>
             ))}
-            {org.requestedPlan && <p className="flex items-start gap-1.5 rounded-md bg-azure-50 px-3 py-2 text-azure-800 ring-1 ring-inset ring-azure-200"><Icon name="check" className="mt-0.5 h-3.5 w-3.5" />You asked for the {plans.find((p) => p.id === org.requestedPlan)?.name} plan{org.requestedBy ? ` (${org.requestedBy})` : ""}. ReleaseIQ will be in touch to set it up.</p>}
+            {org.requestedPlan && <p className="flex items-start gap-1.5 rounded-md bg-azure-50 px-3 py-2 text-azure-800 ring-1 ring-inset ring-azure-200"><Icon name="check" className="mt-0.5 h-3.5 w-3.5" />You asked for the {plans.find((p) => p.id === org.requestedPlan)?.name} plan{org.requestedBy ? ` (${org.requestedBy})` : ""}. Release Steward will be in touch to set it up.</p>}
           </div>
         </Card>
         <Card>
@@ -116,7 +116,7 @@ export function OrganisationView({ org, state, plans, admin, billing, returned }
         <CardHeader
           icon="layers"
           title="Plans"
-          description={!admin ? "Only admins can choose a plan." : billing.canSubscribe ? "Subscribe to Team or Business by card with Stripe; your plan changes as soon as the payment goes through. For Enterprise, ask and we'll be in touch. Your data stays as it is." : billing.enabled ? "Change or cancel your subscription in Manage billing. For Enterprise, ask and we'll be in touch." : "Ask for a plan and ReleaseIQ will set it up and invoice you. Your data stays as it is."}
+          description={!admin ? "Only admins can choose a plan." : billing.canSubscribe ? "Subscribe to Team or Business by card with Stripe; your plan changes as soon as the payment goes through. For Enterprise, ask and we'll be in touch. Your data stays as it is." : billing.enabled ? "Change or cancel your subscription in Manage billing. For Enterprise, ask and we'll be in touch." : "Ask for a plan and Release Steward will set it up and invoice you. Your data stays as it is."}
           action={billing.canSubscribe && hasYearly ? (
             <div role="group" aria-label="Billing period" className="inline-flex rounded-lg bg-slate-100 p-0.5 text-[12px] font-medium">
               {(["month", "year"] as const).map((i) => <button key={i} type="button" aria-pressed={interval === i} onClick={() => setInterval(i)} className={cn("rounded-md px-2.5 py-1", interval === i ? "bg-white text-slate-900 shadow-sm" : "text-slate-600")}>{i === "month" ? "Monthly" : "Yearly"}</button>)}
@@ -135,7 +135,7 @@ export function OrganisationView({ org, state, plans, admin, billing, returned }
                 {admin && !current && billing.canSubscribe && priceOf(p.id) ? (
                   <Button className="mt-3" variant="primary" disabled={busy} onClick={() => go("/api/billing/checkout", { plan: p.id, interval })}>Subscribe to {p.name}</Button>
                 ) : admin && p.id !== "trial" && !current && !(billing.enabled && p.id !== "enterprise") && (
-                  <Button className="mt-3" variant={org.requestedPlan === p.id ? "secondary" : "primary"} disabled={busy || org.requestedPlan === p.id} onClick={() => send("/api/org/request", "POST", { plan: p.id }, `Thanks. We've sent your request for the ${p.name} plan to ReleaseIQ.`)}>
+                  <Button className="mt-3" variant={org.requestedPlan === p.id ? "secondary" : "primary"} disabled={busy || org.requestedPlan === p.id} onClick={() => send("/api/org/request", "POST", { plan: p.id }, `Thanks. We've sent your request for the ${p.name} plan to Release Steward.`)}>
                     {org.requestedPlan === p.id ? "Requested" : `Request ${p.name}`}
                   </Button>
                 )}
