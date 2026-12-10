@@ -21,7 +21,7 @@ on:
         type: string
         default: ""
       confirm:
-        description: "restore only: type RESTORE"
+        description: "restore only: type RESTORE (leave empty for everything else)"
         type: string
         default: ""
       allow_empty:
@@ -98,11 +98,13 @@ jobs:
         run: |
           set -euo pipefail
           # Scripts come from this exact commit; inputs were validated above, so they're safe to pass on.
+          # "confirm" only matters for restore (already checked to be RESTORE); anything typed there for other actions is ignored.
+          confirm=""; [ "$ACTION" = restore ] && confirm="$CONFIRM"
+          [[ "$confirm" =~ ^[A-Z]*$ ]] || { echo "::error::Invalid confirm value"; exit 1; }
           script="set -e
           curl -fsSL --retry 3 '$RAW' -o /opt/releaseiq/riq.sh.new && mv /opt/releaseiq/riq.sh.new /opt/releaseiq/riq.sh && chmod 700 /opt/releaseiq/riq.sh
           /opt/releaseiq/riq.sh install $REF
-          RIQ_CONFIRM='$CONFIRM' /opt/releaseiq/riq.sh $ARGS && echo RIQ_DONE_OK"
-          [[ "$CONFIRM" =~ ^[A-Z]*$ ]] || { echo "::error::Invalid confirm value"; exit 1; }
+          RIQ_CONFIRM='$confirm' /opt/releaseiq/riq.sh $ARGS && echo RIQ_DONE_OK"
           az vm run-command invoke -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_VM_NAME" --command-id RunShellScript \
             --scripts "$script" --query 'value[0].message' -o tsv | tee run.txt
           grep -q RIQ_DONE_OK run.txt || { echo "::error::The command failed on the VM (output above)"; exit 1; }
