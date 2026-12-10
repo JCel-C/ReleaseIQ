@@ -84,6 +84,8 @@ test("deploy workflow: protected environment, OIDC, inputs validated and never i
   assert.match(w, /id-token: write/);
   assert.match(w, /cancel-in-progress: false/);
   assert.match(w, /\[ "\$CONFIRM" = RESTORE \]/);
+  assert.match(w, /confirm=""; \[ "\$ACTION" = restore \] && confirm="\$CONFIRM"/, "the confirm box is ignored except for restore");
+  assert.ok(w.indexOf("Invalid confirm value") < w.indexOf("RIQ_CONFIRM='$confirm'"), "confirm is checked before it reaches the VM script");
   assert.doesNotMatch(w, /AZURE_CLIENT_SECRET|creds:/, "no stored Azure password");
   // ${{ inputs.* }} only in env:/with:/name: values, never inside run: scripts
   for (const line of w.split("\n").filter((l) => l.includes("${{ inputs."))) {
