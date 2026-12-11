@@ -36,7 +36,7 @@ const MENUS: { id: string; label: string; items: Item[]; footer?: string }[] = [
     label: "Resources",
     items: [
       { href: "/resources/demo", icon: "sparkles", title: "Live demo", text: "Explore Release Steward with sample data, no sign-up" },
-      { href: "/resources/faq", icon: "help", title: "Help and FAQ", text: "How scoring, policies and approvals work" },
+      { href: "/resources/user-guide", icon: "file", title: "User guide", text: "Step by step, from first login to approvals and billing" },
       { href: "/pricing", icon: "calendar", title: "Plans", text: "Free 14-day trial, then a plan that fits" },
       { href: "/resources/integrations", icon: "git", title: "Integrations", text: "GitHub, Jira, Azure DevOps, AWS and Entra" },
     ],
@@ -82,7 +82,7 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
   };
 
   return (
-    <header className={cn("sticky top-0 z-40 transition-[background-color,box-shadow,backdrop-filter] duration-300", scrolled || mobile ? "bg-white/85 shadow-[0_1px_0_rgba(15,23,42,0.06),0_8px_24px_-16px_rgba(15,23,42,0.25)] backdrop-blur-md" : "bg-transparent")}>
+    <header className={cn("sticky top-0 z-40 print:hidden transition-[background-color,box-shadow,backdrop-filter] duration-300", scrolled || mobile ? "bg-white/85 shadow-[0_1px_0_rgba(15,23,42,0.06),0_8px_24px_-16px_rgba(15,23,42,0.25)] backdrop-blur-md" : "bg-transparent")}>
       <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-3 px-4 sm:px-6">
         <Link href="/" className="group flex items-center gap-2.5" aria-label="Release Steward home">
           <Logo className="h-8 w-8 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110" />
