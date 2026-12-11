@@ -108,6 +108,14 @@ export function HelpView({ publicSite = false, supportEmail = null }: { publicSi
           </section>
         ))}
 
+        {!searching && (
+          <Link href="/resources/user-guide" className="riq-lift flex items-center gap-3 rounded-2xl bg-gradient-to-r from-azure-50 to-white px-5 py-4 text-[13px] text-slate-600 ring-1 ring-inset ring-azure-100">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-azure-600 text-white"><Icon name="file" className="h-4 w-4" /></span>
+            <span className="flex-1"><span className="block text-[14px] font-semibold text-slate-900">Read the user guide</span>Step by step, from your first login to approvals, policies, connectors and billing. Printable as a PDF.</span>
+            <Icon name="arrowRight" className="h-4 w-4 text-azure-600" />
+          </Link>
+        )}
+
         {!publicSite && <Card className="flex flex-wrap items-center gap-3 px-5 py-4 text-[13px] text-slate-600">
           <Icon name="help" className="h-4 w-4 text-azure-600" />
           <span className="flex-1">Still stuck? Run <code className="rounded bg-slate-100 px-1 font-mono text-[12px]">.\deploy\start.ps1 -Check</code> for a health check, or read the full guides in the repository&apos;s <code className="rounded bg-slate-100 px-1 font-mono text-[12px]">docs</code> folder.</span>
@@ -118,8 +126,8 @@ export function HelpView({ publicSite = false, supportEmail = null }: { publicSi
   );
 }
 
-/** Renders the small markdown subset used in faq.ts. Text only: never raw HTML. */
-function Answer({ text, publicSite }: { text: string; publicSite: boolean }) {
+/** Renders the small markdown subset used in faq.ts and the user guide. Text only: never raw HTML. */
+export function Answer({ text, publicSite }: { text: string; publicSite: boolean }) {
   const blocks = text.split(/\n\n+/);
   return (
     <div className="space-y-2.5 text-[13px] leading-relaxed text-slate-600">
@@ -135,7 +143,7 @@ function Answer({ text, publicSite }: { text: string; publicSite: boolean }) {
 
 function inline(s: string, publicSite = false): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((\/[^)\s]*)\)/g;
+  const re = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(((?:\/|#)[^)\s]*)\)/g;
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(s))) {
@@ -143,6 +151,7 @@ function inline(s: string, publicSite = false): ReactNode[] {
     const k = m.index;
     if (m[1] !== undefined) out.push(<strong key={k} className="font-semibold text-slate-800">{m[1]}</strong>);
     else if (m[2] !== undefined) out.push(<code key={k} className="rounded bg-slate-100 px-1 py-px font-mono text-[12px] text-slate-800">{m[2]}</code>);
+    else if (m[4].startsWith("#")) out.push(<a key={k} href={m[4]} className="font-medium text-azure-700 hover:underline">{m[3]}</a>);
     else if (publicSite && !PUBLIC_PATH.test(m[4])) out.push(<strong key={k} className="font-semibold text-slate-800">{m[3]}</strong>);
     else out.push(<Link key={k} href={m[4]} className="font-medium text-azure-700 hover:underline">{m[3]}</Link>);
     last = re.lastIndex;

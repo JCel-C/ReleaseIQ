@@ -16,7 +16,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       <SiteHeader signedIn={signedIn} />
       <main>{children}</main>
       <RequestDemoDialog />
-      <footer className="border-t border-slate-200 bg-white">
+      <footer className="border-t border-slate-200 bg-white print:hidden">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-6 text-[13px] text-slate-500 sm:px-6">
           <span className="flex items-center gap-2 font-semibold text-navy-900"><Logo className="h-5 w-5" />Release Steward</span>
           <span>Know the risk before you release</span>
@@ -24,6 +24,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
             <Link href="/product/governance" className="hover:text-azure-700">Platform</Link>
             <Link href="/resources/integrations" className="hover:text-azure-700">Integrations</Link>
             <Link href="/resources/demo" className="hover:text-azure-700">Live demo</Link>
+            <Link href="/resources/user-guide" className="hover:text-azure-700">User guide</Link>
             <Link href="/resources/faq" className="hover:text-azure-700">Help and FAQ</Link>
             <Link href="/pricing" className="hover:text-azure-700">Plans</Link>
             <Link href={signedIn ? "/dashboard" : "/signin"} className="hover:text-azure-700">{signedIn ? "Dashboard" : "Log in"}</Link>
