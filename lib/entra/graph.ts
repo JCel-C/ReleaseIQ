@@ -99,13 +99,13 @@ export async function findUser(token: string, email: string): Promise<DirectoryU
   return v[0] ?? null;
 }
 
-export async function sendMail(token: string, sender: string, m: { to: string; subject: string; html: string }): Promise<void> {
+export async function sendMail(token: string, sender: string, m: { to: string; subject: string; html: string; replyTo?: string }): Promise<void> {
   const r = await call(
     `${GRAPH}/users/${encodeURIComponent(sender)}/sendMail`,
     {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: { subject: m.subject, body: { contentType: "HTML", content: m.html }, toRecipients: [{ emailAddress: { address: m.to } }] }, saveToSentItems: true }),
+      body: JSON.stringify({ message: { subject: m.subject, body: { contentType: "HTML", content: m.html }, toRecipients: [{ emailAddress: { address: m.to } }], ...(m.replyTo ? { replyTo: [{ emailAddress: { address: m.replyTo } }] } : {}) }, saveToSentItems: true }),
     },
     "Microsoft Graph",
   );
