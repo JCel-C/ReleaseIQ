@@ -14,6 +14,10 @@ import { missingLegalDetails } from "@/lib/legal";
 import Link from "next/link";
 import { Deletions } from "@/components/org/Deletions";
 import { listDeletions } from "@/lib/privacy";
+import { PlatformOverview } from "@/components/org/PlatformOverview";
+import { overviewInputs, repositoriesByOwner, summarizeOverview } from "@/lib/platformOverview";
+import { priceList } from "@/lib/billing";
+import { stripeConfig } from "@/lib/billing/stripe";
 
 export const metadata = { title: "Platform console · Release Steward" };
 export const dynamic = "force-dynamic";
@@ -21,7 +25,12 @@ export const dynamic = "force-dynamic";
 export default async function Page() {
   const user = await currentViewer().catch(() => null);
   if (!user || !isPlatformAdmin(user.login)) notFound();
-  const orgs = listOrgs(getDb());
+  const now = new Date();
+  const orgs = listOrgs(getDb(), now);
+  const stripe = stripeConfig();
+  const prices = stripe.configured ? await priceList().catch(() => []) : [];
+  const overview = summarizeOverview(orgs, overviewInputs(getDb(), now), prices, now);
+  const repos = Object.fromEntries(repositoriesByOwner(getDb(), now));
   const requests = orgs.filter((o) => o.requestedPlan).length;
   const demos = listDemoRequests(getDb()).map((r) => ({ ...r, workEmail: isWorkEmail(r.email) }));
   const missingLegal = missingLegalDetails();
@@ -36,11 +45,12 @@ export default async function Page() {
           </p>
         </div>
       )}
+      <PlatformOverview overview={overview} billingEnabled={stripe.configured} />
       <Monitoring status={monitoringStatus(getDb())} />
       <Backups status={backupStatus()} />
       <Deletions rows={listDeletions(getDb(), 20)} />
       <DemoRequests requests={demos} />
-      <PlatformConsole orgs={orgs} plans={PLANS.map((p) => ({ id: p.id, name: p.name }))} />
+      <PlatformConsole orgs={orgs} plans={PLANS.map((p) => ({ id: p.id, name: p.name }))} repos={repos} />
     </>
   );
 }
