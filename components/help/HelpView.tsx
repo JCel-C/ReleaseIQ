@@ -16,7 +16,7 @@ const INTERNAL_SECTIONS = new Set(["running"]);
  * Searchable FAQ grouped by topic. Deep links: /help#<section>-<question>. On the public site
  * (/resources/faq) it never links into the app: those links show as plain text.
  */
-export function HelpView({ publicSite = false }: { publicSite?: boolean } = {}) {
+export function HelpView({ publicSite = false, supportEmail = null }: { publicSite?: boolean; supportEmail?: string | null } = {}) {
   const all = publicSite ? FAQ.filter((s) => !INTERNAL_SECTIONS.has(s.id)) : FAQ;
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -68,6 +68,13 @@ export function HelpView({ publicSite = false }: { publicSite?: boolean } = {}) 
             </button>
           )}
         </label>
+
+        {supportEmail && (
+          <p className="flex flex-wrap items-center gap-x-1.5 rounded-xl bg-azure-50/70 px-4 py-2.5 text-[13px] text-slate-700 ring-1 ring-inset ring-azure-100">
+            <Icon name="send" className="h-3.5 w-3.5 text-azure-600" />
+            Can&apos;t find an answer? Email <a href={`mailto:${supportEmail}`} className="font-medium text-azure-700 underline-offset-2 hover:underline">{supportEmail}</a>{publicSite ? "." : " and tell us your organisation's name."}
+          </p>
+        )}
 
         {sections.length === 0 && (
           <Card className="px-5 py-8 text-center text-[13px] text-slate-500">

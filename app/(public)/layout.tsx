@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { legalConfig } from "@/lib/legal";
+import { contactConfig } from "@/lib/contact";
 import type { ReactNode } from "react";
 import { RequestDemoDialog } from "@/components/landing/RequestDemo";
 import { SiteHeader } from "@/components/landing/SiteHeader";
@@ -9,6 +10,7 @@ import { currentUser } from "@/lib/server/session";
 /** Public pages (home, sign-in, sign-up): the site header and footer, no app chrome. */
 export default async function PublicLayout({ children }: { children: ReactNode }) {
   const signedIn = Boolean(await currentUser().catch(() => null));
+  const contact = contactConfig();
   return (
     <div className="min-h-screen bg-[#f7f9fc]">
       <SiteHeader signedIn={signedIn} />
@@ -34,6 +36,8 @@ export default async function PublicLayout({ children }: { children: ReactNode }
             <Link href="/legal/dpa" className="hover:text-azure-700">Data processing</Link>
             <Link href="/legal/subprocessors" className="hover:text-azure-700">Sub-processors</Link>
             <Link href="/legal/security" className="hover:text-azure-700">Security</Link>
+            {contact.hello && <a href={`mailto:${contact.hello}`} className="hover:text-azure-700">Contact: {contact.hello}</a>}
+            {contact.support && <a href={`mailto:${contact.support}`} className="hover:text-azure-700">Support: {contact.support}</a>}
             <span className="ml-auto">© {new Date().getFullYear()} {legalConfig().company}</span>
           </nav>
         </div>

@@ -28,7 +28,7 @@ const STATUS: Record<string, { label: string; tone: string }> = {
 };
 
 /** The organisation's name, plan, usage against its limits, trial, subscription and plan requests. */
-export function OrganisationView({ org, state, plans, admin, billing, returned }: { org: Organization; state: OrgState; plans: Plan[]; admin: boolean; billing: BillingState; returned: "success" | "cancelled" | null }) {
+export function OrganisationView({ org, state, plans, admin, billing, returned, billingEmail = null }: { org: Organization; state: OrgState; plans: Plan[]; admin: boolean; billing: BillingState; returned: "success" | "cancelled" | null; billingEmail?: string | null }) {
   const router = useRouter();
   const [name, setName] = useState(org.name);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(
@@ -143,6 +143,11 @@ export function OrganisationView({ org, state, plans, admin, billing, returned }
             );
           })}
         </div>
+        {billingEmail && (
+          <p className="border-t border-slate-100 px-5 py-3 text-[12.5px] text-slate-600">
+            Questions about your plan, invoices or Enterprise? Email <a href={`mailto:${billingEmail}`} className="font-medium text-azure-700 underline-offset-2 hover:underline">{billingEmail}</a>.
+          </p>
+        )}
       </Card>
     </div>
   );
