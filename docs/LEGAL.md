@@ -35,3 +35,15 @@ Restart (`.\deploy\start.ps1`). Until these are set, the Platform console shows 
 - Each acceptance is stored in `legal_acceptances` (who, version, time, IP) and written to the audit log (`legal.accepted`).
 
 When you change the documents in substance, update `LEGAL_VERSION` and `LEGAL_UPDATED` in `lib/legal.ts`. Every owner is then asked to accept again. The Terms promise 30 days' notice of material changes.
+
+## Contact addresses
+
+Besides the privacy and security contacts above, three addresses are shown to people (`lib/contact.ts`):
+
+| Setting | Default | Shown |
+|---|---|---|
+| `CONTACT_EMAIL` | hello@releasesteward.com | Site footer ("Contact") |
+| `SUPPORT_EMAIL` | support@releasesteward.com | Site footer ("Support"), Help & FAQ in the app and on the public site |
+| `BILLING_EMAIL` | billing@releasesteward.com | Organisation page, under Plans |
+
+A self-hosted copy sets its own, or `off` to hide one.
