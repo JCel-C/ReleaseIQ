@@ -141,6 +141,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
         ] },
         { id: "sharing", heading: "Who we share it with", body: [
           "We share it only with the service providers that help us run Release Steward (listed on our [sub-processors](/legal/subprocessors) page, under contracts that protect it), with the tools your organisation connects (on its instructions), and with authorities when the law requires it.",
+          "Demo requests and the emails we exchange with you are handled in our Microsoft 365 email.",
         ] },
         { id: "transfers", heading: "International transfers", body: [
           "Some providers process data in other countries. Where the law requires it, we use recognised safeguards such as the EU Standard Contractual Clauses, or rely on adequacy decisions or the protections POPIA requires.",

@@ -10,7 +10,7 @@ import { Button, Card } from "../ui/primitives";
 const BADGE: Record<DemoStatus, string> = { new: "bg-azure-50 text-azure-700 ring-azure-200", contacted: "bg-amber-50 text-amber-800 ring-amber-200", closed: "bg-slate-100 text-slate-600 ring-slate-200" };
 
 /** Demo requests from the home page, for the people who run the platform to follow up. */
-export function DemoRequests({ requests }: { requests: (DemoRequest & { workEmail: boolean })[] }) {
+export function DemoRequests({ requests, mail }: { requests: (DemoRequest & { workEmail: boolean })[]; mail?: { configured: boolean; notifyTo: string | null; sender: string | null; hint: string } }) {
   const open = requests.filter((r) => r.status !== "closed").length;
   return (
     <div className="mx-auto max-w-[1200px] px-4 pt-5 sm:px-6">
@@ -19,6 +19,13 @@ export function DemoRequests({ requests }: { requests: (DemoRequest & { workEmai
           <h2 className="text-[14px] font-semibold text-slate-900">Demo requests</h2>
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">{open} open</span>
         </div>
+        {mail && (
+          <p className={cn("border-b border-slate-100 px-5 py-2 text-[12px]", mail.configured ? "text-slate-500" : "bg-amber-50/60 text-amber-900")}>
+            {mail.configured
+              ? <>New requests are emailed to <strong>{mail.notifyTo}</strong>, and the person gets a thank-you email from <strong>{mail.sender}</strong>.</>
+              : <>New requests aren&apos;t emailed yet. {mail.hint}.</>}
+          </p>
+        )}
         <ul className="divide-y divide-slate-100">
           {requests.map((r) => <Row key={r.id} r={r} />)}
           {!requests.length && <li className="px-5 py-6 text-[13px] text-slate-500">No demo requests yet. They arrive from <strong>Request a demo</strong> on the home page.</li>}
