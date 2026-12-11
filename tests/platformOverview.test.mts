@@ -42,8 +42,8 @@ test("summarizeOverview splits organisations, counts usage, sign-ups and trials 
   ]);
   const assessments30 = new Map([[101, 4], [104, 9]]);
   const prices = [
-    { plan: "team" as const, interval: "month" as const, amount: 4900, currency: "usd" },
-    { plan: "business" as const, interval: "year" as const, amount: 120000, currency: "usd" },
+    { plan: "team" as const, interval: "month" as const, amount: 2900, currency: "usd" },
+    { plan: "business" as const, interval: "year" as const, amount: 26400, currency: "usd" },
   ];
   const o = summarizeOverview(orgs, { billing, assessments30 }, prices, now);
 
@@ -53,8 +53,8 @@ test("summarizeOverview splits organisations, counts usage, sign-ups and trials 
   assert.deepEqual(o.signups, { last7: 1, last30: 2 });
   assert.deepEqual(o.trialsEndingSoon.map((t) => [t.id, t.daysLeft, t.repositories]), [[1, 2, 3]]);
   assert.deepEqual(o.usage, { assessments30: 13, activeOrganisations30: 2 });
-  // 49.00 a month + 1,200.00 a year / 12 = 149.00
-  assert.deepEqual(o.mrr, { amount: 14900, currency: "usd", subscriptions: 2 });
+  // Per person: Team 4 people x 29.00 = 116.00; Business bills at least 20 people x 264.00 a year / 12 = 440.00
+  assert.deepEqual(o.mrr, { amount: 55600, currency: "usd", subscriptions: 2 });
   assert.equal(o.invoicedOutsideStripe, 1);
 });
 

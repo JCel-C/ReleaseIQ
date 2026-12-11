@@ -2,7 +2,8 @@ import type { DatabaseSync } from "node:sqlite";
 import { audit } from "../governance/audit";
 import { publish } from "../live/bus";
 import { publicUrl } from "../live/publicUrl";
-import { orgOf, PLAN_BY_ID, type Organization, type PlanId } from "../org";
+import { orgOf, PLAN_BY_ID, usageOf, type Organization, type PlanId } from "../org";
+import { priceOf } from "../pricing";
 import { planForPrice, priceFor, stripeConfig, stripeRequest, StripeError, type Interval, type PaidPlan, type StripeConfig } from "./stripe";
 
 /**
@@ -76,8 +77,17 @@ async function ensureCustomer(db: DatabaseSync, org: Organization, actorEmail: s
   return billingOf(db, org.id)!.customerId;
 }
 
-/** Start a Stripe Checkout for Team or Business. Returns the URL to send the browser to. */
-export async function startCheckout(db: DatabaseSync, ownerId: number, actor: { login: string; email?: string | null }, input: { plan?: unknown; interval?: unknown }, o: Opts = {}): Promise<{ url: string }> {
+const CHECKOUT_CURRENCIES = new Set(["usd", "zar", "gbp"]);
+
+/** People billed: everyone in the organisation, at least the plan's minimum (lib/pricing.ts). */
+export function seatsFor(db: DatabaseSync, ownerId: number, plan: unknown): number {
+  const people = usageOf(db, ownerId).members;
+  const min = typeof plan === "string" ? priceOf(plan as PlanId)?.minPeople ?? 1 : 1;
+  return Math.max(1, people, min);
+}
+
+/** Start a Stripe Checkout for Team or Business, for everyone in the organisation (per person). Returns the URL to send the browser to. */
+export async function startCheckout(db: DatabaseSync, ownerId: number, actor: { login: string; email?: string | null }, input: { plan?: unknown; interval?: unknown; currency?: unknown }, o: Opts = {}): Promise<{ url: string }> {
   const cfg = o.cfg ?? stripeConfig();
   mustConfig(cfg);
   const org = mustOrg(db, ownerId);
@@ -89,6 +99,8 @@ export async function startCheckout(db: DatabaseSync, ownerId: number, actor: { 
   const existing = billingOf(db, org.id);
   if (existing?.subscriptionId && existing.status && LIVE_STATUSES.has(existing.status))
     throw new BillingError("You already have a subscription. Use Manage billing to change plan, update your card or see invoices.", 409);
+  const currency = typeof input.currency === "string" && CHECKOUT_CURRENCIES.has(input.currency.toLowerCase()) ? input.currency.toLowerCase() : undefined;
+  const quantity = seatsFor(db, org.ownerUserId, input.plan);
   const customer = await ensureCustomer(db, org, actor.email ?? null, { ...o, cfg });
   const base = (o.baseUrl ?? publicUrl()).replace(/\/$/, "");
   const session = await stripeRequest<{ id: string; url: string }>(
@@ -99,7 +111,8 @@ export async function startCheckout(db: DatabaseSync, ownerId: number, actor: { 
       mode: "subscription",
       customer,
       client_reference_id: String(org.id),
-      line_items: [{ price: price.priceId, quantity: 1 }],
+      line_items: [{ price: price.priceId, quantity }],
+      currency,
       success_url: `${base}/organisation?billing=success`,
       cancel_url: `${base}/organisation?billing=cancelled`,
       allow_promotion_codes: true,
@@ -112,7 +125,7 @@ export async function startCheckout(db: DatabaseSync, ownerId: number, actor: { 
     },
     { fetch: o.fetch },
   );
-  audit(db, { userId: ownerId, actor: actor.login, action: "billing.checkout_started", subject: org.name, summary: `Started checkout for the ${PLAN_BY_ID.get(price.plan)!.name} plan (${interval === "year" ? "yearly" : "monthly"})`, details: { plan: price.plan, interval, session: session.id } });
+  audit(db, { userId: ownerId, actor: actor.login, action: "billing.checkout_started", subject: org.name, summary: `Started checkout for the ${PLAN_BY_ID.get(price.plan)!.name} plan (${interval === "year" ? "yearly" : "monthly"}, ${quantity} ${quantity === 1 ? "person" : "people"})`, details: { plan: price.plan, interval, quantity, currency: currency ?? null, session: session.id } });
   return { url: session.url };
 }
 
@@ -144,7 +157,7 @@ interface Subscription {
   cancel_at_period_end?: boolean;
   current_period_end?: number;
   metadata?: Record<string, string>;
-  items?: { data?: { price?: { id?: string; recurring?: { interval?: string } }; current_period_end?: number }[] };
+  items?: { data?: { id?: string; quantity?: number; price?: { id?: string; recurring?: { interval?: string } }; current_period_end?: number }[] };
 }
 
 const HANDLED = new Set(["checkout.session.completed", "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted", "invoice.payment_failed", "invoice.paid"]);
@@ -213,6 +226,33 @@ const statusSentence = (s: string) =>
 
 async function fetchSubscription(cfg: StripeConfig, id: string, f?: typeof fetch): Promise<Subscription> {
   return stripeRequest<Subscription>(cfg, "GET", `/v1/subscriptions/${encodeURIComponent(id)}`, {}, { fetch: f });
+}
+
+/**
+ * Keep the subscription's quantity equal to the people in the organisation (at least the plan's
+ * minimum). More people: charged for the rest of the period (prorated on the next invoice). Fewer:
+ * from the next period, no credit. Call after people are added or removed. Never throws.
+ */
+export async function syncSeats(db: DatabaseSync, ownerId: number, actor: string, o: Opts = {}): Promise<{ outcome: string; from?: number; to?: number }> {
+  try {
+    const cfg = o.cfg ?? stripeConfig();
+    if (!cfg.secretKey) return { outcome: "billing off" };
+    const org = orgOf(db, ownerId);
+    if (!org) return { outcome: "no organisation" };
+    const b = billingOf(db, org.id);
+    if (!b?.subscriptionId || !b.status || !LIVE_STATUSES.has(b.status)) return { outcome: "no subscription" };
+    const sub = await fetchSubscription(cfg, b.subscriptionId, o.fetch);
+    const item = sub.items?.data?.[0];
+    if (!item?.id) return { outcome: "no subscription item" };
+    const from = item.quantity ?? 1;
+    const to = seatsFor(db, ownerId, b.plan ?? org.plan);
+    if (from === to) return { outcome: "unchanged", from, to };
+    await stripeRequest(cfg, "POST", `/v1/subscription_items/${encodeURIComponent(item.id)}`, { quantity: to, proration_behavior: to > from ? "create_prorations" : "none" }, { fetch: o.fetch });
+    audit(db, { userId: ownerId, actor, action: "billing.seats_changed", subject: org.name, summary: `Subscription changed from ${from} to ${to} ${to === 1 ? "person" : "people"}${to > from ? " (added people are charged for the rest of this period)" : " (from the next billing period)"}`, details: { subscription: sub.id, from, to } });
+    return { outcome: "updated", from, to };
+  } catch (e) {
+    return { outcome: `failed: ${e instanceof Error ? e.message : String(e)}` };
+  }
 }
 
 /** Handle one verified Stripe event. Idempotent: an event id is processed once. */

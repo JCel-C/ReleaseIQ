@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/format";
 import type { BillingState } from "@/lib/billing";
+import { CURRENCIES, MONTHS_CHARGED_PER_YEAR, PRICES, formatMoney, type Currency } from "@/lib/pricing";
 import type { Organization, OrgState, Plan } from "@/lib/org";
 import { Icon } from "../ui/Icon";
 import { Button, Card, CardHeader, Progress } from "../ui/primitives";
@@ -37,6 +38,7 @@ export function OrganisationView({ org, state, plans, admin, billing, returned, 
   const [busy, setBusy] = useState(false);
   const hasYearly = billing.prices.some((p) => p.interval === "year");
   const [interval, setInterval] = useState<"month" | "year">("month");
+  const [currency, setCurrency] = useState<Currency>("USD");
 
   /** Checkout and the customer portal answer with a Stripe URL to go to. */
   const go = async (url: string, body: unknown) => {
@@ -49,6 +51,14 @@ export function OrganisationView({ org, state, plans, admin, billing, returned, 
     setMsg({ ok: false, text: b?.error ?? "Couldn't reach billing. Try again in a moment." });
   };
   const priceOf = (plan: string) => billing.prices.find((p) => p.plan === plan && p.interval === interval) ?? null;
+  /** The published per-person price (lib/pricing) in the chosen currency, and how many people a subscription bills. */
+  const listed = (plan: string) => {
+    const p = PRICES.find((x) => x.plan === plan);
+    if (!p) return null;
+    const people = Math.max(1, state.usage.members, p.minPeople);
+    const each = p.perPerson[currency] * (interval === "year" ? MONTHS_CHARGED_PER_YEAR : 1);
+    return { each, people, total: each * people, minPeople: p.minPeople, quoted: p.quoted };
+  };
   const sub = billing.subscription;
 
   const send = async (url: string, method: "PATCH" | "POST", body: unknown, ok: string) => {
@@ -117,9 +127,16 @@ export function OrganisationView({ org, state, plans, admin, billing, returned, 
           icon="layers"
           title="Plans"
           description={!admin ? "Only admins can choose a plan." : billing.canSubscribe ? "Subscribe to Team or Business by card with Stripe; your plan changes as soon as the payment goes through. For Enterprise, ask and we'll be in touch. Your data stays as it is." : billing.enabled ? "Change or cancel your subscription in Manage billing. For Enterprise, ask and we'll be in touch." : "Ask for a plan and Release Steward will set it up and invoice you. Your data stays as it is."}
-          action={billing.canSubscribe && hasYearly ? (
-            <div role="group" aria-label="Billing period" className="inline-flex rounded-lg bg-slate-100 p-0.5 text-[12px] font-medium">
-              {(["month", "year"] as const).map((i) => <button key={i} type="button" aria-pressed={interval === i} onClick={() => setInterval(i)} className={cn("rounded-md px-2.5 py-1", interval === i ? "bg-white text-slate-900 shadow-sm" : "text-slate-600")}>{i === "month" ? "Monthly" : "Yearly"}</button>)}
+          action={billing.canSubscribe ? (
+            <div className="flex flex-wrap gap-2">
+              <div role="group" aria-label="Currency" className="inline-flex rounded-lg bg-slate-100 p-0.5 text-[12px] font-medium">
+                {CURRENCIES.map((c) => <button key={c} type="button" aria-pressed={currency === c} onClick={() => setCurrency(c)} className={cn("rounded-md px-2.5 py-1", currency === c ? "bg-white text-slate-900 shadow-sm" : "text-slate-600")}>{c}</button>)}
+              </div>
+              {hasYearly && (
+                <div role="group" aria-label="Billing period" className="inline-flex rounded-lg bg-slate-100 p-0.5 text-[12px] font-medium">
+                  {(["month", "year"] as const).map((i) => <button key={i} type="button" aria-pressed={interval === i} onClick={() => setInterval(i)} className={cn("rounded-md px-2.5 py-1", interval === i ? "bg-white text-slate-900 shadow-sm" : "text-slate-600")}>{i === "month" ? "Monthly" : "Yearly (month 12 free)"}</button>)}
+                </div>
+              )}
             </div>
           ) : undefined}
         />
@@ -131,9 +148,18 @@ export function OrganisationView({ org, state, plans, admin, billing, returned, 
                 <div className="flex items-center justify-between"><span className="text-[14px] font-semibold text-slate-900">{p.name}</span>{current && <span className="rounded-full bg-azure-600 px-2 py-0.5 text-[10.5px] font-semibold text-white">Current</span>}</div>
                 <p className="mt-1 flex-1 text-[12.5px] leading-relaxed text-slate-600">{p.summary}</p>
                 <p className="mt-2 text-[12px] text-slate-700">{p.repositories ?? "Unlimited"} repositories · {p.members ?? "Unlimited"} people</p>
-                {billing.enabled && priceOf(p.id) && <p className="mt-1 text-[13px] font-semibold text-slate-900">{money(priceOf(p.id)!.amount, priceOf(p.id)!.currency) ?? ""}{priceOf(p.id)!.amount !== null && <span className="font-normal text-slate-500"> per {interval}</span>}</p>}
+                {billing.enabled && (priceOf(p.id) || (p.id === "enterprise" && listed(p.id))) && (() => {
+                  const l = listed(p.id);
+                  if (!l) return <p className="mt-1 text-[13px] font-semibold text-slate-900">{money(priceOf(p.id)!.amount, priceOf(p.id)!.currency) ?? ""}</p>;
+                  return (
+                    <div className="mt-1">
+                      <p className="text-[13px] font-semibold text-slate-900">{l.quoted ? "From " : ""}{formatMoney(l.each, currency)}<span className="font-normal text-slate-500"> per person per {interval}</span></p>
+                      {!l.quoted && <p className="text-[11.5px] text-slate-500">{l.people} {l.people === 1 ? "person" : "people"}{l.people > state.usage.members ? ` (at least ${l.minPeople})` : ""}: {formatMoney(l.total, currency)} per {interval}, excl. VAT</p>}
+                    </div>
+                  );
+                })()}
                 {admin && !current && billing.canSubscribe && priceOf(p.id) ? (
-                  <Button className="mt-3" variant="primary" disabled={busy} onClick={() => go("/api/billing/checkout", { plan: p.id, interval })}>Subscribe to {p.name}</Button>
+                  <Button className="mt-3" variant="primary" disabled={busy} onClick={() => go("/api/billing/checkout", { plan: p.id, interval, currency: currency.toLowerCase() })}>Subscribe to {p.name}</Button>
                 ) : admin && p.id !== "trial" && !current && !(billing.enabled && p.id !== "enterprise") && (
                   <Button className="mt-3" variant={org.requestedPlan === p.id ? "secondary" : "primary"} disabled={busy || org.requestedPlan === p.id} onClick={() => send("/api/org/request", "POST", { plan: p.id }, `Thanks. We've sent your request for the ${p.name} plan to Release Steward.`)}>
                     {org.requestedPlan === p.id ? "Requested" : `Request ${p.name}`}
