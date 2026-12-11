@@ -15,6 +15,7 @@ services:
     environment:
       DATABASE_PATH: /data/releaseiq.db
       BACKUP_DIR: /backups
+      RELEASEIQ_HOSTING: azure            # the platform console says "Key Vault" and "redeploy" instead of .env.local
     ports:
       - "127.0.0.1:3000:3000"   # local only; the public route is the tunnel
     volumes:

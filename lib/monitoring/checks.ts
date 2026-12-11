@@ -50,21 +50,36 @@ export function checkBackup(now = Date.now()): CheckResult | null {
   return { key: "backup", label: "Backups", ok: true, detail: `Last backup ${b.last?.createdAt}`, severity: "critical" };
 }
 
-/** Repositories whose last 3 syncs all failed. */
+/** A sync that failed because the customer's GitHub access ended: only they can fix it, so it isn't a platform failure. */
+export const needsReconnect = (error: string | null) => Boolean(error && /token is invalid or was revoked|reconnect github|bad credentials|\b401\b/i.test(error));
+
+/**
+ * Repositories whose last 3 syncs all failed. Failures caused by a customer's revoked or expired GitHub
+ * access are listed but don't fail the check (the customer has to reconnect; nothing is wrong with the platform).
+ */
 export function checkSync(db: DatabaseSync): CheckResult {
   const rows = db
     .prepare(
-      `SELECT r.full_name AS name, (SELECT GROUP_CONCAT(status) FROM (SELECT status FROM sync_runs s WHERE s.repository_id = r.id AND s.status != 'running' ORDER BY s.id DESC LIMIT 3)) AS recent,
+      `SELECT r.full_name AS name, u.login AS owner, (SELECT GROUP_CONCAT(status) FROM (SELECT status FROM sync_runs s WHERE s.repository_id = r.id AND s.status != 'running' ORDER BY s.id DESC LIMIT 3)) AS recent,
               (SELECT error FROM sync_runs s WHERE s.repository_id = r.id AND s.status = 'failed' ORDER BY s.id DESC LIMIT 1) AS error
-       FROM repositories r`,
+       FROM repositories r LEFT JOIN users u ON u.id = r.user_id`,
     )
-    .all() as unknown as { name: string; recent: string | null; error: string | null }[];
-  const failing = rows.filter((r) => r.recent === "failed,failed,failed");
+    .all() as unknown as { name: string; owner: string | null; recent: string | null; error: string | null }[];
+  const stuck = rows.filter((r) => r.recent === "failed,failed,failed");
+  const reconnect = stuck.filter((r) => needsReconnect(r.error));
+  const failing = stuck.filter((r) => !needsReconnect(r.error));
+  const syncing = `${rows.length - stuck.length} repositor${rows.length - stuck.length === 1 ? "y" : "ies"} syncing`;
+  const owners = [...new Set(reconnect.map((r) => r.owner ?? "unknown"))];
+  const reconnectNote = reconnect.length
+    ? `${reconnect.length} repositor${reconnect.length === 1 ? "y waits" : "ies wait"} for ${owners.join(", ")} to reconnect GitHub (${reconnect.map((r) => r.name).join(", ")})`
+    : "";
   return {
     key: "sync",
     label: "GitHub sync",
     ok: failing.length === 0,
-    detail: failing.length ? `Sync keeps failing for ${failing.map((r) => `${r.name}${r.error ? ` (${r.error.slice(0, 120)})` : ""}`).join("; ")}` : `${rows.length} repositor${rows.length === 1 ? "y" : "ies"} syncing`,
+    detail: failing.length
+      ? `Sync keeps failing for ${failing.map((r) => `${r.name}${r.error ? ` (${r.error.slice(0, 120)})` : ""}`).join("; ")}${reconnectNote ? `. Also: ${reconnectNote}` : ""}`
+      : [syncing, reconnectNote].filter(Boolean).join(" · "),
     severity: "warning",
   };
 }

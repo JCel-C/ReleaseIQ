@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { MonitoringStatus } from "@/lib/monitoring";
+import { howToSet, machineName, type Hosting } from "@/lib/hosting";
 import type { ErrorGroup } from "@/lib/monitoring/errors";
 import { cn } from "@/lib/format";
 import { ago } from "../live/parts";
@@ -13,7 +14,7 @@ const KIND: Record<string, string> = { slack: "Slack", "teams-workflow": "Micros
 const LABEL: Record<string, string> = { tunnel: "Public URL", backup: "Backups", sync: "GitHub sync", errors: "Error rate" };
 
 /** Monitoring for the people who run the platform: alert channel, heartbeat, health checks, errors. */
-export function Monitoring({ status }: { status: MonitoringStatus }) {
+export function Monitoring({ status, hosting = "desktop" }: { status: MonitoringStatus; hosting?: Hosting }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -56,13 +57,13 @@ export function Monitoring({ status }: { status: MonitoringStatus }) {
               ok={status.alerts.configured}
               label="Alerts"
               value={status.alerts.configured ? `To ${KIND[status.alerts.kind ?? "generic"]}` : "Not set up"}
-              hint={status.alerts.configured ? "New errors, failing checks and recoveries are posted to your channel." : "Set ALERT_WEBHOOK_URL in .env.local (a Slack, Teams or Discord webhook) and restart."}
+              hint={status.alerts.configured ? "New errors, failing checks and recoveries are posted to your channel." : `${howToSet("ALERT_WEBHOOK_URL (a Slack, Teams or Discord webhook)", hosting)}.`}
             />
             <Setting
               ok={status.heartbeat.configured && status.heartbeat.lastOk !== false}
               label="Heartbeat"
               value={!status.heartbeat.configured ? "Not set up" : status.heartbeat.lastAt ? `Last ping ${ago(status.heartbeat.lastAt)}${status.heartbeat.lastOk === false ? " (failed)" : ""}` : "Waiting for the first ping"}
-              hint={status.heartbeat.configured ? "An outside service alerts you if the pings stop: PC off, app crashed or network down." : "Set HEARTBEAT_URL to a Healthchecks.io or Better Stack heartbeat, so you hear about it when this PC is off."}
+              hint={status.heartbeat.configured ? `An outside service alerts you if the pings stop: ${hosting === "azure" ? "server down" : "PC off"}, app crashed or network down.` : `${howToSet("HEARTBEAT_URL (a Healthchecks.io or Better Stack heartbeat)", hosting)}, so you hear about it when ${machineName(hosting)} is down.`}
             />
           </div>
 

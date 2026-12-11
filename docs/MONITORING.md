@@ -8,7 +8,7 @@ Release Steward watches itself and tells you when something needs attention, bef
 |---|---|---|
 | **Public URL** | `PUBLIC_URL/api/health` can't be reached twice in a row (the tunnel dropped, DNS, Cloudflare) | critical |
 | **Backups** | The last backup failed, or there's none from the last two intervals | critical |
-| **GitHub sync** | A repository's last 3 syncs all failed (expired token, removed access) | warning |
+| **GitHub sync** | A repository's last 3 syncs all failed for a platform reason (GitHub unavailable, an error in Release Steward). Repositories whose owner's GitHub access was revoked or expired are listed with the owner's login but don't fail the check: only that customer can fix it by reconnecting GitHub | warning |
 | **Error rate** | `ERROR_SPIKE_THRESHOLD` (default 20) or more errors in 10 minutes | critical |
 | **New error** | An error is seen for the first time, or a resolved one comes back | warning |
 
@@ -23,7 +23,7 @@ They are grouped by fingerprint, so one bug is one row with a count. Tokens, key
 
 ## Set up alerts (5 minutes)
 
-Create an incoming webhook in your chat tool and put its URL in `.env.local`:
+Create an incoming webhook in your chat tool and put its URL in `.env.local` (desktop) or in Key Vault with `deploy\azure\set-secrets.ps1 -Set "ALERT_WEBHOOK_URL=…"` and redeploy (Azure):
 
 ```
 ALERT_WEBHOOK_URL=https://hooks.slack.com/services/…
@@ -61,3 +61,5 @@ The app can't tell you it's down when it isn't running. The heartbeat inverts th
 | `MONITOR_INTERVAL_SECONDS` | 300 | How often the checks run (minimum 60) |
 | `ALERT_THROTTLE_MINUTES` | 60 | The same alert at most this often |
 | `ERROR_SPIKE_THRESHOLD` | 20 | Errors in 10 minutes that count as a spike |
+
+The platform console words its hints for where it runs: `deploy/azure/compose.yml` sets `RELEASEIQ_HOSTING=azure` (`lib/hosting.ts`), so it says Key Vault and redeploy there, and `.env.local` and restart on the desktop.
