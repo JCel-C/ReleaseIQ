@@ -19,6 +19,8 @@ import { overviewInputs, repositoriesByOwner, summarizeOverview } from "@/lib/pl
 import { priceList } from "@/lib/billing";
 import { stripeConfig } from "@/lib/billing/stripe";
 import { hostingOf, howToSet } from "@/lib/hosting";
+import { platformMailStatus } from "@/lib/platformMail";
+import { contactConfig } from "@/lib/contact";
 
 export const metadata = { title: "Platform console · Release Steward" };
 export const dynamic = "force-dynamic";
@@ -51,7 +53,7 @@ export default async function Page() {
       <Monitoring status={monitoringStatus(getDb())} hosting={hosting} />
       <Backups status={backupStatus()} hosting={hosting} />
       <Deletions rows={listDeletions(getDb(), 20)} />
-      <DemoRequests requests={demos} />
+      <DemoRequests requests={demos} mail={{ ...platformMailStatus(), notifyTo: contactConfig().hello, hint: howToSet("MAIL_TENANT_ID, MAIL_CLIENT_ID and MAIL_CLIENT_SECRET (see docs/DEMO_REQUESTS.md)", hosting) }} />
       <PlatformConsole orgs={orgs} plans={PLANS.map((p) => ({ id: p.id, name: p.name }))} repos={repos} />
     </>
   );
