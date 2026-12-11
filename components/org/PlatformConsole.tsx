@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/format";
 import type { OrgSummary, PlanId } from "@/lib/org";
+import type { OrgRepository } from "@/lib/platformOverview";
 import { ago } from "../live/parts";
 import { Button, Card } from "../ui/primitives";
 
 /** Every organisation on the platform: plan, usage, trial and status, with the actions to run them. */
-export function PlatformConsole({ orgs, plans }: { orgs: OrgSummary[]; plans: { id: PlanId; name: string }[] }) {
+export function PlatformConsole({ orgs, plans, repos = {} }: { orgs: OrgSummary[]; plans: { id: PlanId; name: string }[]; repos?: Record<number, OrgRepository[]> }) {
   const [q, setQ] = useState("");
   const shown = orgs.filter((o) => `${o.name} ${o.ownerLogin} ${o.slug}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
@@ -16,16 +17,16 @@ export function PlatformConsole({ orgs, plans }: { orgs: OrgSummary[]; plans: { 
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find an organisation or owner" aria-label="Find an organisation" className="h-9 w-full max-w-sm rounded-md border border-slate-300 bg-white px-3 text-[13px] outline-none focus:border-azure-500" />
       <Card>
         <ul className="divide-y divide-slate-100">
-          {shown.map((o) => <OrgRow key={o.id} o={o} plans={plans} />)}
+          {shown.map((o) => <OrgRow key={o.id} o={o} plans={plans} repos={repos[o.ownerUserId] ?? []} />)}
           {!shown.length && <li className="px-5 py-6 text-[13px] text-slate-500">No organisations{q ? " match" : " yet"}.</li>}
         </ul>
       </Card>
-      <p className="text-[12px] text-slate-500">Every change here is recorded in that organisation&apos;s audit log as made by Release Steward. Organisation data itself is not shown here.</p>
+      <p className="text-[12px] text-slate-500">Every change here is recorded in that organisation&apos;s audit log as made by Release Steward. Repository names are shown; code, assessments and other organisation data are not.</p>
     </div>
   );
 }
 
-function OrgRow({ o, plans }: { o: OrgSummary; plans: { id: PlanId; name: string }[] }) {
+function OrgRow({ o, plans, repos }: { o: OrgSummary; plans: { id: PlanId; name: string }[]; repos: OrgRepository[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -69,7 +70,7 @@ function OrgRow({ o, plans }: { o: OrgSummary; plans: { id: PlanId; name: string
   const s = o.state;
   const status = s.deletionScheduledFor ? { t: `Deleting ${new Date(s.deletionScheduledFor).toISOString().slice(0, 10)}`, c: "bg-red-50 text-red-700" } : s.suspended ? { t: "Suspended", c: "bg-red-50 text-red-700" } : s.trialEnded ? { t: "Trial ended", c: "bg-red-50 text-red-700" } : o.plan === "trial" ? { t: `Trial · ${s.trialDaysLeft}d left`, c: "bg-amber-50 text-amber-800" } : { t: "Active", c: "bg-emerald-50 text-emerald-700" };
   return (
-    <li className="px-5 py-3.5">
+    <li id={`org-${o.id}`} className="scroll-mt-24 px-5 py-3.5">
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-[13.5px]">
@@ -105,6 +106,23 @@ function OrgRow({ o, plans }: { o: OrgSummary; plans: { id: PlanId; name: string
           )}
         </div>
       </div>
+      {repos.length > 0 && (
+        <details className="group mt-2">
+          <summary className="cursor-pointer select-none text-[12px] font-medium text-azure-700 hover:underline">
+            <span className="group-open:hidden">Show</span><span className="hidden group-open:inline">Hide</span> {repos.length} repositor{repos.length === 1 ? "y" : "ies"}
+          </summary>
+          <ul className="mt-1.5 divide-y divide-slate-100 rounded-xl ring-1 ring-slate-100">
+            {repos.map((r) => (
+              <li key={r.fullName} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-1.5 text-[12px]">
+                <span className="font-mono text-[11.5px] text-slate-800">{r.fullName}</span>
+                <span className="text-slate-400">{r.private ? "private" : "public"}</span>
+                <span className="text-slate-500">{r.assessments30} assessment{r.assessments30 === 1 ? "" : "s"} in 30 days</span>
+                <span className="ml-auto text-slate-400">{r.lastSyncedAt ? `synced ${ago(r.lastSyncedAt)}` : "not synced yet"}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </li>
   );
 }

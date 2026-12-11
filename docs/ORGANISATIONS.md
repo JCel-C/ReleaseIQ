@@ -62,12 +62,21 @@ Admins can download all of the organisation's data at any time, and the owner ca
 
 Only for the people listed in `PLATFORM_ADMINS` (GitHub usernames or Microsoft work emails, comma separated) in `.env.local`. Everyone else gets a 404.
 
+At the top, an **Overview** (`lib/platformOverview.ts`: `summarizeOverview` is pure; `overviewInputs` and `repositoriesByOwner` read the database) shows:
+- organisations in total, split into on trial, paying, trial ended, suspended and being deleted;
+- monthly recurring revenue from live Stripe subscriptions (yearly prices ÷ 12, from `priceList`), with the number of paying organisations invoiced outside Stripe (Enterprise, or a plan set by hand). It shows "—" until Stripe is connected;
+- repositories connected and people in total;
+- new sign-ups in the last 30 and 7 days;
+- releases and pull requests assessed in the last 30 days, and how many organisations had at least one;
+- trials ending in the next 7 days, listed with the owner and their repositories, so you know who to contact.
+
 It lists every organisation with:
 - owner and plan;
 - usage against limits;
 - trial days left and status;
 - any plan request;
-- creation date and last activity.
+- creation date and last activity;
+- its repositories, expandable: name, public or private, assessments in the last 30 days and last sync. Only names are shown, never code or assessment content.
 
 Actions:
 - change the plan (granting a requested plan clears the request);
