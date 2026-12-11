@@ -18,6 +18,7 @@ import { PlatformOverview } from "@/components/org/PlatformOverview";
 import { overviewInputs, repositoriesByOwner, summarizeOverview } from "@/lib/platformOverview";
 import { priceList } from "@/lib/billing";
 import { stripeConfig } from "@/lib/billing/stripe";
+import { hostingOf, howToSet } from "@/lib/hosting";
 
 export const metadata = { title: "Platform console · Release Steward" };
 export const dynamic = "force-dynamic";
@@ -26,6 +27,7 @@ export default async function Page() {
   const user = await currentViewer().catch(() => null);
   if (!user || !isPlatformAdmin(user.login)) notFound();
   const now = new Date();
+  const hosting = hostingOf();
   const orgs = listOrgs(getDb(), now);
   const stripe = stripeConfig();
   const prices = stripe.configured ? await priceList().catch(() => []) : [];
@@ -41,13 +43,13 @@ export default async function Page() {
       {missingLegal.length > 0 && (
         <div className="mx-auto max-w-[1200px] px-4 pt-5 sm:px-6">
           <p className="rounded-2xl bg-amber-50 px-4 py-3 text-[13px] text-amber-900 ring-1 ring-inset ring-amber-200">
-            <strong>Legal pages need your company details.</strong> Set {missingLegal.join(", ")} in .env.local, then restart. Have counsel review the <Link href="/legal/terms" className="underline">documents</Link> before relying on them.
+            <strong>Legal pages need your company details.</strong> {howToSet(missingLegal.join(", "), hosting)}. Have counsel review the <Link href="/legal/terms" className="underline">documents</Link> before relying on them.
           </p>
         </div>
       )}
       <PlatformOverview overview={overview} billingEnabled={stripe.configured} />
-      <Monitoring status={monitoringStatus(getDb())} />
-      <Backups status={backupStatus()} />
+      <Monitoring status={monitoringStatus(getDb())} hosting={hosting} />
+      <Backups status={backupStatus()} hosting={hosting} />
       <Deletions rows={listDeletions(getDb(), 20)} />
       <DemoRequests requests={demos} />
       <PlatformConsole orgs={orgs} plans={PLANS.map((p) => ({ id: p.id, name: p.name }))} repos={repos} />

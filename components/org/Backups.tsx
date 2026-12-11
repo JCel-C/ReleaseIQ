@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { BackupStatus } from "@/lib/backup";
+import type { Hosting } from "@/lib/hosting";
 import { cn } from "@/lib/format";
 import { ago } from "../live/parts";
 import { Icon } from "../ui/Icon";
@@ -11,7 +12,7 @@ import { Button, Card } from "../ui/primitives";
 const size = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 /** Database backups for the people who run the platform: health, the newest backups, back up now. */
-export function Backups({ status }: { status: BackupStatus }) {
+export function Backups({ status, hosting = "desktop" }: { status: BackupStatus; hosting?: Hosting }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -75,7 +76,12 @@ export function Backups({ status }: { status: BackupStatus }) {
             </ul>
           )}
           <p className="text-[12px] text-slate-500">
-            Folder in the container: <span className="font-mono">{status.dir}</span>. Keep a copy off this machine (set BACKUP_HOST_DIR to a synced or external folder). Restore with <span className="font-mono">.\deploy\start.ps1 -Restore latest</span>.
+            Folder in the container: <span className="font-mono">{status.dir}</span>.{" "}
+            {hosting === "azure" ? (
+              <>Each backup is also copied to geo-redundant Azure Blob storage. Restore from GitHub: Actions → Deploy → <span className="font-mono">restore</span>.</>
+            ) : (
+              <>Keep a copy off this machine (set BACKUP_HOST_DIR to a synced or external folder). Restore with <span className="font-mono">.\deploy\start.ps1 -Restore latest</span>.</>
+            )}
           </p>
         </div>
       </Card>

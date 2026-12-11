@@ -119,12 +119,32 @@ test("sync check: only repositories whose last 3 syncs all failed", () => {
   db.exec(`INSERT INTO users (id, github_id, login) VALUES (900, 900, 'owner')`);
   db.exec(`INSERT INTO repositories (id, user_id, github_id, owner, name, full_name, html_url) VALUES (1, 900, 11, 'acme', 'pay', 'acme/pay', 'https://github.com/acme/pay'), (2, 900, 12, 'acme', 'web', 'acme/web', 'https://github.com/acme/web')`);
   const run = (repo: number, status: string, err: string | null = null) => db.prepare(`INSERT INTO sync_runs (repository_id, status, scope, error) VALUES (?, ?, '{}', ?)`).run(repo, status, err);
-  run(1, "failed", "Bad credentials"); run(1, "failed", "Bad credentials"); run(1, "failed", "Bad credentials");
+  run(1, "failed", "GitHub is unavailable (502)"); run(1, "failed", "GitHub is unavailable (502)"); run(1, "failed", "GitHub is unavailable (502)");
   run(2, "failed"); run(2, "succeeded"); run(2, "failed");
   const r = checks.checkSync(db);
   assert.equal(r.ok, false);
-  assert.match(r.detail, /acme\/pay \(Bad credentials\)/);
+  assert.match(r.detail, /acme\/pay \(GitHub is unavailable \(502\)\)/);
   assert.doesNotMatch(r.detail, /acme\/web/);
+});
+
+test("sync check: a customer's revoked GitHub access is listed but doesn't fail the check", () => {
+  const db2 = db;
+  db2.exec(`DELETE FROM sync_runs`);
+  db2.exec(`INSERT INTO users (id, github_id, login) VALUES (901, 901, 'test-bot')`);
+  db2.exec(`INSERT INTO repositories (id, user_id, github_id, owner, name, full_name, html_url) VALUES (3, 901, 13, 'test-bot', 'repo-1', 'test-bot/repo-1', '#')`);
+  const run = (repo: number, status: string, err: string | null = null) => db2.prepare(`INSERT INTO sync_runs (repository_id, status, scope, error) VALUES (?, ?, '{}', ?)`).run(repo, status, err);
+  for (let i = 0; i < 3; i++) run(3, "failed", "GitHub token is invalid or was revoked. Please reconnect GitHub.");
+  run(1, "succeeded");
+  const r = checks.checkSync(db2);
+  assert.equal(r.ok, true);
+  assert.match(r.detail, /1 repository waits for test-bot to reconnect GitHub \(test-bot\/repo-1\)/);
+  assert.equal(checks.needsReconnect("Bad credentials"), true);
+  assert.equal(checks.needsReconnect("GitHub is unavailable (502)"), false);
+  // a real platform failure still fails the check, and the reconnect note is kept
+  for (let i = 0; i < 3; i++) run(1, "failed", "GitHub is unavailable (502)");
+  const r2 = checks.checkSync(db2);
+  assert.equal(r2.ok, false);
+  assert.match(r2.detail, /acme\/pay.*Also: 1 repository waits for test-bot/);
 });
 
 test("error spike check uses ERROR_SPIKE_THRESHOLD", () => {
@@ -155,4 +175,17 @@ test("browser error endpoint records a scrubbed client error and rejects junk", 
   assert.equal((await POST(req("not json"))).status, 400);
   assert.equal((await POST(req(JSON.stringify({ message: "" })))).status, 400);
   assert.equal((await POST(req("x".repeat(20_000)))).status, 413);
+});
+
+test("hosting: the platform console explains settings for Azure or the desktop", async () => {
+  const { hostingOf, howToSet, machineName } = await import("../lib/hosting");
+  assert.equal(hostingOf({ RELEASEIQ_HOSTING: "azure" }), "azure");
+  assert.equal(hostingOf({ RELEASEIQ_HOSTING: " Azure " }), "azure");
+  assert.equal(hostingOf({}), "desktop");
+  assert.match(howToSet("HEARTBEAT_URL", "azure"), /^Add HEARTBEAT_URL to Key Vault .*set-secrets\.ps1.*redeploy/);
+  assert.doesNotMatch(howToSet("HEARTBEAT_URL", "azure"), /env\.local/);
+  assert.equal(howToSet("HEARTBEAT_URL", "desktop"), "Set HEARTBEAT_URL in .env.local, then restart");
+  assert.equal(machineName("azure"), "the server");
+  const fs = await import("node:fs");
+  assert.match(fs.readFileSync("deploy/azure/compose.yml", "utf8"), /RELEASEIQ_HOSTING: azure/);
 });
