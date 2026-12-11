@@ -17,18 +17,18 @@ const KEY = "riq_pricing";
 /** Currency and billing period, shared by the plan cards and the calculator (remembered on this browser). */
 function usePricingPrefs(): [Currency, (c: Currency) => void, Billing, (b: Billing) => void] {
   const [currency, setCurrency] = useState<Currency>("USD");
-  const [billing, setBilling] = useState<Billing>("month");
+  const [period, setPeriod] = useState<Billing>("month");
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as { currency?: Currency; billing?: Billing };
+      const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as { currency?: Currency; period?: Billing };
       if (saved.currency && (CURRENCIES as readonly string[]).includes(saved.currency)) setCurrency(saved.currency);
-      if (saved.billing === "month" || saved.billing === "year") setBilling(saved.billing);
+      if (saved.period === "month" || saved.period === "year") setPeriod(saved.period);
     } catch {}
   }, []);
   const save = (c: Currency, b: Billing) => {
-    try { localStorage.setItem(KEY, JSON.stringify({ currency: c, billing: b })); } catch {}
+    try { localStorage.setItem(KEY, JSON.stringify({ currency: c, period: b })); } catch {}
   };
-  return [currency, (c) => { setCurrency(c); save(c, billing); }, billing, (b) => { setBilling(b); save(currency, b); }];
+  return [currency, (c) => { setCurrency(c); save(c, period); }, period, (b) => { setPeriod(b); save(currency, b); }];
 }
 
 function Switch<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
@@ -45,11 +45,11 @@ function Switch<T extends string>({ label, value, options, onChange }: { label: 
 
 /** The plan cards with prices, then the calculator. */
 export function Pricing({ plans }: { plans: PricingPlan[] }) {
-  const [currency, setCurrency, billing, setBilling] = usePricingPrefs();
+  const [currency, setCurrency, period, setPeriod] = usePricingPrefs();
   const controls = (
     <div className="flex flex-wrap items-center gap-2">
       <Switch label="Currency" value={currency} onChange={setCurrency} options={CURRENCIES.map((c) => ({ id: c, label: c }))} />
-      <Switch label="Billing period" value={billing} onChange={setBilling} options={[{ id: "month", label: "Monthly" }, { id: "year", label: "Yearly: month 12 free" }]} />
+      <Switch label="Billing period" value={period} onChange={setPeriod} options={[{ id: "month", label: "Monthly" }, { id: "year", label: "Yearly: month 12 free" }]} />
     </div>
   );
   return (
@@ -60,22 +60,22 @@ export function Pricing({ plans }: { plans: PricingPlan[] }) {
           {controls}
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {plans.map((p, i) => <PlanCard key={p.id} p={p} currency={currency} billing={billing} delay={i * 90} />)}
+          {plans.map((p, i) => <PlanCard key={p.id} p={p} currency={currency} period={period} delay={i * 90} />)}
         </div>
       </section>
       <section id="calculator" className="mx-auto max-w-[1240px] scroll-mt-24 px-4 pt-14 sm:px-6">
         <p className="text-[12.5px] font-semibold uppercase tracking-wider text-azure-700">Price calculator</p>
         <h2 className="mt-1 text-[26px] font-bold text-navy-900 sm:text-[30px]">What would it cost us?</h2>
         <p className="mt-2 max-w-2xl text-[15px] text-slate-600">Move the sliders to match your organisation. We pick the plan that fits and show the price.</p>
-        <div className="mt-5"><Calculator plans={plans} currency={currency} billing={billing} controls={controls} /></div>
+        <div className="mt-5"><Calculator plans={plans} currency={currency} period={period} controls={controls} /></div>
       </section>
     </>
   );
 }
 
-function PlanCard({ p, currency, billing, delay }: { p: PricingPlan; currency: Currency; billing: Billing; delay: number }) {
+function PlanCard({ p, currency, period, delay }: { p: PricingPlan; currency: Currency; period: Billing; delay: number }) {
   const price = priceOf(p.id);
-  const per = price ? (billing === "year" ? (price.perPerson[currency] * MONTHS_CHARGED_PER_YEAR) / 12 : price.perPerson[currency]) : null;
+  const per = price ? (period === "year" ? (price.perPerson[currency] * MONTHS_CHARGED_PER_YEAR) / 12 : price.perPerson[currency]) : null;
   return (
     <Reveal delay={delay}>
       <div className="riq-lift group relative flex h-full flex-col rounded-2xl bg-white p-5 ring-1 ring-slate-200 hover:ring-2 hover:ring-azure-400">
@@ -90,7 +90,7 @@ function PlanCard({ p, currency, billing, delay }: { p: PricingPlan; currency: C
                 <span className="text-[30px] font-bold tabular-nums text-navy-900">{formatMoney(per, currency)}</span>
                 <span className="ml-1 text-[13px] text-slate-500">per person / month</span>
               </p>
-              <p className="text-[12px] text-slate-500">{price.quoted ? "Quoted for your organisation" : `${billing === "year" ? `${formatMoney(price.perPerson[currency] * MONTHS_CHARGED_PER_YEAR, currency)} per person, billed yearly` : "Billed monthly"} · at least ${price.minPeople} people`}</p>
+              <p className="text-[12px] text-slate-500">{price.quoted ? "Quoted for your organisation" : `${period === "year" ? `${formatMoney(price.perPerson[currency] * MONTHS_CHARGED_PER_YEAR, currency)} per person, billed yearly` : "Billed monthly"} · at least ${price.minPeople} people`}</p>
             </>
           ) : null}
         </div>
@@ -106,10 +106,10 @@ function PlanCard({ p, currency, billing, delay }: { p: PricingPlan; currency: C
   );
 }
 
-function Calculator({ plans, currency, billing, controls }: { plans: PricingPlan[]; currency: Currency; billing: Billing; controls: React.ReactNode }) {
+function Calculator({ plans, currency, period, controls }: { plans: PricingPlan[]; currency: Currency; period: Billing; controls: React.ReactNode }) {
   const [people, setPeople] = useState(15);
   const [repos, setRepos] = useState(6);
-  const q = quote({ people, repositories: repos, currency, billing }, plans);
+  const q = quote({ people, repositories: repos, currency, billing: period }, plans);
   const plan = plans.find((p) => p.id === q.plan)!;
   const money = (v: number) => formatMoney(v, currency);
   const sliders = [
@@ -139,15 +139,15 @@ function Calculator({ plans, currency, billing, controls }: { plans: PricingPlan
         {q.quoted ? (
           <>
             <p className="mt-2 text-[14px] text-white/80">From <strong className="text-white">{money(q.perPerson)}</strong> per person per month, for {q.billedPeople.toLocaleString()} {q.billedPeople === 1 ? "person" : "people"} or more.</p>
-            <p className="mt-3 text-[30px] font-bold tabular-nums">from {money(billing === "year" ? q.perInvoice : q.monthly)}<span className="ml-1 text-[14px] font-normal text-white/70">{billing === "year" ? "per year" : "per month"}</span></p>
+            <p className="mt-3 text-[30px] font-bold tabular-nums">from {money(period === "year" ? q.perInvoice : q.monthly)}<span className="ml-1 text-[14px] font-normal text-white/70">{period === "year" ? "per year" : "per month"}</span></p>
             <p className="mt-1 text-[12.5px] text-white/65">Enterprise is quoted for your organisation, with onboarding and support included.</p>
           </>
         ) : (
           <>
             <p className="mt-2 text-[14px] text-white/80">{q.billedPeople.toLocaleString()} {q.billedPeople === 1 ? "person" : "people"} × {money(q.perPerson)} per month{q.billedPeople > q.people ? ` (the ${plan.name} plan bills at least ${q.billedPeople})` : ""}</p>
-            <p className="mt-3 text-[34px] font-bold tabular-nums">{money(q.perInvoice)}<span className="ml-1 text-[14px] font-normal text-white/70">{billing === "year" ? "per year" : "per month"}</span></p>
+            <p className="mt-3 text-[34px] font-bold tabular-nums">{money(q.perInvoice)}<span className="ml-1 text-[14px] font-normal text-white/70">{period === "year" ? "per year" : "per month"}</span></p>
             <p className="mt-1 text-[12.5px] text-white/70">
-              {billing === "year" ? <>That&apos;s {money(q.perInvoice / 12)} a month. Month 12 is free: you save {money(q.yearlySaving)}.</> : <>{money(q.perYear)} over 12 months. Pay yearly and month 12 is free: save {money(q.yearlySaving)}.</>}
+              {period === "year" ? <>That&apos;s {money(q.perInvoice / 12)} a month. Month 12 is free: you save {money(q.yearlySaving)}.</> : <>{money(q.perYear)} over 12 months. Pay yearly and month 12 is free: save {money(q.yearlySaving)}.</>}
             </p>
           </>
         )}
