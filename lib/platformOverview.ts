@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { PriceInfo } from "./billing";
 import type { OrgSummary } from "./org";
+import { priceOf } from "./pricing";
 
 /**
  * The founder's overview on the Platform console: how many customers, on which plans, how much they
@@ -64,7 +65,9 @@ export function summarizeOverview(orgs: OrgSummary[], inputs: OverviewInputs, pr
     if (!price || price.amount === null || !price.currency) continue;
     if (currency && currency !== price.currency) continue; // one currency only; mixed prices would need conversion
     currency = price.currency;
-    mrrMinor += b.interval === "year" ? price.amount / 12 : price.amount;
+    // Prices are per person: the subscription bills at least the plan's minimum.
+    const people = Math.max(1, o.usage.members, priceOf(b.plan as never)?.minPeople ?? 1);
+    mrrMinor += (b.interval === "year" ? price.amount / 12 : price.amount) * people;
     subscriptions++;
   }
 

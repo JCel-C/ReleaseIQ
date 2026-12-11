@@ -4,6 +4,26 @@ Organisations subscribe to **Team** or **Business** by card on the Organisation 
 
 Without the `STRIPE_*` settings nothing changes: the Organisation page keeps the **Request a plan** flow and platform admins set plans by hand.
 
+## Prices: per person, by plan
+
+The public prices live in `lib/pricing.ts` (the `/pricing` page, its calculator and the Organisation page all read them). Every price is **per person per month**, in **USD, ZAR or GBP**, excluding VAT:
+
+| Plan | USD | ZAR | GBP | Billed for at least |
+|---|---|---|---|---|
+| Team | $29 | R529 | £23 | 3 people |
+| Business | $24 | R439 | £19 | 20 people |
+| Enterprise | from $19 | from R349 | from £15 | quoted (100 people as a guide) |
+
+**Yearly billing charges 11 months: month 12 is free.** A person is anyone in the organisation: the owner plus everyone on the Team page.
+
+How seats work in Stripe:
+
+- Checkout sends `quantity` = people in the organisation, at least the plan's minimum (`seatsFor`), and the currency the admin chose.
+- Adding or removing someone on the Team page updates the subscription's quantity in the background (`syncSeats`, from `lib/billing/seats.ts`). Added people are charged for the rest of the current period (`proration_behavior=create_prorations`); removed people stop from the next period (`none`). Every change is in the audit log (`billing.seats_changed`). A failure is reported to monitoring and never blocks the team change.
+- The Platform console's recurring revenue multiplies each subscription's price by the people it bills.
+
+If you change a price, change it in `lib/pricing.ts` **and** in Stripe, together.
+
 ## How it works
 
 | Step | What happens |
@@ -25,11 +45,14 @@ Rules worth knowing:
 
 ## Set up
 
-1. **Products and prices** (Stripe Dashboard → Product catalogue): create *Release Steward Team* and *Release Steward Business*, each with a recurring monthly price (and optionally a yearly one). Copy the price IDs (`price_…`).
-2. **Customer portal** (Settings → Billing → Customer portal): turn on updating payment methods, invoices, cancellation (at period end) and switching between the Team and Business prices.
+1. **Products and prices** (Stripe Dashboard → Product catalogue): create *Release Steward Team* and *Release Steward Business*. Give each a recurring **per-unit** price (one unit = one person):
+   - monthly: the USD amount per person (Team $29, Business $24), with **currency options** for ZAR and GBP (R529 / £23, R439 / £19);
+   - yearly: 11 × the monthly amount per person (Team $319 / R5,819 / £253; Business $264 / R4,829 / £209), with the same currency options.
+   Copy the price IDs (`price_…`). Older flat-rate prices still map to a plan but would bill per person once seats change, so replace them.
+2. **Customer portal** (Settings → Billing → Customer portal): turn on updating payment methods, invoices, cancellation (at period end) and switching between the Team and Business prices. Leave *update quantities* off: Release Steward sets the quantity from the Team page.
 3. **Webhook endpoint** (Developers → Webhooks → Add endpoint): `https://<your Release Steward>/api/billing/webhook`, events:
    `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`. Copy the signing secret (`whsec_…`).
-4. **API key**: a secret key, or better a restricted key with write access to Customers, Checkout Sessions, Customer portal, and read access to Subscriptions and Prices.
+4. **API key**: a secret key, or better a restricted key with write access to Customers, Checkout Sessions, Customer portal, and read access to Subscriptions and Prices, and write access to Subscription items (seat changes).
 5. Put them in `.env.local` and restart (`.\deploy\start.ps1`):
 
 ```

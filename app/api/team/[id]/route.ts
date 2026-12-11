@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/db";
 import { error, json, withAdmin } from "@/lib/server/http";
 import { removeMember, TeamError, updateMember } from "@/lib/team";
+import { seatsChanged } from "@/lib/billing/seats";
 
 export const runtime = "nodejs";
 type Ctx = { params: Promise<{ id: string }> };
@@ -30,6 +31,7 @@ export const DELETE = withAdmin(async (user, _req: Request, { params }: Ctx) => 
   if (!id) return error("Team member not found", 404);
   try {
     removeMember(getDb(), user.id, user.login, id);
+    seatsChanged(user.id, user.login);
     return json({ ok: true });
   } catch (e) {
     if (e instanceof TeamError) return error(e.message, e.status);

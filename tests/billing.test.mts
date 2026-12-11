@@ -32,6 +32,8 @@ const fakeStripe = (async (input: string | URL | Request, init?: RequestInit) =>
   if (url.pathname === "/v1/customers") return ok({ id: `cus_${++customerSeq}` });
   if (url.pathname === "/v1/checkout/sessions") return ok({ id: "cs_1", url: "https://checkout.stripe.com/c/pay/cs_1" });
   if (url.pathname === "/v1/billing_portal/sessions") return ok({ url: "https://billing.stripe.com/p/session/1" });
+  const item = url.pathname.match(/^\/v1\/subscription_items\/(.+)$/);
+  if (item && method === "POST") return ok({ id: item[1], quantity: Number(body.get("quantity")) });
   const sub = url.pathname.match(/^\/v1\/subscriptions\/(.+)$/);
   if (sub) return subs.has(sub[1]) ? ok(subs.get(sub[1])) : ok({ error: { message: "No such subscription" } }, 404);
   const price = url.pathname.match(/^\/v1\/prices\/(.+)$/);
@@ -119,11 +121,22 @@ test("checkout: checks the plan, creates the customer once, and sends the right 
   assert.equal(session.body.get("subscription_data[metadata][org_id]"), String(acme.id));
   assert.equal(session.body.get("success_url"), "https://releaseiq.example.test/organisation?billing=success");
   assert.equal(session.body.get("automatic_tax[enabled]"), null);
+  // Per person: one person in the organisation, Team bills at least 3. No currency chosen: the price's own.
+  assert.equal(session.body.get("line_items[0][quantity]"), "3");
+  assert.equal(session.body.get("currency"), null);
 
   calls.length = 0;
   await billing.startCheckout(db, owner.id, { login: owner.login }, { plan: "business" }, { cfg, now: NOW });
   assert.deepEqual(calls.map((c) => c.path), ["/v1/checkout/sessions"], "the customer is reused");
   assert.equal(calls[0].body.get("line_items[0][price]"), "price_biz_m");
+  assert.equal(calls[0].body.get("line_items[0][quantity]"), "20", "Business bills at least 20 people");
+
+  calls.length = 0;
+  await billing.startCheckout(db, owner.id, { login: owner.login }, { plan: "team", currency: "ZAR" }, { cfg, now: NOW });
+  assert.equal(calls[0].body.get("currency"), "zar");
+  calls.length = 0;
+  await billing.startCheckout(db, owner.id, { login: owner.login }, { plan: "team", currency: "eur" }, { cfg, now: NOW });
+  assert.equal(calls[0].body.get("currency"), null, "only USD, ZAR and GBP are offered");
   assert.ok(listAudit(db, { userId: owner.id }).some((e) => e.action === "billing.checkout_started"));
 });
 
@@ -232,4 +245,36 @@ test("webhook endpoint: rejects bad signatures, accepts signed events", async ()
   const ok = await send(stripe.signStripePayload(payload, ENV.STRIPE_WEBHOOK_SECRET, Math.floor(Date.now() / 1000)));
   assert.equal(ok.status, 200);
   assert.equal(((await ok.json()) as { received: boolean }).received, true);
+});
+
+test("seats: the subscription follows the number of people; increases are prorated, decreases wait for the next period", async () => {
+  const u = q.upsertUser(db, { id: 2301, login: "seats-owner", name: null, email: null, avatar_url: "" });
+  const o = org.createOrg(db, u.id, u.login, { name: "Seats Ltd" }, NOW);
+  assert.equal(billing.seatsFor(db, u.id, "team"), 3, "Team minimum");
+  assert.equal((await billing.syncSeats(db, u.id, u.login, { cfg, now: NOW })).outcome, "no subscription");
+
+  db.prepare(`INSERT INTO org_billing (org_id, customer_id, subscription_id, plan, interval, status, updated_at) VALUES (?, 'cus_seats', 'sub_seats', 'team', 'month', 'active', ?)`).run(o.id, NOW.toISOString());
+  const withQuantity = (n: number) => ({ ...subscription("sub_seats", { customer: "cus_seats" }), items: { data: [{ id: "si_seats", quantity: n, price: { id: "price_team_m", recurring: { interval: "month" } } }] } });
+  subs.set("sub_seats", withQuantity(3));
+  assert.equal((await billing.syncSeats(db, u.id, u.login, { cfg, now: NOW })).outcome, "unchanged");
+
+  const add = db.prepare(`INSERT INTO team_members (owner_user_id, login, roles, is_admin, added_by) VALUES (?, ?, '[]', 0, ?)`);
+  for (const login of ["ana", "ben", "cy", "dee"]) add.run(u.id, login, u.login);
+  calls.length = 0;
+  const up = await billing.syncSeats(db, u.id, u.login, { cfg, now: NOW });
+  assert.deepEqual(up, { outcome: "updated", from: 3, to: 5 });
+  const post = calls.find((c) => c.method === "POST")!;
+  assert.equal(post.path, "/v1/subscription_items/si_seats");
+  assert.equal(post.body.get("quantity"), "5");
+  assert.equal(post.body.get("proration_behavior"), "create_prorations");
+  assert.ok(listAudit(db, { userId: u.id }).some((e) => e.action === "billing.seats_changed"));
+
+  subs.set("sub_seats", withQuantity(5));
+  db.prepare(`DELETE FROM team_members WHERE owner_user_id = ? AND login IN ('ana', 'ben', 'cy')`).run(u.id);
+  calls.length = 0;
+  assert.deepEqual(await billing.syncSeats(db, u.id, u.login, { cfg, now: NOW }), { outcome: "updated", from: 5, to: 3 }, "never below the minimum");
+  assert.equal(calls.find((c) => c.method === "POST")!.body.get("proration_behavior"), "none");
+
+  subs.delete("sub_seats");
+  assert.match((await billing.syncSeats(db, u.id, u.login, { cfg, now: NOW })).outcome, /^failed/, "never throws");
 });
