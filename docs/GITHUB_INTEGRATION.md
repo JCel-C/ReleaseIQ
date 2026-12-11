@@ -30,7 +30,7 @@ github.com → your organisation (or your account) → **Settings → Developer 
 | Field | Value |
 |---|---|
 | GitHub App name | `Release Steward` (its URL name, the **slug**, is shown afterwards: `github.com/apps/<slug>`) |
-| Homepage URL | your public URL, e.g. `https://releaseiq.nodesandnotions.com` |
+| Homepage URL | your public URL, e.g. `https://releasesteward.com` |
 | Callback URL | `<public URL>/api/auth/github/callback` |
 | Expire user authorization tokens | on |
 | Request user authorization (OAuth) during installation | **off** (Release Steward's own login handles it) |

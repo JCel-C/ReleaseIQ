@@ -64,7 +64,7 @@ In the repository, open **Settings → Environments → New environment**, name 
 | `AZURE_SUBSCRIPTION_ID` | `subscriptionId` output |
 | `AZURE_RESOURCE_GROUP` | `rg-releaseiq-prod` |
 | `AZURE_VM_NAME` | `vmName` output |
-| `PUBLIC_URL` | `https://releaseiq.nodesandnotions.com` |
+| `PUBLIC_URL` | `https://releasesteward.com` |
 
 Put `AZURE_VM_NAME` in the **repository** variables too (Settings → Secrets and variables → Actions → Variables). The Docker workflow checks it there before it deploys a release.
 
@@ -130,10 +130,23 @@ Never have the tunnel running in two places. Cloudflare would split traffic betw
    ```
    Upload the matching `.json` file the same way.
 4. **Restore on Azure:** Actions → **Deploy** → action `restore`, backup `releaseiq-<time>.riqbak`, confirm `RESTORE`, version `v1.0.0`. After your approval it fetches the backup, verifies it, restores it, and starts the app and then the tunnel.
-5. **Check:** Actions → **Deploy** → action `check`. Then sign in at https://releaseiq.nodesandnotions.com and open **Audit** ("Integrity verified"), **Platform console** (monitoring, backups) and a repository (sync runs).
+5. **Check:** Actions → **Deploy** → action `check`. Then sign in at https://releasesteward.com and open **Audit** ("Integrity verified"), **Platform console** (monitoring, backups) and a repository (sync runs).
 6. **Keep the PC's copy** for two weeks, then delete `releaseiq_releaseiq-data` and the old backups from the PC. Don't start the PC deployment again.
 
 The URL, GitHub OAuth callback, webhooks and Stripe webhook all stay the same, because the hostname doesn't change.
+
+## Changing the web address
+
+The app builds every link from `PUBLIC_URL`, so a new address is settings, not code. This is how the move from `releaseiq.nodesandnotions.com` to `releasesteward.com` was done:
+
+1. **Domain on Cloudflare:** add the domain to the Cloudflare account that has the tunnel (Free plan) and switch its nameservers at the registrar to Cloudflare's. Wait until Cloudflare says it's active.
+2. **Tunnel:** Zero Trust → Networks → Tunnels → the tunnel → **Public hostnames**: add the new hostname (and `www.`) with the same service as the existing one. Keep the old hostname until step 6.
+3. **GitHub App:** Homepage URL, Webhook URL (`https://<new>/api/webhooks/github`) and Setup URL (`https://<new>/api/github/app/setup`) to the new address; add `https://<new>/api/auth/github/callback` as an extra Callback URL, so sign-in works on both addresses during the switch.
+4. **`PUBLIC_URL`:** `.\deploy\azure\set-secrets.ps1 -VaultName <keyVaultName> -Set "PUBLIC_URL=https://<new>"`, and the same value in the GitHub `production` environment variable `PUBLIC_URL` (the outside health check uses it).
+5. **Apply:** Actions → **Deploy** → action `deploy` with the live version. Repository webhooks follow `PUBLIC_URL` on their own. If Stripe is set up, change the webhook endpoint's URL in Stripe (editing keeps its signing secret). Workspaces that use Microsoft sign-in add `https://<new>/api/auth/microsoft/callback` as a redirect URI in their app registration.
+6. **Old address:** a Cloudflare Redirect Rule on the old zone (301 to `https://<new>/$1`), then remove the old public hostname from the tunnel and the old callback URL from the GitHub App.
+
+People sign in once more on the new address: browsers keep login cookies per domain. No data moves.
 
 ## Running it
 
