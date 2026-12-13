@@ -20,9 +20,9 @@ All releases were deployed to Azure (vm-riq-prod) and passed the health check at
 - `LEGAL_*` company details (Nodes and Notions, 2026/881511/07) were given as single `set-secrets.ps1 -Set` commands. Check them on `/.well-known/security.txt` and in the footer.
 
 ### Still to do
-- [ ] **Demo request emails:** do the Microsoft 365 set-up in `docs/DEMO_REQUESTS.md`, add `MAIL_TENANT_ID`, `MAIL_CLIENT_ID`, `MAIL_CLIENT_SECRET` and `MAIL_SENDER` to Key Vault, then deploy. Until then requests only show on the Platform console (Key Vault had 15 settings at v1.2.4).
+- [x] **Demo request emails:** Microsoft 365 set-up done 13 December (app registration, Exchange scope limiting Mail.Send to hello@, three `MAIL_*` settings in Key Vault; 18 settings after redeploying v1.2.4).
 - [ ] **Stripe per-person prices:** create per-unit monthly and yearly prices for Team and Business with ZAR and GBP currency options, point `STRIPE_PRICE_*` at them, give the key write access to Subscription items, and turn off quantity changes in the customer portal (`docs/BILLING.md`). Until then card checkout uses the old flat prices.
-- [ ] **Production approvals:** add required reviewers (and optionally a `v*` tag rule) to the `production` environment in GitHub → Settings → Environments, so each deploy waits for approval.
-- [ ] **Repository visibility:** GitHub reports JCel-C/ReleaseIQ as public, while `docs/GITHUB_SETUP.md` says private. Decide which it should be; if private, check the VM can still pull the image from ghcr.io and that required reviewers stay available on your plan.
+- [x] **Production approvals:** required reviewers added to the `production` environment on 13 December.
+- [x] **Repository visibility:** kept public on 13 December, because on the Free plan required reviewers and CodeQL need a public repository. `docs/GITHUB_SETUP.md` updated. Revisit with GitHub Pro if the source should be private.
 - [ ] **Email:** turn on DKIM for releasesteward.com.
 - [ ] **Cloudflare:** remove the old nodesandnotions tunnel route and DNS record.

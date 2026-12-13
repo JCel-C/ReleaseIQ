@@ -1,6 +1,6 @@
 # GitHub, CI, Docker and Release Steward reviewing itself
 
-Release Steward lives in a private GitHub repository. Every change is built, tested and packaged, and **Release Steward reviews its own pull requests**.
+Release Steward lives in a public GitHub repository (JCel-C/ReleaseIQ). That is a deliberate choice: on GitHub's Free plan, required reviewers on the `production` environment and CodeQL code scanning only work on public repositories. Nothing secret is committed: settings live in Key Vault and `.env.local`, and `npm run scan:secrets` checks every change in CI. Making it private needs GitHub Pro (for required reviewers) and loses CodeQL unless the account has GitHub Code Security. Every change is built, tested and packaged, and **Release Steward reviews its own pull requests**.
 
 ## What runs on GitHub
 
@@ -15,7 +15,7 @@ The review uses only the built-in `GITHUB_TOKEN`, so there are no secrets to con
 ## Run the image on your desktop (Docker)
 
 ```powershell
-# one-time: allow Docker to pull your private image
+# only if the image package is private (it is public by default for this repository):
 #   create a GitHub personal access token (classic) with read:packages, then:
 docker login ghcr.io -u <your-github-username>
 
