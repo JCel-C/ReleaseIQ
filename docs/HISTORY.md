@@ -2,6 +2,23 @@
 
 What shipped, when, and what is still open. Newest first. Add an entry with every release tag.
 
+## 15 December 2026
+
+### Released
+| Version | What changed | PRs |
+|---|---|---|
+| v1.2.5 | **AI analysis with each organisation's own key**: admins choose Anthropic (Claude), OpenAI or Microsoft Azure OpenAI on Organisation → AI analysis, paste their key, model and daily limit, and **Save and test**. The key is encrypted, never shown again and left out of exports. The server-wide `ANTHROPIC_API_KEY` is no longer used. Legal pages updated (`LEGAL_VERSION` 2026-12-15.1, so owners are asked to accept again). Docs say the repository is public on purpose | #60, #62 |
+
+### Settings changed
+- None needed for v1.2.5. `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` and `AI_DAILY_LIMIT` can be removed from Key Vault if they were ever set.
+- **DKIM** turned on for releasesteward.com on 13 December (two `selector*._domainkey` CNAMEs in Cloudflare, DNS only).
+
+### Still to do
+- [ ] **Microsoft 365 outbound block:** thank-you emails to outside addresses bounce with `550 5.7.708` (new-tenant restriction). Make sure the subscription is paid, and ask Microsoft support to lift it. Team notices to hello@ work.
+- [ ] **Stripe per-person prices** (below).
+- [ ] **Cloudflare:** remove the old `releaseiq.nodesandnotions.com` tunnel route and DNS record, after checking that the GitHub App and Stripe webhook URLs use releasesteward.com.
+- [ ] Reply by hand to demo request #6, which didn't get its thank-you email.
+
 ## 11 December 2026
 
 ### Released
@@ -24,5 +41,5 @@ All releases were deployed to Azure (vm-riq-prod) and passed the health check at
 - [ ] **Stripe per-person prices:** create per-unit monthly and yearly prices for Team and Business with ZAR and GBP currency options, point `STRIPE_PRICE_*` at them, give the key write access to Subscription items, and turn off quantity changes in the customer portal (`docs/BILLING.md`). Until then card checkout uses the old flat prices.
 - [x] **Production approvals:** required reviewers added to the `production` environment on 13 December.
 - [x] **Repository visibility:** kept public on 13 December, because on the Free plan required reviewers and CodeQL need a public repository. `docs/GITHUB_SETUP.md` updated. Revisit with GitHub Pro if the source should be private.
-- [ ] **Email:** turn on DKIM for releasesteward.com.
+- [x] **Email:** DKIM turned on for releasesteward.com on 13 December.
 - [ ] **Cloudflare:** remove the old nodesandnotions tunnel route and DNS record.
