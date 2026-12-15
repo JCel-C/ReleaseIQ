@@ -33,7 +33,6 @@ export function subProcessors(c: LegalConfig): SubProcessor[] {
   return [
     { name: "Cloudflare, Inc.", purpose: "Secure network edge: TLS encryption in transit, the tunnel to our servers, protection against attacks", data: "All traffic to and from Release Steward passes through it encrypted; nothing is stored", location: "Global network" },
     { name: "Stripe, Inc. (and Stripe Payments Europe)", purpose: "Subscription billing and payment processing", data: "Billing contact name and email, organisation name, payment details (held by Stripe; Release Steward never sees card numbers)", location: "United States, European Union" },
-    { name: "Anthropic, PBC", purpose: "AI analysis (only for organisations that turn it on): Claude writes release briefs and answers questions about a change", data: "The record of the change asked about: titles and descriptions of pull requests, work items and pipeline runs, risk factors, policy results, approvals and usernames; no source code. Not used to train models", location: "United States" },
     { name: "Hosting", purpose: "Runs the Release Steward application and stores its database and encrypted backups", data: "All customer data", location: c.hosting },
   ];
 }
@@ -133,7 +132,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
             "**To provide the service** you or your organisation signed up for (performance of a contract).",
             "**To keep it secure:** multi-factor authentication, rate limits, audit logs and monitoring (our legitimate interest in security, and your organisation's).",
             "**To bill** and keep financial records (contract and legal obligation).",
-            "**For AI analysis, if your organisation turns it on:** the record of the release or pull request someone asks about is sent to Anthropic, whose Claude models write the brief or answer (performance of a contract, on your organisation's instructions). Release Steward keeps the result with your organisation's data.",
+            "**For AI analysis, if your organisation turns it on:** the record of the release or pull request someone asks about is sent to the AI provider your organisation chose (Anthropic, OpenAI or Microsoft Azure OpenAI), with your organisation's own key and under its own agreement with that provider, to write the brief or answer (performance of a contract, on your organisation's instructions). Release Steward keeps the result with your organisation's data.",
             "**To answer demo requests** and support questions (legitimate interest, or your request).",
             "**To meet legal obligations** and defend legal claims.",
           ],
@@ -244,7 +243,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
           `${c.company} uses the sub-processors below to provide Release Steward. Each is bound by data protection terms at least as protective as our [Data Processing Agreement](/legal/dpa). We give customers at least 30 days' notice before adding or replacing one.`,
         ] },
         { id: "tools", heading: "Tools you connect are not sub-processors", body: [
-          "GitHub, Microsoft Entra ID and Microsoft 365, Jira, Azure DevOps, CI/CD systems and alert channels are connected by your organisation, with your credentials, and process data under your own agreements with those vendors. Release Steward's welcome emails are sent through your own Microsoft 365 tenant.",
+          "GitHub, Microsoft Entra ID and Microsoft 365, Jira, Azure DevOps, CI/CD systems, alert channels and the AI provider for AI analysis (Anthropic, OpenAI or Microsoft Azure OpenAI) are connected by your organisation, with your credentials, and process data under your own agreements with those vendors. Release Steward's welcome emails are sent through your own Microsoft 365 tenant, and AI analysis uses your own AI provider key.",
         ] },
       ],
     },
@@ -266,7 +265,7 @@ export function legalDocuments(c: LegalConfig): LegalDocument[] {
           "Least-privilege access to your tools. On GitHub, your organisation installs the Release Steward GitHub App on the repositories it chooses, with read-only permissions and tokens that expire after an hour; you can remove it from GitHub at any time. The one thing it can do on GitHub is answer a deployment that waits for Release Steward (approve or reject it), and only where you add Release Steward to an environment's protection rules and turn deployment protection on. Release Steward doesn't store your source code, apart from dependency manifests and .releasesteward.yml.",
           "No analytics or advertising trackers; error reports are scrubbed of credentials and email addresses.",
           "CI upload tokens can only send test results; they can't read anything, are stored only as a hash, and can be revoked at any time.",
-          "AI analysis is off until an admin turns it on. It sends only the record of the change being asked about (no source code) to Anthropic, which doesn't train on it; every request is in the audit log, and AI never changes a risk score, decision or approval.",
+          "AI analysis is off until an admin adds the organisation's own AI provider key (Anthropic, OpenAI or Azure OpenAI) and turns it on. The key is encrypted at rest, never shown again and left out of data exports. Only the record of the change being asked about is sent (no source code); every request is in the audit log, and AI never changes a risk score, decision or approval.",
         ]] },
         { id: "integrity", heading: "Audit and integrity", body: [[
           "Every significant action (approvals, policy changes, logins, team changes) is written to a hash-chained audit log that shows any tampering.",

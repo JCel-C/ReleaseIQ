@@ -70,7 +70,7 @@ export const PILLAR_PAGES: Record<PillarId, PillarOverview> = {
       { icon: "check", title: "Deterministic and versioned", text: "No black box: the engine is versioned and every assessment records a hash of its inputs." },
       { icon: "block", title: "Failing tests count", text: "Upload your test results from CI and failing tests add risk and delay the change until they pass." },
       { icon: "target", title: "Coverage counts too", text: "Low coverage adds a little risk; passing tests with good coverage lower the score. JUnit, Cobertura, JaCoCo, LCOV and Istanbul are understood." },
-      { icon: "sparkles", title: "AI analysis, if you want it", text: "Optionally, Claude writes a brief of a change and answers questions about it, citing the evidence. It's advisory: it never changes a score, a policy or an approval." },
+      { icon: "sparkles", title: "AI analysis, if you want it", text: "Optionally, with your own Anthropic, OpenAI or Azure OpenAI key, Steward writes a brief of a change and answers questions about it, citing the evidence. It's advisory: it never changes a score, a policy or an approval." },
     ],
     steps: [
       { title: "Read the change", text: "Files, size, authors, tests, migrations, configuration and dependencies, straight from GitHub, plus test results from your CI." },

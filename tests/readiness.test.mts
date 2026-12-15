@@ -2,7 +2,11 @@
 // planning fields, the pure verdict, and the live view built from a simulated GitHub, Jira and Azure DevOps.
 // In-memory SQLite, no network. Run with: npm test
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
+
+// The fixtures' sprints run in December 2026 and planning dates are read against today, so the clock is
+// fixed (Date only; timers run normally). Without this the suite started failing once the sprints ended.
+mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-09T10:00:00Z") });
 
 process.env.DATABASE_PATH = ":memory:";
 process.env.SESSION_SECRET = "test-secret-test-secret-test-secret-1234";
