@@ -1,24 +1,23 @@
 import Anthropic from "@anthropic-ai/sdk";
 
+import type { AiProviderId } from "./providers";
+
 /**
- * The one place Release Steward talks to Claude (Anthropic's Messages API, official SDK).
- * Off unless ANTHROPIC_API_KEY is set; each organisation also has to turn AI on (lib/workspace.ts).
+ * The one place Release Steward talks to Claude (Anthropic's Messages API, official SDK), plus the
+ * shared system prompt and result shape for every provider. The key is the organisation's own
+ * (lib/assistant/keys.ts); Release Steward has no key of its own for customers.
  */
 
 export interface AssistantConfig {
+  provider: AiProviderId;
   apiKey: string;
   model: string;
+  /** Azure OpenAI only: https://<resource>.openai.azure.com */
+  endpoint: string | null;
   dailyLimit: number;
 }
 
 export const DEFAULT_MODEL = "claude-opus-5-5";
-
-export function assistantConfig(env: NodeJS.ProcessEnv = process.env): AssistantConfig | null {
-  const apiKey = env.ANTHROPIC_API_KEY?.trim();
-  if (!apiKey) return null;
-  const limit = Number(env.AI_DAILY_LIMIT);
-  return { apiKey, model: env.ANTHROPIC_MODEL?.trim() || DEFAULT_MODEL, dailyLimit: Number.isFinite(limit) && limit >= 0 ? Math.floor(limit) : 200 };
-}
 
 export class AssistantError extends Error {
   constructor(message: string, public status = 502) {
@@ -76,9 +75,12 @@ export async function callClaude<T>(cfg: AssistantConfig, o: { context: string; 
       ],
     });
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) throw new AssistantError("The Anthropic API key was refused. Check ANTHROPIC_API_KEY.", 502);
-    if (e instanceof Anthropic.RateLimitError) throw new AssistantError("Claude is busy right now. Try again in a minute.", 429);
+    if (e instanceof Anthropic.AuthenticationError) throw new AssistantError("Anthropic refused your organisation's API key. An admin can check it under Organisation → AI analysis.", 502);
+    if (e instanceof Anthropic.PermissionDeniedError) throw new AssistantError("Anthropic says your organisation's key can't use this model. An admin can check it under Organisation → AI analysis.", 502);
+    if (e instanceof Anthropic.NotFoundError) throw new AssistantError(`Anthropic doesn't know the model "${cfg.model}". An admin can change it under Organisation → AI analysis.`, 502);
+    if (e instanceof Anthropic.RateLimitError) throw new AssistantError("Claude is busy right now, or your Anthropic account has reached its limit. Try again in a minute.", 429);
     if (e instanceof Anthropic.APIConnectionTimeoutError) throw new AssistantError("Claude took too long to answer. Try again.", 504);
+    if (e instanceof Anthropic.BadRequestError) throw new AssistantError(`Anthropic rejected the request: ${e.message.slice(0, 200)}`, 502);
     if (e instanceof Anthropic.APIError) throw new AssistantError(`Claude couldn't answer (${e.status ?? "network"}).`, 502);
     throw e;
   }

@@ -206,7 +206,7 @@ export const GUIDE: GuideChapter[] = [
       {
         id: "ai",
         title: "Asking Steward (AI analysis)",
-        text: "If your organisation has turned AI analysis on, choose **Write an AI brief**. Steward, using Claude from Anthropic, reads everything Release Steward knows about the change and writes:\n\n- a headline and the main risks\n- recommendations for before merge, before deploy and after deploy\n- questions for the reviewer\n- what the record doesn't show\n\nYou can also ask your own questions. Every statement cites the evidence it relies on, such as **F1** for a risk factor or **P1** for a pipeline run. Treat it like a colleague's notes: useful, but check it. It never changes the score, the gate or the approvals.",
+        text: "If your organisation has turned AI analysis on, choose **Write an AI brief**. Steward, using your organisation's AI provider, reads everything Release Steward knows about the change and writes:\n\n- a headline and the main risks\n- recommendations for before merge, before deploy and after deploy\n- questions for the reviewer\n- what the record doesn't show\n\nYou can also ask your own questions. Every statement cites the evidence it relies on, such as **F1** for a risk factor or **P1** for a pipeline run. Treat it like a colleague's notes: useful, but check it. It never changes the score, the gate or the approvals.",
       },
     ],
   },
@@ -460,7 +460,7 @@ export const GUIDE: GuideChapter[] = [
       {
         id: "ai-setting",
         title: "Turning AI analysis on",
-        text: "AI analysis is off until an admin turns it on on [Organisation](/organisation). When it's on, only the record of the change someone asks about is sent to Anthropic. No source code is sent, and Anthropic doesn't train on it. Each organisation has a daily limit, and every request is in the audit log.",
+        text: "AI analysis uses your organisation's own AI provider, so the usage is billed to your account with that provider. On [Organisation](/organisation) → **AI analysis**:\n\n1. Choose **Anthropic (Claude)**, **OpenAI** or **Microsoft Azure OpenAI**.\n2. Paste the API key, and choose the model. For Azure, enter the deployment name and the endpoint.\n3. Set a daily limit, then choose **Save and test**. The key is only saved if a tiny test call works.\n4. Choose **Turn AI analysis on**.\n\nOnly the record of the change someone asks about is sent to your provider. No source code is sent. The key is encrypted and never shown again, and every request is in the audit log.",
       },
       {
         id: "export",

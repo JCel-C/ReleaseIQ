@@ -855,3 +855,17 @@ CREATE TABLE IF NOT EXISTS deployment_reviews (
   UNIQUE (run_id, environment)
 );
 CREATE INDEX IF NOT EXISTS idx_deployment_reviews_status ON deployment_reviews(user_id, status);
+
+-- The organisation's own AI provider and key (Organisation → AI analysis). One per workspace.
+-- Release Steward has no key of its own for customers; the key is encrypted with SESSION_SECRET and never returned.
+CREATE TABLE IF NOT EXISTS ai_providers (
+  user_id      INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,  -- the workspace
+  provider     TEXT    NOT NULL,          -- anthropic | openai | azure
+  model        TEXT    NOT NULL,          -- model name, or the Azure deployment name
+  endpoint     TEXT,                      -- Azure OpenAI only
+  key_enc      TEXT    NOT NULL,
+  key_hint     TEXT    NOT NULL,          -- last four characters, to show which key is saved
+  daily_limit  INTEGER NOT NULL,
+  updated_by   TEXT    NOT NULL,
+  updated_at   TEXT    NOT NULL
+);

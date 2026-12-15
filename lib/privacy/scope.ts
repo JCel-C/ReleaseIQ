@@ -61,6 +61,7 @@ export const SCOPED_TABLES: ScopedTable[] = [
   { table: "test_reports", where: `user_id = ?` },
   { table: "upload_tokens", where: `user_id = ?`, omit: ["token_hash"] },
   { table: "ai_requests", where: `user_id = ?` },
+  { table: "ai_providers", where: `user_id = ?` },
   { table: "deployment_protection", where: `user_id = ?` },
   { table: "deployment_reviews", where: `user_id = ?` },
   { table: "audit_events", where: `user_id = ?` },

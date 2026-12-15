@@ -165,12 +165,12 @@ export const FAQ: FaqSection[] = [
   {
     id: "ai",
     icon: "zap",
-    title: "AI analysis with Claude",
+    title: "AI analysis",
     items: [
       {
         id: "what",
         q: "What does the AI analysis do?",
-        a: "On Release Details and [AI Analysis](/analysis), **Write an AI brief** asks Claude (Anthropic's AI) to read everything Release Steward knows about the change: the risk factors behind the score, the pull requests, linked epics and stories, CI/CD runs, policy results, approvals, similar past releases with their incidents, and the cost of failure. It writes a headline, the main risks, concrete recommendations (before merge, before deploy or after deploy), questions for the reviewer, and what the record doesn't show. You can also ask your own questions about the change.\n\nEvery statement cites labels such as **F1** (risk factor), **W2** (work item), **P1** (pipeline run) or **S1** (similar release); Release Steward drops any citation that isn't in the record. A brief is reused until the change is re-assessed, and marked out of date when it is.",
+        a: "On Release Details and [AI Analysis](/analysis), **Write an AI brief** asks Steward to read everything Release Steward knows about the change: the risk factors behind the score, the pull requests, linked epics and stories, CI/CD runs, policy results, approvals, similar past releases with their incidents, and the cost of failure. It writes a headline, the main risks, concrete recommendations (before merge, before deploy or after deploy), questions for the reviewer, and what the record doesn't show. You can also ask your own questions about the change.\n\nEvery statement cites labels such as **F1** (risk factor), **W2** (work item), **P1** (pipeline run) or **S1** (similar release); Release Steward drops any citation that isn't in the record. A brief is reused until the change is re-assessed, and marked out of date when it is.",
       },
       {
         id: "safe",
@@ -180,7 +180,12 @@ export const FAQ: FaqSection[] = [
       {
         id: "turn-on",
         q: "How do we turn it on, and what data does it send?",
-        a: "It's off until an admin turns it on under [Organisation](/organisation). When it's on, only the record of the release or pull request someone asks about is sent to Anthropic, which processes it in the United States and doesn't train on it. No source code is sent. Each brief and answer is kept with your organisation's data (and included in its data export), every request is in the [audit log](/audit), and each organisation has a daily limit. Anthropic is listed on our [sub-processors](/legal/subprocessors) page.",
+        a: "AI analysis uses your organisation's own AI provider and key, so the usage is billed to your account with that provider. An admin goes to [Organisation](/organisation) → **AI analysis**, chooses **Anthropic (Claude)**, **OpenAI** or **Microsoft Azure OpenAI**, pastes the API key, picks the model (or, for Azure, the deployment name and endpoint) and a daily limit, and chooses **Save and test**. Release Steward makes one tiny test call and only saves the key if it works. Then the admin turns AI analysis on.\n\nOnly the record of the release or pull request someone asks about is sent to that provider, under your organisation's own agreement with it. No source code is sent. The key is encrypted, never shown again and left out of data exports. Each brief and answer is kept with your organisation's data, and every request, and every change to the key, is in the [audit log](/audit).",
+      },
+      {
+        id: "copilot",
+        q: "Can we use Microsoft Copilot?",
+        a: "Microsoft Copilot doesn't offer an API that other products can use. If your organisation is on Microsoft, choose **Microsoft Azure OpenAI**: it runs the same kind of models in your own Azure subscription and region. Create an Azure OpenAI resource and a model deployment, then paste the key, endpoint and deployment name on [Organisation](/organisation).",
       },
     ],
   },
