@@ -52,7 +52,7 @@ An admin goes to **Organisation → AI analysis**:
 3. **Save and test**: Release Steward makes one tiny call with the same request shape as a brief (structured output) and saves only if it works, so a wrong key, model, deployment or region shows up straight away.
 4. Turns AI analysis on. It's off by default; the switch can't be turned on without a key.
 
-Leave the key empty to keep the saved one (same provider). **Remove key** stops AI analysis. Saving, changing and removing are audited as `ai.provider.saved` / `ai.provider.removed` with the provider, model and the key's last four characters, never the key.
+Leave the key empty to keep the saved one (same provider). **Remove key** stops AI analysis. Saving, changing and removing are audited as `ai.provider.saved` / `ai.provider.removed` with the provider and model; no part of the key (not even its last characters) goes into the audit log.
 
 **The key** is stored in `ai_providers`, encrypted with AES-256-GCM (`SESSION_SECRET`), never returned to the browser and left out of the data export (`key_enc`). If `SESSION_SECRET` changes, the admin saves the key again.
 

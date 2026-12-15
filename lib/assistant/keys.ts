@@ -139,8 +139,9 @@ export async function saveAiProvider(db: DatabaseSync, actor: { userId: number; 
     actor: actor.login,
     action: "ai.provider.saved",
     subject: info.id,
-    summary: `AI provider ${info.name} saved (${changes.join(", ") || "tested again"}), model ${model}, key ending ${hint}`,
-    details: { provider: info.id, model, endpoint, keyHint: hint, dailyLimit: limit, newKey: !!typed },
+    summary: `AI provider ${info.name} saved (${changes.join(", ") || "tested again"}), model ${model}`,
+    // No part of the key goes into the audit log (its entries are hashed into the chain).
+    details: { provider: info.id, model, endpoint, dailyLimit: limit, newKey: !!typed },
     at: now,
   });
   return aiProviderSummary(db, actor.userId)!;
@@ -151,6 +152,6 @@ export function removeAiProvider(db: DatabaseSync, actor: { userId: number; logi
   const r = row(db, actor.userId);
   if (!r) return false;
   db.prepare(`DELETE FROM ai_providers WHERE user_id = ?`).run(actor.userId);
-  audit(db, { userId: actor.userId, actor: actor.login, action: "ai.provider.removed", subject: r.provider, summary: `AI provider ${providerInfo(r.provider)?.name ?? r.provider} removed (key ending ${r.key_hint})`, details: { provider: r.provider, keyHint: r.key_hint }, at: (o.now ?? new Date()).toISOString() });
+  audit(db, { userId: actor.userId, actor: actor.login, action: "ai.provider.removed", subject: r.provider, summary: `AI provider ${providerInfo(r.provider)?.name ?? r.provider} removed`, details: { provider: r.provider }, at: (o.now ?? new Date()).toISOString() });
   return true;
 }

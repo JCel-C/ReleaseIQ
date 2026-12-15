@@ -157,8 +157,9 @@ test("provider key: none until an admin saves one; checked, encrypted, never ret
   assert.equal(ai.aiState(db, user.id, now).dailyLimit, 5, "the limit is kept when left out");
   const ev = listAudit(db, { userId: user.id }).filter((e) => e.action === "ai.provider.saved");
   assert.equal(ev.length, 3);
-  assert.match(ev.at(-1)!.summary, /key ending 0000/);
+  assert.match(ev.at(-1)!.summary, /AI provider Anthropic \(Claude\) saved \(added\), model claude-opus-5-5/);
   assert.equal(JSON.stringify(ev).includes(ANTHROPIC_KEY), false, "the audit log never holds the key");
+  assert.equal(JSON.stringify(ev).includes("0000"), false, "not even its last characters");
   assert.equal(ai.aiState(db, other.id, now).configured, false, "another workspace doesn't get it");
 });
 
