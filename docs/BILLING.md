@@ -33,11 +33,16 @@ If you change a price, change it in `lib/pricing.ts` **and** in Stripe, together
 | Webhook | Signature checked (`STRIPE_WEBHOOK_SECRET`, 5-minute tolerance). The subscription's price maps to a plan; while the subscription is `active` or `trialing`, the organisation's plan is set to it and any plan request is cleared. Everything is in the audit log (actor **Stripe**) |
 | Admin clicks **Manage billing** | `POST /api/billing/portal` opens the Stripe customer portal: change plan, update card, invoices, cancel |
 | Payment fails | `invoice.payment_failed` → status `past_due`: a yellow banner asks admins to update their card. The organisation stays usable while Stripe retries |
+| Dispute, refund or early fraud warning | `charge.dispute.created`, `charge.refunded`, `radar.early_fraud_warning.created` → recorded in the organisation's audit log (`billing.dispute_opened`, `billing.refunded`, `billing.fraud_warning`). Disputes and fraud warnings also alert the platform team (`ALERT_WEBHOOK_URL`); respond in the Stripe Dashboard |
 | Subscription ends or stays unpaid | `customer.subscription.deleted` or status `unpaid` → the organisation becomes **read-only** (same as an ended trial: nothing is deleted, syncing pauses). Subscribing again restores it |
 
 Rules worth knowing:
 
 - **Stripe is the source of truth.** Release Steward keeps a copy in `org_billing` (one row per organisation) and a log of processed events in `stripe_events`, so each event is handled once even when Stripe retries.
+- **The current state, not the event's copy.** Events can arrive late, twice or out of order, so for every subscription and invoice event the subscription is fetched from Stripe and that is what's stored. An old "updated" event arriving after a cancellation can't bring the subscription back.
+- **All or nothing.** The change and the "processed" mark are written in one transaction. If anything fails first (Stripe unreachable, a bug), nothing is recorded, the webhook answers 500 and Stripe's retry processes the event in full.
+- **One checkout per click.** Checkout sessions are created with an idempotency key built from the organisation and the request, per 10 minutes, so a double click or a retried request gets the same session back.
+- **Plan changes in the portal keep the minimum.** When the plan changes (for example Team → Business in the portal), the quantity is brought up to the new plan's minimum straight away (`syncSeats`).
 - **A plan set by Release Steward wins.** When a platform admin sets a plan by hand (e.g. invoiced Enterprise), a lapsed or failing subscription no longer makes the organisation read-only (its billing status becomes `manual`).
 - **One subscription at a time.** Checkout is refused while a subscription is running; changes go through Manage billing. Events for any other subscription don't change the plan.
 - **Unknown prices don't change the plan.** If a subscription uses a price that isn't in the settings below, the plan is left alone and the audit log says so.
@@ -51,9 +56,10 @@ Rules worth knowing:
    Copy the price IDs (`price_…`). Older flat-rate prices still map to a plan but would bill per person once seats change, so replace them.
 2. **Customer portal** (Settings → Billing → Customer portal): turn on updating payment methods, invoices, cancellation (at period end) and switching between the Team and Business prices. Leave *update quantities* off: Release Steward sets the quantity from the Team page.
 3. **Webhook endpoint** (Developers → Webhooks → Add endpoint): `https://<your Release Steward>/api/billing/webhook`, events:
-   `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`. Copy the signing secret (`whsec_…`).
-4. **API key**: a secret key, or better a restricted key with write access to Customers, Checkout Sessions, Customer portal, and read access to Subscriptions and Prices, and write access to Subscription items (seat changes).
-5. Put them in `.env.local` and restart (`.\deploy\start.ps1`):
+   `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.dispute.created`, `charge.refunded`, `radar.early_fraud_warning.created`. Set the endpoint's **API version** to the one Release Steward uses (`STRIPE_API_VERSION` in `lib/billing/stripe.ts`, currently `2026-11-18.endive`). Copy the signing secret (`whsec_…`).
+4. **API key**: a restricted key (not a full secret key) with write access to Customers, Checkout Sessions, Customer portal and Subscription items (seat changes), and read access to Subscriptions, Prices and Charges (disputes and fraud warnings).
+5. **Failed payments** (Settings → Billing → Revenue recovery): turn on Smart Retries, the failed-payment emails and automatic card updates. No code needed; Release Steward follows the subscription's status.
+6. Put them in `.env.local` and restart (`.\deploy\start.ps1`):
 
 ```
 STRIPE_SECRET_KEY=sk_live_…
@@ -68,7 +74,16 @@ STRIPE_AUTOMATIC_TAX=true        # once Stripe Tax is set up
 
 Start with test-mode keys (`sk_test_…`, test prices and a test webhook endpoint): the Organisation page says "Stripe test mode" and the card `4242 4242 4242 4242` works. Switch all of them to live values together.
 
-Checkout collects the billing address and lets business customers enter a VAT/tax ID, and accepts promotion codes created in Stripe.
+Checkout collects the billing address and lets business customers enter a VAT/tax ID, and accepts promotion codes created in Stripe. New subscriptions use Stripe's *flexible* billing mode, and every checkout carries the label `release-steward-plan-checkout-qkzvmtrw` (`integration_identifier`) so they can be told apart in the Dashboard.
+
+### Tax
+
+Stripe Tax only collects tax where the business has an **active registration**; with none, `automatic_tax` adds nothing and raises no error. So:
+
+1. Tax → Settings: set the head office address and leave tax collection off; Stripe then monitors thresholds for free and warns when sales in a country or state approach the point where registration is needed.
+2. Give both products the product tax code your accountant confirms. The usual choice for this product is *Software as a service (SaaS) - business use* (`txcd_10103001`); see Stripe's [tax code list](https://docs.stripe.com/tax/tax-codes).
+3. Decide whether the per-person prices include tax or have tax added (each price's *tax behaviour*); for business customers, tax added on top is usual.
+4. Once registered (for example for South African VAT), add the registration in Tax → Registrations, then set `STRIPE_AUTOMATIC_TAX=true`. Existing subscriptions keep their old setting until they're moved over with Stripe's tax migration tool.
 
 ## Code
 

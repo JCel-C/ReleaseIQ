@@ -36,6 +36,8 @@ const fakeStripe = (async (input: string | URL | Request, init?: RequestInit) =>
   if (item && method === "POST") return ok({ id: item[1], quantity: Number(body.get("quantity")) });
   const sub = url.pathname.match(/^\/v1\/subscriptions\/(.+)$/);
   if (sub) return subs.has(sub[1]) ? ok(subs.get(sub[1])) : ok({ error: { message: "No such subscription" } }, 404);
+  const charge = url.pathname.match(/^\/v1\/charges\/(.+)$/);
+  if (charge) return ok({ id: charge[1], customer: "cus_1" });
   const price = url.pathname.match(/^\/v1\/prices\/(.+)$/);
   if (price) return ok({ id: price[1], unit_amount: price[1].includes("biz") ? 99900 : price[1].endsWith("_y") ? 290000 : 29900, currency: "gbp" });
   return ok({ error: { message: "Not found" } }, 404);
@@ -66,6 +68,11 @@ const subscription = (id: string, o: { status?: string; price?: string; cancel?:
 });
 let evSeq = 0;
 const event = (type: string, object: Record<string, unknown>) => ({ id: `evt_${++evSeq}`, type, data: { object } });
+/** A subscription event as Stripe sends it: Stripe's own copy (what the handler fetches) changes first. */
+const subEvent = (type: string, sub: Record<string, unknown> & { id: string }) => {
+  subs.set(sub.id, sub);
+  return event(type, sub);
+};
 const state = (at = NOW) => org.orgState(db, owner.id, at)!.state;
 
 test("config: needs a key, a webhook secret and a price; knows test mode and maps prices to plans", () => {
@@ -162,12 +169,12 @@ test("subscription active → the plan changes and the request is cleared; a sec
 });
 
 test("events are processed once", async () => {
-  const e = event("customer.subscription.updated", subscription("sub_1", { price: "price_biz_m" }));
+  const e = subEvent("customer.subscription.updated", subscription("sub_1", { price: "price_biz_m" }));
   assert.equal((await billing.handleStripeEvent(db, e, { cfg, now: NOW })).outcome, "subscription active");
   assert.equal(org.orgOf(db, owner.id)!.plan, "business");
   assert.equal((await billing.handleStripeEvent(db, e, { cfg, now: NOW })).duplicate, true);
   // Back to Team for the rest of the tests
-  await billing.handleStripeEvent(db, event("customer.subscription.updated", subscription("sub_1")), { cfg, now: NOW });
+  await billing.handleStripeEvent(db, subEvent("customer.subscription.updated", subscription("sub_1")), { cfg, now: NOW });
   assert.equal(org.orgOf(db, owner.id)!.plan, "team");
 });
 
@@ -184,10 +191,10 @@ test("a failed payment warns but keeps the organisation usable; paying again cle
 });
 
 test("cancel at period end is recorded; the subscription ending makes the organisation read-only (data kept)", async () => {
-  await billing.handleStripeEvent(db, event("customer.subscription.updated", subscription("sub_1", { cancel: true })), { cfg, now: NOW });
+  await billing.handleStripeEvent(db, subEvent("customer.subscription.updated", subscription("sub_1", { cancel: true })), { cfg, now: NOW });
   assert.equal(billing.billingOf(db, acme.id)!.cancelAtPeriodEnd, true);
   assert.equal(state().readOnly, false);
-  await billing.handleStripeEvent(db, event("customer.subscription.deleted", subscription("sub_1", { status: "canceled", cancel: true })), { cfg, now: NOW });
+  await billing.handleStripeEvent(db, subEvent("customer.subscription.deleted", subscription("sub_1", { status: "canceled", cancel: true })), { cfg, now: NOW });
   const s = state();
   assert.equal(s.billingLapsed, true);
   assert.equal(s.readOnly, true);
@@ -203,22 +210,23 @@ test("subscribing again restores access; events for another subscription don't o
   await billing.handleStripeEvent(db, event("checkout.session.completed", { id: "cs_2", customer: "cus_1", subscription: "sub_2" }), { cfg, now: NOW });
   assert.equal(state().readOnly, false);
   assert.equal(billing.billingOf(db, acme.id)!.interval, "year");
-  const r = await billing.handleStripeEvent(db, event("customer.subscription.updated", subscription("sub_old", { status: "canceled" })), { cfg, now: NOW });
+  const r = await billing.handleStripeEvent(db, subEvent("customer.subscription.updated", subscription("sub_old", { status: "canceled" })), { cfg, now: NOW });
   assert.equal(r.outcome, "ignored: not the current subscription");
   assert.equal(state().readOnly, false);
 });
 
 test("an unknown price doesn't change the plan; unknown customers are ignored", async () => {
-  await billing.handleStripeEvent(db, event("customer.subscription.updated", subscription("sub_2", { price: "price_mystery" })), { cfg, now: NOW });
+  await billing.handleStripeEvent(db, subEvent("customer.subscription.updated", subscription("sub_2", { price: "price_mystery" })), { cfg, now: NOW });
   assert.equal(org.orgOf(db, owner.id)!.plan, "team");
   assert.ok(listAudit(db, { userId: owner.id }).some((e) => /doesn't recognise \(price_mystery\)/.test(e.summary)));
-  const r = await billing.handleStripeEvent(db, event("customer.subscription.updated", { ...subscription("sub_9"), customer: "cus_nobody", metadata: {} }), { cfg, now: NOW });
+  const r = await billing.handleStripeEvent(db, subEvent("customer.subscription.updated", { ...subscription("sub_9"), customer: "cus_nobody", metadata: {} }), { cfg, now: NOW });
   assert.equal(r.outcome, "ignored: unknown customer");
-  assert.equal((await billing.handleStripeEvent(db, event("charge.refunded", {}), { cfg, now: NOW })).outcome, "ignored");
+  assert.equal((await billing.handleStripeEvent(db, event("charge.refunded", {}), { cfg, now: NOW })).outcome, "ignored: unknown customer");
+  assert.equal((await billing.handleStripeEvent(db, event("product.updated", {}), { cfg, now: NOW })).outcome, "ignored");
 });
 
 test("a plan set by Release Steward wins over a lapsed subscription", async () => {
-  await billing.handleStripeEvent(db, event("customer.subscription.deleted", subscription("sub_2", { status: "canceled", price: "price_team_y" })), { cfg, now: NOW });
+  await billing.handleStripeEvent(db, subEvent("customer.subscription.deleted", subscription("sub_2", { status: "canceled", price: "price_team_y" })), { cfg, now: NOW });
   assert.equal(state().readOnly, true);
   org.platformUpdate(db, acme.id, "JCel-C", { plan: "enterprise" }, NOW);
   assert.equal(state().readOnly, false);
@@ -238,7 +246,7 @@ test("customer portal opens for the organisation's Stripe customer", async () =>
 
 test("webhook endpoint: rejects bad signatures, accepts signed events", async () => {
   const { POST } = await import("../app/api/billing/webhook/route");
-  const payload = JSON.stringify(event("customer.subscription.updated", subscription("sub_2", { price: "price_team_y" })));
+  const payload = JSON.stringify(subEvent("customer.subscription.updated", subscription("sub_2", { price: "price_team_y" })));
   const send = (sig: string | null) => POST(new Request("https://releaseiq.example.test/api/billing/webhook", { method: "POST", body: payload, headers: sig ? { "stripe-signature": sig } : {} }));
   assert.equal((await send(null)).status, 400);
   assert.equal((await send(stripe.signStripePayload(payload, "whsec_wrong", Math.floor(Date.now() / 1000)))).status, 400);
@@ -277,4 +285,78 @@ test("seats: the subscription follows the number of people; increases are prorat
 
   subs.delete("sub_seats");
   assert.match((await billing.syncSeats(db, u.id, u.login, { cfg, now: NOW })).outcome, /^failed/, "never throws");
+});
+
+test("checkout: a repeated click reuses the session (same idempotency key); flexible billing and the checkout label are sent", async () => {
+  const u = q.upsertUser(db, { id: 2401, login: "idem-owner", name: null, email: null, avatar_url: "" });
+  org.createOrg(db, u.id, u.login, { name: "Idem Ltd" }, NOW);
+  const keys = async (input: { plan: string; interval?: string }, at = NOW) => {
+    calls.length = 0;
+    await billing.startCheckout(db, u.id, { login: u.login }, input, { cfg, now: at });
+    return calls.find((c) => c.path === "/v1/checkout/sessions")!;
+  };
+  const first = await keys({ plan: "team" });
+  const again = await keys({ plan: "team" }, new Date(NOW.getTime() + 60_000));
+  assert.match(first.headers["Idempotency-Key"], /^riq-checkout-\d+-[0-9a-f]{16}-\d+$/);
+  assert.equal(again.headers["Idempotency-Key"], first.headers["Idempotency-Key"], "same request a minute later: same key, so Stripe returns the same session");
+  assert.notEqual((await keys({ plan: "business" })).headers["Idempotency-Key"], first.headers["Idempotency-Key"], "a different plan is a different checkout");
+  assert.notEqual((await keys({ plan: "team" }, new Date(NOW.getTime() + 11 * 60_000))).headers["Idempotency-Key"], first.headers["Idempotency-Key"], "later on, a fresh session");
+  assert.equal(first.body.get("subscription_data[billing_mode][type]"), "flexible");
+  assert.equal(first.body.get("integration_identifier"), billing.CHECKOUT_INTEGRATION_ID);
+  assert.equal(first.headers["Stripe-Version"], stripe.STRIPE_API_VERSION);
+});
+
+test("events out of order: an older 'updated' after the subscription ended doesn't bring it back", async () => {
+  const u = q.upsertUser(db, { id: 2501, login: "order-owner", name: null, email: null, avatar_url: "" });
+  const o = org.createOrg(db, u.id, u.login, { name: "Order Ltd" }, NOW);
+  db.prepare(`INSERT INTO org_billing (org_id, customer_id, updated_at) VALUES (?, 'cus_order', ?)`).run(o.id, NOW.toISOString());
+  const live = { ...subscription("sub_order", { customer: "cus_order" }), metadata: { org_id: String(o.id) } };
+  await billing.handleStripeEvent(db, subEvent("customer.subscription.created", live), { cfg, now: NOW });
+  assert.equal(billing.billingOf(db, o.id)!.status, "active");
+  const ended = { ...live, status: "canceled" };
+  await billing.handleStripeEvent(db, subEvent("customer.subscription.deleted", ended), { cfg, now: NOW });
+  // The 'updated' event Stripe sent earlier arrives last, still saying "active"; Stripe itself says canceled.
+  await billing.handleStripeEvent(db, event("customer.subscription.updated", live), { cfg, now: NOW });
+  assert.equal(billing.billingOf(db, o.id)!.status, "canceled");
+  assert.equal(org.orgState(db, u.id, NOW)!.state.readOnly, true);
+});
+
+test("an event that fails part-way is not recorded, so Stripe's retry processes it in full", async () => {
+  const u = q.upsertUser(db, { id: 2601, login: "retry-owner", name: null, email: null, avatar_url: "" });
+  const o = org.createOrg(db, u.id, u.login, { name: "Retry Ltd" }, NOW);
+  db.prepare(`INSERT INTO org_billing (org_id, customer_id, updated_at) VALUES (?, 'cus_retry', ?)`).run(o.id, NOW.toISOString());
+  const sub = { ...subscription("sub_retry", { customer: "cus_retry" }), metadata: { org_id: String(o.id) } };
+  const e = event("customer.subscription.created", sub); // Stripe can't find it yet: the fetch fails
+  await assert.rejects(billing.handleStripeEvent(db, e, { cfg, now: NOW }), /No such subscription/);
+  assert.equal(db.prepare(`SELECT 1 FROM stripe_events WHERE id = ?`).get(e.id), undefined);
+  subs.set("sub_retry", sub);
+  assert.equal((await billing.handleStripeEvent(db, e, { cfg, now: NOW })).outcome, "subscription active");
+  assert.equal((await billing.handleStripeEvent(db, e, { cfg, now: NOW })).duplicate, true);
+});
+
+test("a plan change in the portal brings the people billed up to the new plan's minimum", async () => {
+  const u = q.upsertUser(db, { id: 2701, login: "portal-owner", name: null, email: null, avatar_url: "" });
+  const o = org.createOrg(db, u.id, u.login, { name: "Portal Ltd" }, NOW);
+  db.prepare(`INSERT INTO org_billing (org_id, customer_id, updated_at) VALUES (?, 'cus_portal', ?)`).run(o.id, NOW.toISOString());
+  const sub = (price: string, quantity: number) => ({ ...subscription("sub_portal", { customer: "cus_portal", price }), metadata: { org_id: String(o.id) }, items: { data: [{ id: "si_portal", quantity, price: { id: price, recurring: { interval: "month" } } }] } });
+  await billing.handleStripeEvent(db, subEvent("customer.subscription.created", sub("price_team_m", 3)), { cfg, now: NOW });
+  calls.length = 0;
+  await billing.handleStripeEvent(db, subEvent("customer.subscription.updated", sub("price_biz_m", 3)), { cfg, now: NOW });
+  assert.equal(org.orgOf(db, u.id)!.plan, "business");
+  const post = calls.find((c) => c.method === "POST" && c.path === "/v1/subscription_items/si_portal");
+  assert.ok(post, "the quantity was updated");
+  assert.equal(post!.body.get("quantity"), "20");
+  calls.length = 0;
+  await billing.handleStripeEvent(db, subEvent("customer.subscription.updated", sub("price_biz_m", 20)), { cfg, now: NOW });
+  assert.equal(calls.filter((c) => c.method === "POST").length, 0, "no change of plan: no seat update");
+});
+
+test("disputes, refunds and fraud warnings are recorded for the organisation", async () => {
+  await billing.handleStripeEvent(db, event("charge.dispute.created", { id: "dp_1", charge: "ch_1", amount: 29900, currency: "gbp", reason: "product_not_received" }), { cfg, now: NOW });
+  await billing.handleStripeEvent(db, event("charge.refunded", { id: "ch_2", customer: "cus_1", amount_refunded: 2900, currency: "usd" }), { cfg, now: NOW });
+  await billing.handleStripeEvent(db, event("radar.early_fraud_warning.created", { id: "issfr_1", charge: "ch_3", fraud_type: "unauthorized_use_of_card" }), { cfg, now: NOW });
+  const ev = listAudit(db, { userId: owner.id });
+  assert.ok(ev.some((e) => e.action === "billing.dispute_opened" && /disputed a payment of £299.00 \(product not received\)/.test(e.summary)));
+  assert.ok(ev.some((e) => e.action === "billing.refunded" && /US\$29.00|\$29.00/.test(e.summary)));
+  assert.ok(ev.some((e) => e.action === "billing.fraud_warning" && /unauthorized use of card/.test(e.summary)));
 });
