@@ -10,7 +10,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  *  STRIPE_PRICE_TEAM_YEARLY, STRIPE_PRICE_BUSINESS_YEARLY  optional yearly prices
  *  STRIPE_AUTOMATIC_TAX     "true" once Stripe Tax is set up
  */
-export const STRIPE_API_VERSION = "2024-06-20";
+/** Pinned API version. Set the webhook endpoint in Stripe to the same version (docs/BILLING.md). */
+export const STRIPE_API_VERSION = "2026-11-18.endive";
 
 export type PaidPlan = "team" | "business";
 export type Interval = "month" | "year";

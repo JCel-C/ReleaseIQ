@@ -1,7 +1,10 @@
+import { createHash } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
+import { transaction } from "../db";
 import { audit } from "../governance/audit";
 import { publish } from "../live/bus";
 import { publicUrl } from "../live/publicUrl";
+import { sendAlert } from "../monitoring/alerts";
 import { orgOf, PLAN_BY_ID, usageOf, type Organization, type PlanId } from "../org";
 import { priceOf } from "../pricing";
 import { planForPrice, priceFor, stripeConfig, stripeRequest, StripeError, type Interval, type PaidPlan, type StripeConfig } from "./stripe";
@@ -78,6 +81,9 @@ async function ensureCustomer(db: DatabaseSync, org: Organization, actorEmail: s
 }
 
 const CHECKOUT_CURRENCIES = new Set(["usd", "zar", "gbp"]);
+/** Labels Release Steward's checkouts in the Stripe Dashboard (integration_identifier). */
+export const CHECKOUT_INTEGRATION_ID = "release-steward-plan-checkout-qkzvmtrw";
+const CHECKOUT_REUSE_MS = 10 * 60_000;
 
 /** People billed: everyone in the organisation, at least the plan's minimum (lib/pricing.ts). */
 export function seatsFor(db: DatabaseSync, ownerId: number, plan: unknown): number {
@@ -103,28 +109,29 @@ export async function startCheckout(db: DatabaseSync, ownerId: number, actor: { 
   const quantity = seatsFor(db, org.ownerUserId, input.plan);
   const customer = await ensureCustomer(db, org, actor.email ?? null, { ...o, cfg });
   const base = (o.baseUrl ?? publicUrl()).replace(/\/$/, "");
-  const session = await stripeRequest<{ id: string; url: string }>(
-    cfg,
-    "POST",
-    "/v1/checkout/sessions",
-    {
-      mode: "subscription",
-      customer,
-      client_reference_id: String(org.id),
-      line_items: [{ price: price.priceId, quantity }],
-      currency,
-      success_url: `${base}/organisation?billing=success`,
-      cancel_url: `${base}/organisation?billing=cancelled`,
-      allow_promotion_codes: true,
-      billing_address_collection: "required",
-      customer_update: { address: "auto", name: "auto" },
-      tax_id_collection: { enabled: true },
-      automatic_tax: cfg.automaticTax ? { enabled: true } : undefined,
-      subscription_data: { metadata: { org_id: org.id } },
-      metadata: { org_id: org.id, plan: price.plan, interval },
-    },
-    { fetch: o.fetch },
-  );
+  const params = {
+    mode: "subscription",
+    customer,
+    client_reference_id: String(org.id),
+    line_items: [{ price: price.priceId, quantity }],
+    currency,
+    success_url: `${base}/organisation?billing=success`,
+    cancel_url: `${base}/organisation?billing=cancelled`,
+    allow_promotion_codes: true,
+    billing_address_collection: "required",
+    customer_update: { address: "auto", name: "auto" },
+    tax_id_collection: { enabled: true },
+    automatic_tax: cfg.automaticTax ? { enabled: true } : undefined,
+    subscription_data: { metadata: { org_id: org.id }, billing_mode: { type: "flexible" } },
+    metadata: { org_id: org.id, plan: price.plan, interval },
+    integration_identifier: CHECKOUT_INTEGRATION_ID,
+  };
+  // A double click (or a retried request) within the same 10 minutes gets the same session back
+  // instead of a second checkout that could start a second subscription. Stripe returns the stored
+  // response for a key only when the parameters match, so the key includes them.
+  const slot = Math.floor((o.now ?? new Date()).getTime() / CHECKOUT_REUSE_MS);
+  const idempotencyKey = `riq-checkout-${org.id}-${createHash("sha256").update(JSON.stringify(params)).digest("hex").slice(0, 16)}-${slot}`;
+  const session = await stripeRequest<{ id: string; url: string }>(cfg, "POST", "/v1/checkout/sessions", params, { fetch: o.fetch, idempotencyKey });
   audit(db, { userId: ownerId, actor: actor.login, action: "billing.checkout_started", subject: org.name, summary: `Started checkout for the ${PLAN_BY_ID.get(price.plan)!.name} plan (${interval === "year" ? "yearly" : "monthly"}, ${quantity} ${quantity === 1 ? "person" : "people"})`, details: { plan: price.plan, interval, quantity, currency: currency ?? null, session: session.id } });
   return { url: session.url };
 }
@@ -173,12 +180,12 @@ function orgForCustomer(db: DatabaseSync, customer: string | null | undefined, m
 }
 
 /** Copy a subscription into org_billing and, while it is in good standing, onto the organisation's plan. */
-function applySubscription(db: DatabaseSync, sub: Subscription, cfg: StripeConfig, now: Date, deleted = false): string {
+function applySubscription(db: DatabaseSync, sub: Subscription, cfg: StripeConfig, now: Date, deleted = false): { outcome: string; planChanged?: boolean; ownerId?: number } {
   const found = orgForCustomer(db, sub.customer, sub.metadata?.org_id);
-  if (!found) return "ignored: unknown customer";
+  if (!found) return { outcome: "ignored: unknown customer" };
   const { org } = found;
   // While one subscription is running, events for another (e.g. a duplicate checkout) don't change the plan.
-  if (found.billing?.subscriptionId && found.billing.subscriptionId !== sub.id && found.billing.status && LIVE_STATUSES.has(found.billing.status)) return "ignored: not the current subscription";
+  if (found.billing?.subscriptionId && found.billing.subscriptionId !== sub.id && found.billing.status && LIVE_STATUSES.has(found.billing.status)) return { outcome: "ignored: not the current subscription" };
   const item = sub.items?.data?.[0];
   const priceId = item?.price?.id ?? null;
   const mapped = planForPrice(cfg, priceId);
@@ -195,6 +202,7 @@ function applySubscription(db: DatabaseSync, sub: Subscription, cfg: StripeConfi
 
   const before = found.billing;
   const parts: string[] = [];
+  const planChanged = Boolean(mapped && before?.plan && before.plan !== mapped.plan && LIVE_STATUSES.has(status));
   if ((status === "active" || status === "trialing") && mapped && org.plan !== mapped.plan) {
     db.prepare(`UPDATE organizations SET plan = ?, requested_plan = NULL, requested_by = NULL, requested_at = NULL, updated_at = ? WHERE id = ?`).run(mapped.plan, now.toISOString(), org.id);
     parts.push(`Plan set to ${PLAN_BY_ID.get(mapped.plan)!.name} by your subscription`);
@@ -209,7 +217,7 @@ function applySubscription(db: DatabaseSync, sub: Subscription, cfg: StripeConfi
     audit(db, { userId: org.ownerUserId, actor: "Stripe", action: "billing.subscription_changed", subject: org.name, summary: parts.join("; "), details: { subscription: sub.id, status, plan: mapped?.plan ?? null, priceId } });
     changed(org.ownerUserId, parts[0]);
   }
-  return `subscription ${status}`;
+  return { outcome: `subscription ${status}`, planChanged, ownerId: org.ownerUserId };
 }
 
 const statusSentence = (s: string) =>
@@ -255,42 +263,89 @@ export async function syncSeats(db: DatabaseSync, ownerId: number, actor: string
   }
 }
 
-/** Handle one verified Stripe event. Idempotent: an event id is processed once. */
+/** Disputes, refunds and early fraud warnings: recorded for the organisation; disputes and fraud warnings also alert the platform team. */
+const RISK_EVENTS = new Set(["charge.dispute.created", "charge.refunded", "radar.early_fraud_warning.created"]);
+
+const subscriptionOfInvoice = (obj: Record<string, unknown>) =>
+  (obj.subscription as string | undefined) ?? (obj.parent as { subscription_details?: { subscription?: string } } | undefined)?.subscription_details?.subscription;
+
+/**
+ * Handle one verified Stripe event. Idempotent: an event id is processed once.
+ *
+ * Events can arrive late, twice or out of order, so subscription state is never taken from the
+ * event itself: the subscription is fetched from Stripe first, then applied and the event recorded
+ * in one transaction. A failure before the commit leaves nothing recorded, so Stripe's retry
+ * processes the event in full.
+ */
 export async function handleStripeEvent(db: DatabaseSync, event: StripeEvent, o: Opts = {}): Promise<{ outcome: string; duplicate?: boolean }> {
   const cfg = o.cfg ?? stripeConfig();
   const now = o.now ?? new Date();
   if (!event?.id || !event.type) throw new BillingError("Not a Stripe event");
-  if (db.prepare(`SELECT 1 FROM stripe_events WHERE id = ?`).get(event.id)) return { outcome: "duplicate", duplicate: true };
+  const seen = () => Boolean(db.prepare(`SELECT 1 FROM stripe_events WHERE id = ?`).get(event.id));
+  if (seen()) return { outcome: "duplicate", duplicate: true };
   const obj = event.data?.object ?? {};
-  let outcome = "ignored";
-  let orgId: number | null = null;
-  if (HANDLED.has(event.type)) {
-    if (event.type === "checkout.session.completed") {
-      const customer = obj.customer as string | undefined;
-      const ref = (obj.client_reference_id as string | undefined) ?? (obj.metadata as Record<string, string> | undefined)?.org_id;
-      const found = orgForCustomer(db, customer, ref);
-      if (found && customer && !found.billing) db.prepare(`INSERT INTO org_billing (org_id, customer_id, updated_at) VALUES (?, ?, ?) ON CONFLICT(org_id) DO NOTHING`).run(found.org.id, customer, now.toISOString());
-      orgId = found?.org.id ?? null;
-      if (found && typeof obj.subscription === "string") outcome = applySubscription(db, await fetchSubscription(cfg, obj.subscription, o.fetch), cfg, now);
-      else outcome = found ? "checkout completed" : "ignored: unknown customer";
-      if (found) audit(db, { userId: found.org.ownerUserId, actor: "Stripe", action: "billing.checkout_completed", subject: found.org.name, summary: "Checkout completed", details: { session: obj.id } });
-    } else if (event.type.startsWith("customer.subscription.")) {
-      const sub = obj as unknown as Subscription;
-      orgId = orgForCustomer(db, sub.customer, sub.metadata?.org_id)?.org.id ?? null;
-      outcome = applySubscription(db, sub, cfg, now, event.type === "customer.subscription.deleted");
-    } else {
-      // invoice.payment_failed / invoice.paid: refresh the subscription (status moves to past_due / active)
-      const found = orgForCustomer(db, obj.customer as string | undefined);
-      orgId = found?.org.id ?? null;
-      const subId = (obj.subscription as string | undefined) ?? ((obj.parent as { subscription_details?: { subscription?: string } } | undefined)?.subscription_details?.subscription);
-      if (found && subId) outcome = applySubscription(db, await fetchSubscription(cfg, subId, o.fetch), cfg, now);
-      else outcome = found ? "invoice without subscription" : "ignored: unknown customer";
-      if (found && event.type === "invoice.payment_failed")
-        audit(db, { userId: found.org.ownerUserId, actor: "Stripe", action: "billing.payment_failed", subject: found.org.name, summary: `A payment of ${money(obj.amount_due, obj.currency)} failed`, details: { invoice: obj.id } });
-    }
+
+  // 1. Work out which organisation and read the current state from Stripe (outside the transaction).
+  let found: ReturnType<typeof orgForCustomer> = null;
+  let subscriptionId: string | undefined;
+  let risk: { customer: string | null; amount: unknown; currency: unknown; detail: string } | null = null;
+  if (event.type === "checkout.session.completed") {
+    found = orgForCustomer(db, obj.customer as string | undefined, (obj.client_reference_id as string | undefined) ?? (obj.metadata as Record<string, string> | undefined)?.org_id);
+    if (typeof obj.subscription === "string") subscriptionId = obj.subscription;
+  } else if (event.type.startsWith("customer.subscription.") && HANDLED.has(event.type)) {
+    found = orgForCustomer(db, obj.customer as string | undefined, (obj.metadata as Record<string, string> | undefined)?.org_id);
+    subscriptionId = obj.id as string | undefined;
+  } else if (event.type === "invoice.paid" || event.type === "invoice.payment_failed") {
+    found = orgForCustomer(db, obj.customer as string | undefined);
+    subscriptionId = subscriptionOfInvoice(obj);
+  } else if (RISK_EVENTS.has(event.type)) {
+    let customer = (obj.customer as string | undefined) ?? null;
+    const charge = typeof obj.charge === "string" ? obj.charge : null;
+    if (!customer && charge) customer = (await stripeRequest<{ customer?: string | null }>(cfg, "GET", `/v1/charges/${encodeURIComponent(charge)}`, {}, { fetch: o.fetch })).customer ?? null;
+    found = orgForCustomer(db, customer);
+    const detail =
+      event.type === "charge.dispute.created" ? `A customer disputed a payment of ${money(obj.amount, obj.currency)}${obj.reason ? ` (${String(obj.reason).replace(/_/g, " ")})` : ""}`
+      : event.type === "charge.refunded" ? `A payment was refunded (${money(obj.amount_refunded, obj.currency)})`
+      : `The card network warned that a payment may be fraudulent${obj.fraud_type ? ` (${String(obj.fraud_type).replace(/_/g, " ")})` : ""}`;
+    risk = { customer, amount: obj.amount, currency: obj.currency, detail };
   }
-  db.prepare(`INSERT INTO stripe_events (id, type, org_id, outcome, received_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`).run(event.id, event.type, orgId, outcome, now.toISOString());
-  return { outcome };
+  const fresh = found && subscriptionId ? await fetchSubscription(cfg, subscriptionId, o.fetch) : null;
+
+  // 2. Apply and record the event together.
+  const r = transaction(db, () => {
+    if (seen()) return { outcome: "duplicate", duplicate: true as const };
+    let outcome = HANDLED.has(event.type) || RISK_EVENTS.has(event.type) ? (found ? "handled" : "ignored: unknown customer") : "ignored";
+    let applied: ReturnType<typeof applySubscription> | null = null;
+    if (found && event.type === "checkout.session.completed") {
+      const customer = obj.customer as string | undefined;
+      if (customer && !found.billing) db.prepare(`INSERT INTO org_billing (org_id, customer_id, updated_at) VALUES (?, ?, ?) ON CONFLICT(org_id) DO NOTHING`).run(found.org.id, customer, now.toISOString());
+      audit(db, { userId: found.org.ownerUserId, actor: "Stripe", action: "billing.checkout_completed", subject: found.org.name, summary: "Checkout completed", details: { session: obj.id } });
+      outcome = "checkout completed";
+    }
+    if (found && fresh) {
+      applied = applySubscription(db, fresh, cfg, now, event.type === "customer.subscription.deleted");
+      outcome = applied.outcome;
+    } else if (found && (event.type === "invoice.paid" || event.type === "invoice.payment_failed")) outcome = "invoice without subscription";
+    if (found && event.type === "invoice.payment_failed")
+      audit(db, { userId: found.org.ownerUserId, actor: "Stripe", action: "billing.payment_failed", subject: found.org.name, summary: `A payment of ${money(obj.amount_due, obj.currency)} failed`, details: { invoice: obj.id } });
+    if (found && risk) {
+      const action = event.type === "charge.dispute.created" ? "billing.dispute_opened" : event.type === "charge.refunded" ? "billing.refunded" : "billing.fraud_warning";
+      audit(db, { userId: found.org.ownerUserId, actor: "Stripe", action, subject: found.org.name, summary: risk.detail, details: { object: obj.id, charge: obj.charge ?? null } });
+      outcome = action.replace("billing.", "");
+    }
+    db.prepare(`INSERT INTO stripe_events (id, type, org_id, outcome, received_at) VALUES (?, ?, ?, ?, ?)`).run(event.id, event.type, found?.org.id ?? null, outcome, now.toISOString());
+    return { outcome, applied };
+  });
+  if ("duplicate" in r) return r;
+
+  // 3. After the commit: keep the people billed in line with a plan chosen in the portal (minimum
+  //    people per plan), and tell the platform team about money at risk. Neither throws.
+  if (r.applied?.planChanged && r.applied.ownerId !== undefined) await syncSeats(db, r.applied.ownerId, "Stripe", o);
+  if (risk && event.type !== "charge.refunded") {
+    const who = found ? found.org.name : `an unknown customer (${risk.customer ?? "no customer"})`;
+    await sendAlert(db, { key: `stripe:${event.id}`, severity: event.type === "charge.dispute.created" ? "critical" : "warning", title: event.type === "charge.dispute.created" ? "Payment disputed" : "Possible card fraud", text: `${risk.detail} for ${who}. Respond in the Stripe Dashboard.` }, { fetch: o.fetch }).catch(() => undefined);
+  }
+  return { outcome: r.outcome };
 }
 
 const money = (amount: unknown, currency: unknown) => (typeof amount === "number" && typeof currency === "string" ? new Intl.NumberFormat("en-GB", { style: "currency", currency: currency.toUpperCase() }).format(amount / 100) : "an invoice");
