@@ -122,4 +122,10 @@ test("security headers: strict CSP (only GitHub avatars from elsewhere), HSTS, n
   assert.match(contentSecurityPolicy(true), /unsafe-eval/, "dev server needs it for hot reload");
   assert.equal(h["X-Frame-Options"], "DENY");
   assert.match(h["Strict-Transport-Security"], /max-age=31536000/);
+  // Stripe.js (the payment form) and nothing else from outside: no wildcard sources.
+  assert.match(csp, /script-src [^;]*https:\/\/js\.stripe\.com/);
+  assert.match(csp, /frame-src https:\/\/js\.stripe\.com https:\/\/\*\.js\.stripe\.com https:\/\/hooks\.stripe\.com(;|$)/);
+  assert.match(csp, /connect-src 'self' https:\/\/api\.stripe\.com(;|$)/);
+  assert.doesNotMatch(csp, /(^|[\s;])(\*|https:)(;|\s|$)/, "no catch-all sources");
+  assert.match(h["Permissions-Policy"], /payment=\(self "https:\/\/js\.stripe\.com"\)/);
 });

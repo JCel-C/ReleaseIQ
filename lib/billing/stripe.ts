@@ -5,10 +5,12 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * signature verification. Encoding and verification are pure; calls take an injectable fetch.
  *
  *  STRIPE_SECRET_KEY        sk_live_… / sk_test_… (or a restricted key with the same permissions)
+ *  STRIPE_PUBLISHABLE_KEY   pk_live_… / pk_test_…: Stripe.js renders the payment form on the Organisation page
  *  STRIPE_WEBHOOK_SECRET    whsec_… from the webhook endpoint
  *  STRIPE_PRICE_TEAM, STRIPE_PRICE_BUSINESS                monthly prices (price_…)
  *  STRIPE_PRICE_TEAM_YEARLY, STRIPE_PRICE_BUSINESS_YEARLY  optional yearly prices
- *  STRIPE_AUTOMATIC_TAX     "true" once Stripe Tax is set up
+ *
+ * Tax on checkout follows the Checkout Studio set-up (automatic_tax off in lib/billing/index.ts).
  */
 /** Pinned API version. Set the webhook endpoint in Stripe to the same version (docs/BILLING.md). */
 export const STRIPE_API_VERSION = "2026-11-18.endive";
@@ -18,10 +20,11 @@ export type Interval = "month" | "year";
 
 export interface StripeConfig {
   secretKey: string | null;
+  /** Public: sent to the browser for Stripe.js. */
+  publishableKey: string | null;
   webhookSecret: string | null;
   prices: { plan: PaidPlan; interval: Interval; priceId: string }[];
-  automaticTax: boolean;
-  /** Checkout can be offered: a key, a webhook secret and at least one price. */
+  /** Checkout can be offered: both keys, a webhook secret and at least one price. */
   configured: boolean;
   testMode: boolean;
 }
@@ -35,7 +38,8 @@ export function stripeConfig(env: Record<string, string | undefined> = process.e
   }
   const secretKey = v("STRIPE_SECRET_KEY");
   const webhookSecret = v("STRIPE_WEBHOOK_SECRET");
-  return { secretKey, webhookSecret, prices, automaticTax: env.STRIPE_AUTOMATIC_TAX === "true", configured: Boolean(secretKey && webhookSecret && prices.length), testMode: Boolean(secretKey?.includes("_test_")) };
+  const publishableKey = v("STRIPE_PUBLISHABLE_KEY");
+  return { secretKey, publishableKey, webhookSecret, prices, configured: Boolean(secretKey && publishableKey && webhookSecret && prices.length), testMode: Boolean(secretKey?.includes("_test_")) };
 }
 
 export const planForPrice = (cfg: StripeConfig, priceId: string | null | undefined) => cfg.prices.find((p) => p.priceId === priceId) ?? null;

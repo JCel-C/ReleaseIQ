@@ -81,8 +81,8 @@ async function ensureCustomer(db: DatabaseSync, org: Organization, actorEmail: s
 }
 
 const CHECKOUT_CURRENCIES = new Set(["usd", "zar", "gbp"]);
-/** Labels Release Steward's checkouts in the Stripe Dashboard (integration_identifier). */
-export const CHECKOUT_INTEGRATION_ID = "release-steward-plan-checkout-qkzvmtrw";
+/** Labels Release Steward's checkouts in the Stripe Dashboard (integration_identifier, from Checkout Studio). */
+export const CHECKOUT_INTEGRATION_ID = "custom_embedded_web_0001";
 const CHECKOUT_REUSE_MS = 10 * 60_000;
 
 /** People billed: everyone in the organisation, at least the plan's minimum (lib/pricing.ts). */
@@ -92,8 +92,12 @@ export function seatsFor(db: DatabaseSync, ownerId: number, plan: unknown): numb
   return Math.max(1, people, min);
 }
 
-/** Start a Stripe Checkout for Team or Business, for everyone in the organisation (per person). Returns the URL to send the browser to. */
-export async function startCheckout(db: DatabaseSync, ownerId: number, actor: { login: string; email?: string | null }, input: { plan?: unknown; interval?: unknown; currency?: unknown }, o: Opts = {}): Promise<{ url: string }> {
+/**
+ * Start a Stripe Checkout for Team or Business, for everyone in the organisation (per person).
+ * The session uses Stripe's embedded payment form (ui_mode "form", set up in Checkout Studio):
+ * returns its client secret for Stripe.js to render the form on the Organisation page.
+ */
+export async function startCheckout(db: DatabaseSync, ownerId: number, actor: { login: string; email?: string | null }, input: { plan?: unknown; interval?: unknown; currency?: unknown }, o: Opts = {}): Promise<{ clientSecret: string }> {
   const cfg = o.cfg ?? stripeConfig();
   mustConfig(cfg);
   const org = mustOrg(db, ownerId);
@@ -110,18 +114,20 @@ export async function startCheckout(db: DatabaseSync, ownerId: number, actor: { 
   const customer = await ensureCustomer(db, org, actor.email ?? null, { ...o, cfg });
   const base = (o.baseUrl ?? publicUrl()).replace(/\/$/, "");
   const params = {
+    ui_mode: "form",
     mode: "subscription",
     customer,
     client_reference_id: String(org.id),
     line_items: [{ price: price.priceId, quantity }],
     currency,
-    success_url: `${base}/organisation?billing=success`,
-    cancel_url: `${base}/organisation?billing=cancelled`,
+    return_url: `${base}/organisation?billing=success`,
     allow_promotion_codes: true,
-    billing_address_collection: "required",
+    billing_address_collection: "auto",
+    phone_number_collection: { enabled: false },
     customer_update: { address: "auto", name: "auto" },
-    tax_id_collection: { enabled: true },
-    automatic_tax: cfg.automaticTax ? { enabled: true } : undefined,
+    automatic_tax: { enabled: false },
+    payment_method_collection: "always",
+    submit_type: "auto",
     subscription_data: { metadata: { org_id: org.id }, billing_mode: { type: "flexible" } },
     metadata: { org_id: org.id, plan: price.plan, interval },
     integration_identifier: CHECKOUT_INTEGRATION_ID,
@@ -131,9 +137,9 @@ export async function startCheckout(db: DatabaseSync, ownerId: number, actor: { 
   // response for a key only when the parameters match, so the key includes them.
   const slot = Math.floor((o.now ?? new Date()).getTime() / CHECKOUT_REUSE_MS);
   const idempotencyKey = `riq-checkout-${org.id}-${createHash("sha256").update(JSON.stringify(params)).digest("hex").slice(0, 16)}-${slot}`;
-  const session = await stripeRequest<{ id: string; url: string }>(cfg, "POST", "/v1/checkout/sessions", params, { fetch: o.fetch, idempotencyKey });
+  const session = await stripeRequest<{ id: string; client_secret: string }>(cfg, "POST", "/v1/checkout/sessions", params, { fetch: o.fetch, idempotencyKey });
   audit(db, { userId: ownerId, actor: actor.login, action: "billing.checkout_started", subject: org.name, summary: `Started checkout for the ${PLAN_BY_ID.get(price.plan)!.name} plan (${interval === "year" ? "yearly" : "monthly"}, ${quantity} ${quantity === 1 ? "person" : "people"})`, details: { plan: price.plan, interval, quantity, currency: currency ?? null, session: session.id } });
-  return { url: session.url };
+  return { clientSecret: session.client_secret };
 }
 
 /** Open the Stripe customer portal (change plan, card, invoices, cancel). */
