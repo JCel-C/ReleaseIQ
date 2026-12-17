@@ -2,6 +2,25 @@
 
 What shipped, when, and what is still open. Newest first. Add an entry with every release tag.
 
+## 17 December 2026
+
+### Released
+| Version | What changed | PRs |
+|---|---|---|
+| v1.2.6 | **Stripe billing hardened and the payment form embedded.** Customers pay in Stripe's secure form on the Organisation page (Checkout Sessions with `ui_mode: "form"`, Stripe.js from js.stripe.com, the CSP and `Permissions-Policy` allow only Stripe's hosts). API version pinned to `2026-11-18.endive`; flexible billing mode; one checkout per organisation, plan and price for 10 minutes (idempotency key). Webhooks fetch the current subscription from Stripe and apply it with the event record in one transaction, so out-of-order or retried events can't leave a wrong plan; plan changes in the customer portal resize seats. Disputes, refunds and early fraud warnings are audited, and disputes and fraud warnings raise an alert. A sandbox with per-person Team and Business prices (USD, ZAR, GBP, monthly and yearly) is set up for testing. The org tests no longer depend on today's date | #64, #65 |
+
+### Settings changed
+- **`STRIPE_PUBLISHABLE_KEY`** added (Key Vault). Billing counts as set up only when it is there.
+- **`STRIPE_AUTOMATIC_TAX`** removed: tax is now set in Stripe's checkout settings (Checkout Studio).
+- **Stripe webhook endpoint:** set its API version to `2026-11-18.endive` and send `checkout.session.completed`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`, `charge.dispute.created`, `charge.refunded` and `radar.early_fraud_warning.created` (`docs/BILLING.md`).
+- **Restricted key:** add Charges read (used to find the organisation for dispute, refund and fraud events).
+
+### Still to do
+- [ ] **Claim the Stripe sandbox** before 23 December (claim link in the session notes), then roll its test key.
+- [ ] **Live Stripe account:** check whether Stripe accepts a South African company (otherwise a supported entity or another provider); describe the business as B2B software subscriptions.
+- [ ] **Tax:** choose tax-exclusive or tax-inclusive prices, confirm product tax code `txcd_10103001` (SaaS, business use) with the accountant, and decide whether to collect VAT numbers at checkout.
+- [ ] Earlier items still open: Microsoft 365 outbound block (`5.7.708`), the old Cloudflare `releaseiq.nodesandnotions.com` route, and the reply to demo request #6.
+
 ## 15 December 2026
 
 ### Released
