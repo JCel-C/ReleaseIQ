@@ -450,7 +450,7 @@ export const GUIDE: GuideChapter[] = [
       {
         id: "subscribe",
         title: "Subscribing and managing billing",
-        text: "1. An admin opens [Organisation](/organisation)\n2. Under **Plans**, choose the currency and **Monthly** or **Yearly**, then **Subscribe** to Team or Business\n3. Pay on Stripe's secure page. Your plan changes as soon as the payment goes through\n\n**Manage billing** opens Stripe's billing page, where you can switch plans, update the card, download invoices or cancel. Cancelling takes effect at the end of the period you've paid for. For Enterprise, choose **Request Enterprise** and we'll be in touch.",
+        text: "1. An admin opens [Organisation](/organisation)\n2. Under **Plans**, choose the currency and **Monthly** or **Yearly**, then **Subscribe** to Team or Business\n3. Pay in the secure Stripe form that opens on the page. Your plan changes as soon as the payment goes through\n\n**Manage billing** opens Stripe's billing page, where you can switch plans, update the card, download invoices or cancel. Cancelling takes effect at the end of the period you've paid for. For Enterprise, choose **Request Enterprise** and we'll be in touch.",
       },
       {
         id: "trial-end",

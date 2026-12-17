@@ -8,6 +8,7 @@ import { CURRENCIES, MONTHS_CHARGED_PER_YEAR, PRICES, formatMoney, type Currency
 import type { Organization, OrgState, Plan } from "@/lib/org";
 import { Icon } from "../ui/Icon";
 import { Button, Card, CardHeader, Progress } from "../ui/primitives";
+import { CheckoutForm } from "./CheckoutForm";
 
 const fmtDate = (iso: string) => {
   const d = new Date(iso);
@@ -39,14 +40,19 @@ export function OrganisationView({ org, state, plans, admin, billing, returned, 
   const hasYearly = billing.prices.some((p) => p.interval === "year");
   const [interval, setInterval] = useState<"month" | "year">("month");
   const [currency, setCurrency] = useState<Currency>("USD");
+  const [checkout, setCheckout] = useState<{ clientSecret: string; publishableKey: string; planName: string } | null>(null);
 
-  /** Checkout and the customer portal answer with a Stripe URL to go to. */
-  const go = async (url: string, body: unknown) => {
+  /** The customer portal answers with a Stripe URL to go to; checkout with the embedded payment form's client secret. */
+  const go = async (url: string, body: unknown, planName?: string) => {
     setBusy(true);
     setMsg(null);
     const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
-    const b = (await r?.json().catch(() => null)) as { url?: string; error?: string } | null;
+    const b = (await r?.json().catch(() => null)) as { url?: string; client_secret?: string; publishable_key?: string | null; error?: string } | null;
     if (r?.ok && b?.url) return void (window.location.href = b.url);
+    if (r?.ok && b?.client_secret && b.publishable_key) {
+      setBusy(false);
+      return setCheckout({ clientSecret: b.client_secret, publishableKey: b.publishable_key, planName: planName ?? "your plan" });
+    }
     setBusy(false);
     setMsg({ ok: false, text: b?.error ?? "Couldn't reach billing. Try again in a moment." });
   };
@@ -122,6 +128,7 @@ export function OrganisationView({ org, state, plans, admin, billing, returned, 
           </div>
         </Card>
       )}
+      {checkout && <CheckoutForm key={checkout.clientSecret} {...checkout} onClose={() => setCheckout(null)} />}
       <Card>
         <CardHeader
           icon="layers"
@@ -159,7 +166,7 @@ export function OrganisationView({ org, state, plans, admin, billing, returned, 
                   );
                 })()}
                 {admin && !current && billing.canSubscribe && priceOf(p.id) ? (
-                  <Button className="mt-3" variant="primary" disabled={busy} onClick={() => go("/api/billing/checkout", { plan: p.id, interval, currency: currency.toLowerCase() })}>Subscribe to {p.name}</Button>
+                  <Button className="mt-3" variant="primary" disabled={busy} onClick={() => go("/api/billing/checkout", { plan: p.id, interval, currency: currency.toLowerCase() }, p.name)}>Subscribe to {p.name}</Button>
                 ) : admin && p.id !== "trial" && !current && !(billing.enabled && p.id !== "enterprise") && (
                   <Button className="mt-3" variant={org.requestedPlan === p.id ? "secondary" : "primary"} disabled={busy || org.requestedPlan === p.id} onClick={() => send("/api/org/request", "POST", { plan: p.id }, `Thanks. We've sent your request for the ${p.name} plan to Release Steward.`)}>
                     {org.requestedPlan === p.id ? "Requested" : `Request ${p.name}`}

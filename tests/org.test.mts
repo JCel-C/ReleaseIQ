@@ -2,13 +2,15 @@
 // read-only when the trial ends or the platform suspends an organisation, the platform console,
 // and isolation (one organisation never sees another's data). In-memory SQLite, fake GitHub.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 
 process.env.DATABASE_PATH = ":memory:";
 process.env.SESSION_SECRET = "test-secret-test-secret-test-secret-1234";
 process.env.WEBHOOK_SECRET = "whsec-test";
 process.env.PUBLIC_URL = "https://releaseiq.example.test";
 process.env.RELEASEIQ_DISABLE_SCHEDULER = "true";
+// The fixtures start a 14-day trial on 2 December; pin "now" inside it so the tests don't expire with the calendar.
+mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-03T10:00:00Z") });
 process.env.PLATFORM_ADMINS = "JCel-C, ops@nodesandnotions.com";
 
 const iso = (d: string) => `${d}Z`;

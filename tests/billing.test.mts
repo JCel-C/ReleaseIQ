@@ -11,6 +11,7 @@ process.env.PUBLIC_URL = "https://releaseiq.example.test";
 process.env.RELEASEIQ_DISABLE_SCHEDULER = "true";
 const ENV = {
   STRIPE_SECRET_KEY: "sk_test_fake",
+  STRIPE_PUBLISHABLE_KEY: "pk_test_fake",
   STRIPE_WEBHOOK_SECRET: "whsec_fake_secret",
   STRIPE_PRICE_TEAM: "price_team_m",
   STRIPE_PRICE_BUSINESS: "price_biz_m",
@@ -30,7 +31,7 @@ const fakeStripe = (async (input: string | URL | Request, init?: RequestInit) =>
   calls.push({ method, path: url.pathname, body, headers: init?.headers as Record<string, string> });
   const ok = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
   if (url.pathname === "/v1/customers") return ok({ id: `cus_${++customerSeq}` });
-  if (url.pathname === "/v1/checkout/sessions") return ok({ id: "cs_1", url: "https://checkout.stripe.com/c/pay/cs_1" });
+  if (url.pathname === "/v1/checkout/sessions") return ok({ id: "cs_1", client_secret: "cs_1_secret_abc", url: null });
   if (url.pathname === "/v1/billing_portal/sessions") return ok({ url: "https://billing.stripe.com/p/session/1" });
   const item = url.pathname.match(/^\/v1\/subscription_items\/(.+)$/);
   if (item && method === "POST") return ok({ id: item[1], quantity: Number(body.get("quantity")) });
@@ -78,6 +79,8 @@ const state = (at = NOW) => org.orgState(db, owner.id, at)!.state;
 test("config: needs a key, a webhook secret and a price; knows test mode and maps prices to plans", () => {
   assert.equal(stripe.stripeConfig({}).configured, false);
   assert.equal(stripe.stripeConfig({ STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_TEAM: "p" }).configured, false);
+  assert.equal(stripe.stripeConfig({ ...ENV, STRIPE_PUBLISHABLE_KEY: "" }).configured, false, "the payment form needs the publishable key");
+  assert.equal(cfg.publishableKey, "pk_test_fake");
   assert.equal(cfg.configured, true);
   assert.equal(cfg.testMode, true);
   assert.equal(stripe.stripeConfig({ ...ENV, STRIPE_SECRET_KEY: "sk_live_x" }).testMode, false);
@@ -114,7 +117,7 @@ test("checkout: checks the plan, creates the customer once, and sends the right 
 
   calls.length = 0;
   const r = await billing.startCheckout(db, owner.id, { login: owner.login, email: owner.email }, { plan: "team", interval: "year" }, { cfg, now: NOW });
-  assert.equal(r.url, "https://checkout.stripe.com/c/pay/cs_1");
+  assert.equal(r.clientSecret, "cs_1_secret_abc");
   const [cust, session] = calls;
   assert.equal(cust.path, "/v1/customers");
   assert.equal(cust.body.get("metadata[org_id]"), String(acme.id));
@@ -126,8 +129,18 @@ test("checkout: checks the plan, creates the customer once, and sends the right 
   assert.equal(session.body.get("line_items[0][price]"), "price_team_y");
   assert.equal(session.body.get("client_reference_id"), String(acme.id));
   assert.equal(session.body.get("subscription_data[metadata][org_id]"), String(acme.id));
-  assert.equal(session.body.get("success_url"), "https://releaseiq.example.test/organisation?billing=success");
-  assert.equal(session.body.get("automatic_tax[enabled]"), null);
+  // Embedded payment form, as set up in Checkout Studio
+  assert.equal(session.body.get("ui_mode"), "form");
+  assert.equal(session.body.get("return_url"), "https://releaseiq.example.test/organisation?billing=success");
+  assert.equal(session.body.get("success_url"), null);
+  assert.equal(session.body.get("cancel_url"), null);
+  assert.equal(session.body.get("billing_address_collection"), "auto");
+  assert.equal(session.body.get("phone_number_collection[enabled]"), "false");
+  assert.equal(session.body.get("automatic_tax[enabled]"), "false");
+  assert.equal(session.body.get("payment_method_collection"), "always");
+  assert.equal(session.body.get("submit_type"), "auto");
+  assert.equal(session.body.get("integration_identifier"), "custom_embedded_web_0001");
+  assert.equal(session.body.get("tax_id_collection[enabled]"), null);
   // Per person: one person in the organisation, Team bills at least 3. No currency chosen: the price's own.
   assert.equal(session.body.get("line_items[0][quantity]"), "3");
   assert.equal(session.body.get("currency"), null);

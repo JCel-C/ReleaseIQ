@@ -188,7 +188,7 @@ Set the `STRIPE_*` variables and add a Stripe webhook endpoint at `https://<your
 | `RELEASEIQ_DISABLE_SCHEDULER` | false | Turn off background sync (webhooks still work) |
 | `BACKUP_HOST_DIR` | `.\backups` | Folder on this PC that receives the encrypted backups. Point it at a synced or external folder |
 | `BACKUP_INTERVAL_HOURS` | 24 | How often to back up (0 turns scheduled backups off) |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_TEAM`, `STRIPE_PRICE_BUSINESS` | – | Card payments for Team and Business (`docs/BILLING.md`). Optional: `STRIPE_PRICE_TEAM_YEARLY`, `STRIPE_PRICE_BUSINESS_YEARLY`, `STRIPE_AUTOMATIC_TAX` |
+| `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_TEAM`, `STRIPE_PRICE_BUSINESS` | – | Card payments for Team and Business (`docs/BILLING.md`). Optional: `STRIPE_PRICE_TEAM_YEARLY`, `STRIPE_PRICE_BUSINESS_YEARLY` |
 | `BACKUP_KEEP` | 14 | How many backups to keep |
 | `ALERT_WEBHOOK_URL` | – | Where alerts go (Slack, Teams, Discord or any JSON webhook); see `docs/MONITORING.md` |
 | `HEARTBEAT_URL` | – | Outside heartbeat (Healthchecks.io etc.), pinged every 5 minutes |

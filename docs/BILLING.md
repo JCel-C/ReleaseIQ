@@ -1,6 +1,6 @@
 # Billing with Stripe
 
-Organisations subscribe to **Team** or **Business** by card on the Organisation page. Stripe hosts the payment pages (Checkout) and the self-service billing page (customer portal), so Release Steward never sees card details. **Enterprise** stays a request: Release Steward sets it up and invoices.
+Organisations subscribe to **Team** or **Business** by card on the Organisation page. Payment happens in Stripe's embedded payment form, shown on the Organisation page inside Stripe's own frames (Checkout Sessions with `ui_mode: "form"`, set up in Stripe's Checkout Studio), and the self-service billing page is Stripe's customer portal, so Release Steward never sees card details. **Enterprise** stays a request: Release Steward sets it up and invoices.
 
 Without the `STRIPE_*` settings nothing changes: the Organisation page keeps the **Request a plan** flow and platform admins set plans by hand.
 
@@ -28,7 +28,7 @@ If you change a price, change it in `lib/pricing.ts` **and** in Stripe, together
 
 | Step | What happens |
 |---|---|
-| Admin clicks **Subscribe to Team** | `POST /api/billing/checkout` creates the Stripe customer once (metadata `org_id`), then a Checkout Session in subscription mode, and sends the browser to Stripe |
+| Admin clicks **Subscribe to Team** | `POST /api/billing/checkout` creates the Stripe customer once (metadata `org_id`), then a Checkout Session in subscription mode with `ui_mode: "form"`, and answers with its `client_secret` and the publishable key. The page loads Stripe.js from `js.stripe.com` (`components/org/CheckoutForm.tsx`) and shows the payment form; when the payment goes through, Stripe sends the browser to `/organisation?billing=success` (`return_url`) |
 | Payment goes through | Stripe sends `checkout.session.completed` and `customer.subscription.created` to `/api/billing/webhook` |
 | Webhook | Signature checked (`STRIPE_WEBHOOK_SECRET`, 5-minute tolerance). The subscription's price maps to a plan; while the subscription is `active` or `trialing`, the organisation's plan is set to it and any plan request is cleared. Everything is in the audit log (actor **Stripe**) |
 | Admin clicks **Manage billing** | `POST /api/billing/portal` opens the Stripe customer portal: change plan, update card, invoices, cancel |
@@ -63,18 +63,20 @@ Rules worth knowing:
 
 ```
 STRIPE_SECRET_KEY=sk_live_…
+STRIPE_PUBLISHABLE_KEY=pk_live_…
 STRIPE_WEBHOOK_SECRET=whsec_…
 STRIPE_PRICE_TEAM=price_…
 STRIPE_PRICE_BUSINESS=price_…
 # optional
 STRIPE_PRICE_TEAM_YEARLY=price_…
 STRIPE_PRICE_BUSINESS_YEARLY=price_…
-STRIPE_AUTOMATIC_TAX=true        # once Stripe Tax is set up
 ```
 
 Start with test-mode keys (`sk_test_…`, test prices and a test webhook endpoint): the Organisation page says "Stripe test mode" and the card `4242 4242 4242 4242` works. Switch all of them to live values together.
 
-Checkout collects the billing address and lets business customers enter a VAT/tax ID, and accepts promotion codes created in Stripe. New subscriptions use Stripe's *flexible* billing mode, and every checkout carries the label `release-steward-plan-checkout-qkzvmtrw` (`integration_identifier`) so they can be told apart in the Dashboard.
+The form's settings come from Checkout Studio and are fixed in `startCheckout`: billing address `auto` (asked for only when needed), no phone number, a card always collected, automatic tax off, and the label `custom_embedded_web_0001` (`integration_identifier`) to find these sessions in the Dashboard. It accepts promotion codes created in Stripe, and new subscriptions use Stripe's *flexible* billing mode. It doesn't ask for a VAT/tax ID; customers can add one later in the customer portal.
+
+The content security policy allows Stripe.js and nothing else from Stripe: `js.stripe.com` (script and frames), `hooks.stripe.com` (3D Secure frames), `api.stripe.com` (its calls), images from `*.stripe.com`, and the Payment Request permission for `js.stripe.com` (wallets) (`lib/server/securityHeaders.ts`).
 
 ### Tax
 
@@ -83,7 +85,7 @@ Stripe Tax only collects tax where the business has an **active registration**; 
 1. Tax → Settings: set the head office address and leave tax collection off; Stripe then monitors thresholds for free and warns when sales in a country or state approach the point where registration is needed.
 2. Give both products the product tax code your accountant confirms. The usual choice for this product is *Software as a service (SaaS) - business use* (`txcd_10103001`); see Stripe's [tax code list](https://docs.stripe.com/tax/tax-codes).
 3. Decide whether the per-person prices include tax or have tax added (each price's *tax behaviour*); for business customers, tax added on top is usual.
-4. Once registered (for example for South African VAT), add the registration in Tax → Registrations, then set `STRIPE_AUTOMATIC_TAX=true`. Existing subscriptions keep their old setting until they're moved over with Stripe's tax migration tool.
+4. Once registered (for example for South African VAT), add the registration in Tax → Registrations, then turn automatic tax on in Checkout Studio and set `automatic_tax` to match in `startCheckout` (it's off, as set up in Studio). Existing subscriptions keep their old setting until they're moved over with Stripe's tax migration tool.
 
 ## Code
 
