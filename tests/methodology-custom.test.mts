@@ -140,7 +140,10 @@ test("the JSON Schema covers every block, metric and role", () => {
 });
 
 // ------------------------------------------------------------------ the organisation's own
-const iso = (d: string) => `${d}Z`;
+// Fixture dates are written as of early December 2026 and shifted so that the
+// latest one is a day ago: releases stay inside the recent-release window.
+const SHIFT_MS = Date.now() - Date.parse("2026-12-03T10:00:00Z");
+const iso = (d: string) => new Date(Date.parse(`${d}Z`) + SHIFT_MS).toISOString();
 const gh = {
   releases: [
     { id: 11, tag_name: "v1.0.0", name: "v1.0.0", body: "First release, documented and tested in staging.", draft: false, prerelease: false, target_commitish: "main", author: { login: "dev" }, html_url: "#", created_at: iso("2026-11-10T10:00:00"), published_at: iso("2026-11-10T10:00:00") },

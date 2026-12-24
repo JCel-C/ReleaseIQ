@@ -72,7 +72,10 @@ test("callback URLs must be GitHub's, for the same repository; settings are vali
 });
 
 // ------------------------------------------------------------------ fake GitHub
-const iso = (d: string) => `${d}Z`;
+// Fixture dates are written as of early December 2026 and shifted so that the
+// latest one is a day ago: releases stay inside the recent-release window.
+const SHIFT_MS = Date.now() - Date.parse("2026-12-03T10:00:00Z");
+const iso = (d: string) => new Date(Date.parse(`${d}Z`) + SHIFT_MS).toISOString();
 const sha = (s: string) => s.padStart(40, "0");
 const commit = (s: string, message: string, date: string) => ({ sha: sha(s), html_url: "#", commit: { message, author: { name: "maya", email: "", date }, committer: { date } }, author: { login: "maya" }, parents: [{ sha: "p" }] });
 const pull = (num: number, title: string, o: Partial<{ state: string; merged_at: string | null; labels: string[]; head: string; merge: string | null }> = {}) => ({
