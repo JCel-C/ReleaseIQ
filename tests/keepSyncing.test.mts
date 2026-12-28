@@ -195,6 +195,6 @@ test("the owner gets one email for all their repositories; failures are retried 
   assert.equal(gh.mails[0].to, "olivia@example.com");
   assert.match(gh.mails[0].subject, /2 repositories have stopped syncing/);
   assert.match(gh.mails[0].html, /example-org\/catalogue[\s\S]*example-org\/payments/);
-  assert.match(gh.mails[0].html, /https:\/\/steward\.example\.com\/connect/);
+  assert.equal(gh.mails[0].html.match(/href="([^"]*)"/)?.[1], "https://steward.example.com/connect");
   assert.ok(!health.syncStoppedEmail({ name: "<i>", organisation: "<script>", repositories: ["a/b"], connectUrl: "https://x" }).html.includes("<script>"));
 });
