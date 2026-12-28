@@ -26,7 +26,7 @@ export const GET = withAdmin(async (user) => {
     }
     repos.sort((a, b) => (b.pushed_at ?? "").localeCompare(a.pushed_at ?? ""));
   } else {
-    const gh = githubFor(user.id);
+    const gh = await githubFor(user.id);
     if (!gh) return error("GitHub is not connected", 401);
     repos = await gh.repos();
   }

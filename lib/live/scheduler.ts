@@ -4,6 +4,7 @@ import { runMonitoring } from "../monitoring/checks";
 import { runDueDeletions } from "../privacy";
 import { reviewAllPending } from "../deployments";
 import { publicUrl, refreshPublicUrl } from "./publicUrl";
+import { notifyStoppedSyncs } from "./syncHealth";
 import { ensureAllWebhooks, pruneSyncRuns, syncRepository } from "./sync";
 
 /**
@@ -53,6 +54,8 @@ export function startLiveServices() {
         if (s.status === "failed") log(`sync repo ${id} failed: ${s.error}`);
       }
       pruneSyncRuns(db);
+      const told = await notifyStoppedSyncs(db);
+      if (told.errors.length) log(`sync-stopped email failed: ${told.errors.join("; ")}`);
       state.lastSyncAt = new Date().toISOString();
     } catch (e) {
       log(`scheduled sync error: ${e instanceof Error ? e.message : e}`);

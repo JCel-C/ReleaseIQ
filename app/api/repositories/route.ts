@@ -31,9 +31,10 @@ export const POST = withAdmin(async (user, req: Request) => {
   const access = new Map<string, NonNullable<Awaited<ReturnType<typeof accessForRepo>>>>();
   const connected = [];
   for (const name of names) {
-    const a = await accessForRepo(db, { full_name: name, user_id: user.id });
-    if (!a) return error(`GitHub is not connected.${installHint(name)}`, 401);
+    let a: Awaited<ReturnType<typeof accessForRepo>>;
     try {
+      a = await accessForRepo(db, { full_name: name, user_id: user.id });
+      if (!a) return error(`GitHub is not connected.${installHint(name)}`, 401);
       connected.push(connectRepository(db, user.id, await a.client.repo(name))); // verifies access
     } catch (e) {
       if (e instanceof GitHubError && [401, 403, 404].includes(e.status)) return error(`Release Steward can't read ${name}.${installHint(name)}`, 403);

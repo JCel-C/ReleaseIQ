@@ -6,17 +6,18 @@ import { afterSync } from "../readiness";
 import { refreshPipelines } from "../pipelines/store";
 import { orgState } from "../org";
 import { getDb } from "../db";
-import type { RepositoryRow } from "../db/queries";
 import { canonicalJson } from "../delivery/evidence";
 import { assessPullRequest, type CommitPayload, type PrPayload } from "../engine/pr";
 import { testEvidenceFor } from "../testresults/store";
 import { ENGINE_VERSION, type Assessment } from "../engine/types";
 import { GitHubError, type GitHubClient } from "../server/github";
 import { accessForRepo, clientForUser, installHint } from "../github/app";
+import { finishSyncRun, startSyncRun, type RepositoryRow } from "../db/queries";
 import { importRepository } from "../server/importer";
 import { audit } from "../governance/audit";
 import { syncApprovals } from "../governance/store";
 import { publish } from "./bus";
+import { clearSyncProblem, problemKind, recordSyncProblem } from "./syncHealth";
 import { ensureWebhook, saveWebhookStatus } from "./webhooks";
 
 /**
@@ -96,14 +97,21 @@ async function runSync(db: DatabaseSync, repositoryId: number, opts: SyncOptions
   if (org?.state.readOnly) return { ...base, status: "skipped", error: org.state.reason ?? "Organisation is read-only", durationMs: 0 };
   const ev = { userId: repo.user_id, repositoryId, repository: repo.full_name };
 
+  const scope = { pulls: true, commits: true, releases: true, manifests: !!opts.manifests };
   let access: Awaited<ReturnType<typeof accessForRepo>> = null;
   try {
-    access = await accessForRepo(db, repo);
-    if (!access) return { ...base, status: "skipped", error: `GitHub not connected.${installHint(repo.full_name)}`, durationMs: 0 };
+    try {
+      access = await accessForRepo(db, repo);
+      if (!access) throw new GitHubError("GitHub isn't connected. Please reconnect GitHub.", 401);
+    } catch (e) {
+      // The import never started: record the run, so the bell, the Connect page and monitoring see it.
+      finishSyncRun(db, startSyncRun(db, repositoryId, scope), repositoryId, { status: "failed", pulls: 0, commits: 0, releases: 0, error: e instanceof Error ? e.message : String(e) });
+      throw e;
+    }
     const gh = access.client;
     const before = snapshotAssessments(db, repositoryId);
-    const imported = await importRepository(db, gh, repo, { pulls: true, commits: true, releases: true, manifests: !!opts.manifests }, LIVE_LIMITS);
-    if (imported.status === "failed") throw new Error(imported.error ?? "Import failed");
+    const imported = await importRepository(db, gh, repo, scope, LIVE_LIMITS);
+    if (imported.status === "failed") throw imported.cause ?? new Error(imported.error ?? "Import failed");
 
     // Releases whose assessment is new or changed
     const after = snapshotAssessments(db, repositoryId);
@@ -129,6 +137,11 @@ async function runSync(db: DatabaseSync, repositoryId: number, opts: SyncOptions
     const gov = syncApprovals(db, repo.user_id);
     await reviewPending(db, repo.user_id).catch(() => 0); // deployments waiting on a change that just got (re)assessed
     if (gov.requested || gov.superseded) publish({ ...ev, type: "governance.changed", title: `${gov.requested} approval${gov.requested === 1 ? "" : "s"} requested`, detail: gov.superseded ? `${gov.superseded} superseded after re-assessment` : repo.full_name, href: "/approvals" });
+    const ended = clearSyncProblem(db, repositoryId);
+    if (ended) {
+      audit(db, { userId: repo.user_id, actor: "system", action: "sync.recovered", repositoryId, subject: repo.full_name, summary: `${repo.full_name} is syncing again (it stopped on ${ended.since.slice(0, 10)})` });
+      if (opts.reason === "schedule") publish({ ...ev, type: "sync.completed", title: `${repo.full_name} is syncing again` });
+    }
     const summary: SyncSummary = { ...base, status: "succeeded", releasesChanged, prsAssessed: prs.assessed, prsClosed: prs.closed, durationMs: Date.now() - t0 };
     if (opts.reason !== "schedule" || releasesChanged || prs.assessed || prs.closed) {
       audit(db, { userId: repo.user_id, actor: opts.reason === "webhook" ? "github" : opts.reason === "manual" ? "user" : "system", action: "sync.completed", repositoryId, subject: repo.full_name, summary: `Synced (${opts.reason}): ${releasesChanged} release assessment(s) changed, ${prs.assessed} PR(s) scored, ${prs.closed} closed`, details: { reason: opts.reason, durationMs: Date.now() - t0 } });
@@ -138,9 +151,11 @@ async function runSync(db: DatabaseSync, repositoryId: number, opts: SyncOptions
   } catch (e) {
     let error = e instanceof Error ? e.message : String(e);
     // A repository read with a person's token that GitHub refuses: point at the GitHub App.
-    if (access?.via !== "app" && e instanceof GitHubError && [401, 403, 404].includes(e.status)) error += installHint(repo.full_name);
-    publish({ ...ev, type: "sync.failed", title: `${repo.full_name} sync failed`, detail: error });
-    audit(db, { userId: repo.user_id, actor: "system", action: "sync.failed", repositoryId, subject: repo.full_name, summary: `Sync failed (${opts.reason}): ${error}` });
+    if (access?.via !== "app" && problemKind(e) === "access") error += installHint(repo.full_name);
+    // The background sync retries every 2 minutes: log and announce a lasting problem once, not every time.
+    const { isNew } = recordSyncProblem(db, repositoryId, problemKind(e), error);
+    if (isNew || opts.reason === "manual") publish({ ...ev, type: "sync.failed", title: `${repo.full_name} sync failed`, detail: error });
+    if (isNew || opts.reason === "manual") audit(db, { userId: repo.user_id, actor: "system", action: "sync.failed", repositoryId, subject: repo.full_name, summary: `Sync failed (${opts.reason}): ${error}` });
     return { ...base, status: "failed", error, durationMs: Date.now() - t0 };
   }
 }

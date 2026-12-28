@@ -1,8 +1,8 @@
 import { createPrivateKey, sign, type KeyObject } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
-import { getGithubAccount, type RepositoryRow } from "../db/queries";
-import { decrypt } from "../server/crypto";
+import type { RepositoryRow } from "../db/queries";
 import { GITHUB_API, GitHubClient, GitHubError, type GhRepo } from "../server/github";
+import { userToken } from "./userToken";
 
 /**
  * GitHub App (docs/GITHUB_INTEGRATION.md). A customer's GitHub organisation installs the Release Steward app on
@@ -172,10 +172,13 @@ export function installationFor(db: DatabaseSync, workspaceId: number, fullName:
     .get(workspaceId, ownerOf(fullName)) as unknown as InstallationRow | undefined;
 }
 
-/** The connecting person's OAuth token (legacy, and for login-only calls such as /user/installations). */
-export function clientForUser(db: DatabaseSync, userId: number): GitHubClient | null {
-  const acct = getGithubAccount(db, userId);
-  return acct ? new GitHubClient(decrypt(acct.access_token_enc)) : null;
+/**
+ * The connecting person's login token (legacy, and for login-only calls such as /user/installations), renewed
+ * when it's about to expire. Null when they never connected GitHub; throws when the login can't be renewed.
+ */
+export async function clientForUser(db: DatabaseSync, userId: number): Promise<GitHubClient | null> {
+  const token = await userToken(db, userId);
+  return token ? new GitHubClient(token) : null;
 }
 
 export interface RepoAccess {
@@ -193,7 +196,7 @@ export async function accessForRepo(db: DatabaseSync, repo: Pick<RepositoryRow, 
     const inst = installationFor(db, repo.user_id, repo.full_name);
     if (inst) return { client: await installationClient(inst.installation_id), via: "app", installationId: inst.installation_id };
   }
-  const client = clientForUser(db, repo.user_id);
+  const client = await clientForUser(db, repo.user_id);
   return client ? { client, via: "user" } : null;
 }
 

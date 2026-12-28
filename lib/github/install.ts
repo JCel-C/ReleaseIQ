@@ -48,7 +48,7 @@ export async function completeInstallation(
   const legacy = db
     .prepare(`SELECT r.id, r.full_name, w.hook_id FROM repositories r LEFT JOIN repository_webhooks w ON w.repository_id = r.id WHERE r.user_id = ?`)
     .all(viewer.id) as unknown as { id: number; full_name: string; hook_id: number | null }[];
-  const owner = clientForUser(db, viewer.id);
+  const owner = await clientForUser(db, viewer.id).catch(() => null);
   const moved: string[] = [];
   for (const r of legacy.filter((r) => ownerOf(r.full_name) === account)) {
     if (r.hook_id && owner) await removeWebhook(owner, r.full_name, r.hook_id); // best effort; a leftover hook only means duplicate events

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { LegalBanner } from "@/components/legal/LegalBanner";
 import { OrgBanner } from "@/components/org/OrgBanner";
+import { SyncBanner } from "@/components/live/SyncBanner";
 import { AppShell } from "@/components/shell/AppShell";
 import { loginState } from "@/lib/server/session";
 
@@ -17,6 +18,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <AppShell>
       <OrgBanner />
+      <SyncBanner />
       <LegalBanner />
       {children}
     </AppShell>

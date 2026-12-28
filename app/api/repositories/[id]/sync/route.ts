@@ -13,5 +13,7 @@ export const POST = withUser(async (user, _req: Request, { params }: Ctx) => {
   const db = getDb();
   if (!id || !getRepository(db, user.id, id)) return error("Repository not found", 404);
   const summary = await syncRepository(id, { reason: "manual", manifests: true }, db);
-  return json({ summary }, summary.status === "failed" ? 502 : 200);
+  // A skipped sync (an ended trial, for example) isn't a success: say why nothing was synced.
+  if (summary.status !== "succeeded") return json({ summary, error: summary.error ?? "Couldn't sync" }, summary.status === "failed" ? 502 : 409);
+  return json({ summary });
 });

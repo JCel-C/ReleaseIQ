@@ -869,3 +869,26 @@ CREATE TABLE IF NOT EXISTS ai_providers (
   updated_by   TEXT    NOT NULL,
   updated_at   TEXT    NOT NULL
 );
+
+-- Renewing a person's GitHub login (lib/github/userToken.ts). GitHub App logins expire after 8 hours;
+-- the refresh token is encrypted with SESSION_SECRET, works once and is replaced on every renewal.
+CREATE TABLE IF NOT EXISTS github_token_renewals (
+  user_id             INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  refresh_token_enc   TEXT    NOT NULL,
+  access_expires_at   TEXT    NOT NULL,
+  refresh_expires_at  TEXT,
+  refused_at          TEXT,               -- GitHub refused the refresh token: only a new login helps
+  updated_at          TEXT    NOT NULL
+);
+
+-- Repositories whose last sync failed (lib/live/syncHealth.ts). Removed when a sync works again.
+CREATE TABLE IF NOT EXISTS repository_sync_problems (
+  repository_id   INTEGER PRIMARY KEY REFERENCES repositories(id) ON DELETE CASCADE,
+  kind            TEXT    NOT NULL,       -- access (only the customer can fix it) | error
+  error           TEXT    NOT NULL,
+  since           TEXT    NOT NULL,       -- first failure in a row
+  last_failed_at  TEXT    NOT NULL,
+  failures        INTEGER NOT NULL,       -- failures in a row
+  notified_at     TEXT,                   -- the owner was told
+  attempted_at    TEXT                    -- an email to the owner failed
+);

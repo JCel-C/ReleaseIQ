@@ -7,6 +7,7 @@ import { publish } from "@/lib/live/bus";
 import { audit } from "@/lib/governance/audit";
 import { syncApprovals } from "@/lib/governance/store";
 import { refreshPrCandidates } from "@/lib/live/sync";
+import { clearSyncProblem } from "@/lib/live/syncHealth";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -24,13 +25,19 @@ export const POST = withUser(async (user, req: Request, { params }: Ctx) => {
   const scope = { pulls: body.pulls !== false, commits: body.commits !== false, releases: body.releases !== false, manifests: body.manifests !== false };
   if (!scope.pulls && !scope.commits && !scope.releases) return error("Select at least one of pulls, commits, releases");
 
-  const access = await accessForRepo(db, { ...repo, user_id: user.id });
+  let access: Awaited<ReturnType<typeof accessForRepo>>;
+  try {
+    access = await accessForRepo(db, { ...repo, user_id: user.id });
+  } catch (e) {
+    return error(`${e instanceof Error ? e.message : e}${installHint(repo.full_name)}`, 502);
+  }
   if (!access) return error(`GitHub is not connected.${installHint(repo.full_name)}`, 401);
   const gh = access.client;
 
-  const result = await importRepository(db, gh, repo, scope);
+  const { cause: _cause, ...result } = await importRepository(db, gh, repo, scope);
   audit(db, { userId: user.id, actor: user.login, action: result.status === "succeeded" ? "sync.import" : "sync.failed", repositoryId: repo.id, subject: repo.full_name, summary: result.status === "succeeded" ? `Imported ${result.pulls} PRs, ${result.commits} commits, ${result.releases} releases (${result.assessments?.assessed ?? 0} assessed)` : `Import failed: ${result.error}` });
   if (result.status === "succeeded") {
+    clearSyncProblem(db, repo.id);
     // Score open PRs straight away and tell open dashboards
     try {
       const live = await refreshPrCandidates(db, gh, { ...repo, user_id: user.id }, new Set());

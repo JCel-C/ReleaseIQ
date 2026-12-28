@@ -110,9 +110,9 @@ test("installation tokens are reused until shortly before they expire", async ()
 
 test("an installation is added only when GitHub confirms the person can manage it", async () => {
   await assert.rejects(install.completeInstallation(db, viewer, 11, null), (e: unknown) => e instanceof install.InstallError && e.code === "relogin");
-  await assert.rejects(install.completeInstallation(db, viewer, 99, app.clientForUser(db, owner.id)), (e: unknown) => e instanceof install.InstallError && e.code === "not_yours", "someone else's installation id");
+  await assert.rejects(install.completeInstallation(db, viewer, 99, await app.clientForUser(db, owner.id)), (e: unknown) => e instanceof install.InstallError && e.code === "not_yours", "someone else's installation id");
   gh.userInstallationsStatus = 403; // an older OAuth App token
-  await assert.rejects(install.completeInstallation(db, viewer, 11, app.clientForUser(db, owner.id)), (e: unknown) => e instanceof install.InstallError && e.code === "relogin");
+  await assert.rejects(install.completeInstallation(db, viewer, 11, await app.clientForUser(db, owner.id)), (e: unknown) => e instanceof install.InstallError && e.code === "relogin");
   gh.userInstallationsStatus = 200;
   assert.equal(app.listInstallations(db, owner.id).length, 0, "nothing stored after a refusal");
 
@@ -121,7 +121,7 @@ test("an installation is added only when GitHub confirms the person can manage i
   hooks.saveWebhookStatus(db, legacy.id, { status: "active", hookId: 77, url: "https://releaseiq.example.com/api/webhooks/github" });
   const other = q.connectRepository(db, owner.id, repo("fabrikam", "web", 504) as never);
 
-  const r = await install.completeInstallation(db, viewer, 11, app.clientForUser(db, owner.id));
+  const r = await install.completeInstallation(db, viewer, 11, await app.clientForUser(db, owner.id));
   assert.deepEqual(r.moved, ["contoso/legacy"]);
   assert.ok(gh.calls.some((c) => c.method === "DELETE" && c.path === "/repos/contoso/legacy/hooks/77"), "old repository webhook removed");
   assert.equal(hooks.webhookStatusFor(db, legacy.id)?.url, "GitHub App");
@@ -178,7 +178,7 @@ test("installation webhooks: suspend, resume, repositories changed, uninstall", 
 });
 
 test("forgetting an installation only affects this workspace", async () => {
-  await install.completeInstallation(db, viewer, 11, app.clientForUser(db, owner.id));
+  await install.completeInstallation(db, viewer, 11, await app.clientForUser(db, owner.id));
   assert.equal(install.forgetInstallation(db, viewer, 12345), false);
   assert.equal(install.forgetInstallation(db, viewer, 11), true);
   assert.equal(app.listInstallations(db, owner.id).length, 0);

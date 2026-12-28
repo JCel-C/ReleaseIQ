@@ -52,7 +52,7 @@ export const FAQ: FaqSection[] = [
       {
         id: "fresh",
         q: "How quickly do changes show up?",
-        a: "Within seconds when the repository webhook is in place: a push, a new PR or a published release is scored straight away and the screens refresh on their own. A background sync also runs every 2 minutes (`SYNC_INTERVAL_SECONDS`) as a safety net, and you can press **Sync now** at any time.",
+        a: "Within seconds when the repository webhook is in place: a push, a new PR or a published release is scored straight away and the screens refresh on their own. A background sync also runs every 2 minutes (`SYNC_INTERVAL_SECONDS`) as a safety net, and you can press **Sync now** at any time. If Release Steward can no longer read a repository, a banner says since when and how to reconnect GitHub.",
       },
       {
         id: "draft",

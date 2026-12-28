@@ -51,7 +51,7 @@ export function checkBackup(now = Date.now()): CheckResult | null {
 }
 
 /** A sync that failed because the customer's GitHub access ended: only they can fix it, so it isn't a platform failure. */
-export const needsReconnect = (error: string | null) => Boolean(error && /token is invalid or was revoked|reconnect github|bad credentials|\b401\b/i.test(error));
+export const needsReconnect = (error: string | null) => Boolean(error && /token is invalid or was revoked|reconnect github|bad credentials|GitHub App API 40[34]|(?<!GitHub App API )\b401\b/i.test(error));
 
 /**
  * Repositories whose last 3 syncs all failed. Failures caused by a customer's revoked or expired GitHub
