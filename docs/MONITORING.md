@@ -8,7 +8,7 @@ Release Steward watches itself and tells you when something needs attention, bef
 |---|---|---|
 | **Public URL** | `PUBLIC_URL/api/health` can't be reached twice in a row (the tunnel dropped, DNS, Cloudflare) | critical |
 | **Backups** | The last backup failed, or there's none from the last two intervals | critical |
-| **GitHub sync** | A repository's last 3 syncs all failed for a platform reason (GitHub unavailable, an error in Release Steward). Repositories whose owner's GitHub access was revoked or expired are listed with the owner's login but don't fail the check: only that customer can fix it by reconnecting GitHub | warning |
+| **GitHub sync** | A repository's last 3 syncs all failed for a platform reason (GitHub unavailable, an error in Release Steward). Repositories whose owner's GitHub access was revoked or expired are listed with the owner's login but don't fail the check: only that customer can fix it by reconnecting GitHub. The owner is emailed once and the team gets one alert when that starts (`lib/live/syncHealth.ts`) | warning |
 | **Error rate** | `ERROR_SPIKE_THRESHOLD` (default 20) or more errors in 10 minutes | critical |
 | **New error** | An error is seen for the first time, or a resolved one comes back | warning |
 

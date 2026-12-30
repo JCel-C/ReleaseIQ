@@ -82,6 +82,13 @@ Browser                         Release Steward                                 
   │ Import → POST /api/repositories/:id/import → paginated pulls/commits/releases
 ```
 
+## Keeping access working
+
+- **Login tokens are renewed.** With "Expire user authorization tokens" on, a login token lasts 8 hours and comes with a refresh token that lasts 6 months. Release Steward stores both encrypted and renews the login 15 minutes before it expires (`lib/github/userToken.ts`). GitHub accepts each refresh token once, so only one renewal runs at a time and a newer login always wins.
+- **Logins from before renewal was added** have no refresh token. Those owners have to log in with GitHub once more, or add the GitHub App.
+- **When access ends** (login refused, app removed), three failed syncs in a row count as stopped (`lib/live/syncHealth.ts`). The app shows a banner with the ways to reconnect, the Platform console marks the repository, the owner gets one email (`MAIL_*` settings) and the team gets one alert. The audit log records the first failure and the recovery, not every attempt.
+- **Adding the app is still the better fix:** its tokens belong to the organisation, so syncing doesn't depend on one person's login.
+
 ## Database schema (`db/schema.sql`)
 
 ```

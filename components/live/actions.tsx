@@ -14,19 +14,20 @@ export function SyncNowButton({ repositoryIds, label = "Sync now" }: { repositor
   const run = async () => {
     setBusy(true);
     setMsg(null);
-    let failed = 0;
+    const errors: string[] = [];
     for (const id of repositoryIds) {
       const r = await fetch(`/api/repositories/${id}/sync`, { method: "POST" }).catch(() => null);
-      if (!r?.ok) failed++;
+      if (!r?.ok) errors.push(((await r?.json().catch(() => null)) as { error?: string } | null)?.error ?? "Couldn't sync");
     }
     setBusy(false);
-    setMsg(failed ? `${failed} failed` : "Synced");
+    const why = [...new Set(errors)];
+    setMsg(!errors.length ? "Synced" : why.length === 1 ? why[0] : `${errors.length} repositories didn't sync: ${why[0]}`);
     router.refresh();
-    setTimeout(() => setMsg(null), 4000);
+    setTimeout(() => setMsg(null), errors.length ? 12000 : 4000);
   };
   return (
     <span className="inline-flex items-center gap-2">
-      {msg && <span className="text-[12px] text-slate-500">{msg}</span>}
+      {msg && <span role="status" className="max-w-xs text-[12px] text-slate-500">{msg}</span>}
       <Button icon="refresh" onClick={run} disabled={busy || !repositoryIds.length}>{busy ? "Syncing…" : label}</Button>
     </span>
   );

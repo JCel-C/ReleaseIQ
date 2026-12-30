@@ -4,6 +4,7 @@ import { appConfig, clientForUser, listInstallations } from "@/lib/github/app";
 import { completeInstallation, INSTALL_STATE_COOKIE, InstallError } from "@/lib/github/install";
 import { captureError } from "@/lib/monitoring/capture";
 import { githubConfig } from "@/lib/server/config";
+import { GitHubError } from "@/lib/server/github";
 import { currentViewer } from "@/lib/server/session";
 
 export const runtime = "nodejs";
@@ -35,7 +36,12 @@ export async function GET(req: NextRequest) {
   if (state ? state !== expected : !listInstallations(db, viewer.id).some((i) => i.installation_id === id)) return back("error=invalid_state");
 
   try {
-    const r = await completeInstallation(db, viewer, id, clientForUser(db, viewer.personId));
+    // An expired login can't confirm the installation: ask them to log in again.
+    const person = await clientForUser(db, viewer.personId).catch((e) => {
+      if (e instanceof GitHubError && e.status === 401) return null;
+      throw e;
+    });
+    const r = await completeInstallation(db, viewer, id, person);
     return back(`app=installed&account=${encodeURIComponent(r.installation.account?.login ?? "")}&moved=${r.moved.length}`);
   } catch (e) {
     if (e instanceof InstallError) return back(`error=${e.code === "not_yours" ? "app_not_yours" : e.code === "relogin" ? "app_relogin" : "app_failed"}`);

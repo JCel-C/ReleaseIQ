@@ -68,6 +68,7 @@ function OrgRow({ o, plans, repos }: { o: OrgSummary; plans: { id: PlanId; name:
     router.refresh();
   };
   const s = o.state;
+  const stopped = repos.filter((r) => r.syncStopped);
   const status = s.deletionScheduledFor ? { t: `Deleting ${new Date(s.deletionScheduledFor).toISOString().slice(0, 10)}`, c: "bg-red-50 text-red-700" } : s.suspended ? { t: "Suspended", c: "bg-red-50 text-red-700" } : s.trialEnded ? { t: "Trial ended", c: "bg-red-50 text-red-700" } : o.plan === "trial" ? { t: `Trial · ${s.trialDaysLeft}d left`, c: "bg-amber-50 text-amber-800" } : { t: "Active", c: "bg-emerald-50 text-emerald-700" };
   return (
     <li id={`org-${o.id}`} className="scroll-mt-24 px-5 py-3.5">
@@ -77,6 +78,7 @@ function OrgRow({ o, plans, repos }: { o: OrgSummary; plans: { id: PlanId; name:
             <span className="font-semibold text-slate-900">{o.name}</span>
             <span className="text-slate-400">owner {o.ownerLogin}</span>
             <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", status.c)}>{status.t}</span>
+            {stopped.length > 0 && !s.readOnly && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">Sync stopped · {stopped.length} repositor{stopped.length === 1 ? "y" : "ies"}</span>}
             {o.requestedPlan && <span className="rounded-full bg-azure-50 px-2 py-0.5 text-[11px] font-medium text-azure-700 ring-1 ring-inset ring-azure-200">Requested {plans.find((p) => p.id === o.requestedPlan)?.name}</span>}
           </div>
           <div className="mt-0.5 text-[12px] text-slate-500">
@@ -117,6 +119,7 @@ function OrgRow({ o, plans, repos }: { o: OrgSummary; plans: { id: PlanId; name:
                 <span className="font-mono text-[11.5px] text-slate-800">{r.fullName}</span>
                 <span className="text-slate-400">{r.private ? "private" : "public"}</span>
                 <span className="text-slate-500">{r.assessments30} assessment{r.assessments30 === 1 ? "" : "s"} in 30 days</span>
+                {r.syncStopped && !s.readOnly && <span className="font-medium text-amber-800">{r.syncStopped.kind === "access" ? "Sync stopped: the customer must reconnect GitHub" : "Sync stopped: see monitoring"}</span>}
                 <span className="ml-auto text-slate-400">{r.lastSyncedAt ? `synced ${ago(r.lastSyncedAt)}` : "not synced yet"}</span>
               </li>
             ))}

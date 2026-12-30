@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { PriceInfo } from "./billing";
 import type { OrgSummary } from "./org";
+import { STOPPED_AFTER, type SyncProblemKind } from "./live/syncHealth";
 import { priceOf } from "./pricing";
 
 /**
@@ -116,6 +117,8 @@ export interface OrgRepository {
   lastSyncedAt: string | null;
   connectedAt: string;
   assessments30: number;
+  /** Set when syncing has stopped: since when, and whether only the customer can fix it. */
+  syncStopped: { since: string; kind: SyncProblemKind } | null;
 }
 
 /** Each organisation's repositories (keyed by owner user id), for the expandable rows. Names only: no code or content. */
@@ -123,16 +126,17 @@ export function repositoriesByOwner(db: DatabaseSync, now: Date): Map<number, Or
   const since = new Date(now.getTime() - 30 * DAY).toISOString();
   const rows = db
     .prepare(
-      `SELECT r.user_id, r.full_name, r.private, r.last_synced_at, r.connected_at,
+      `SELECT r.user_id, r.full_name, r.private, r.last_synced_at, r.connected_at, sp.since AS stopped_since, sp.kind AS stopped_kind,
          (SELECT COUNT(*) FROM release_assessments a WHERE a.repository_id = r.id AND julianday(a.assessed_at) >= julianday(?))
          + (SELECT COUNT(*) FROM pr_assessments p WHERE p.repository_id = r.id AND julianday(p.assessed_at) >= julianday(?)) AS n
-       FROM repositories r ORDER BY r.full_name COLLATE NOCASE`,
+       FROM repositories r LEFT JOIN repository_sync_problems sp ON sp.repository_id = r.id AND sp.failures >= ${STOPPED_AFTER}
+       ORDER BY r.full_name COLLATE NOCASE`,
     )
-    .all(since, since) as unknown as { user_id: number; full_name: string; private: number; last_synced_at: string | null; connected_at: string; n: number }[];
+    .all(since, since) as unknown as { user_id: number; full_name: string; private: number; last_synced_at: string | null; connected_at: string; stopped_since: string | null; stopped_kind: SyncProblemKind | null; n: number }[];
   const out = new Map<number, OrgRepository[]>();
   for (const r of rows) {
     const list = out.get(r.user_id) ?? [];
-    list.push({ fullName: r.full_name, private: Boolean(r.private), lastSyncedAt: r.last_synced_at, connectedAt: r.connected_at, assessments30: r.n });
+    list.push({ fullName: r.full_name, private: Boolean(r.private), lastSyncedAt: r.last_synced_at, connectedAt: r.connected_at, assessments30: r.n, syncStopped: r.stopped_since && r.stopped_kind ? { since: r.stopped_since, kind: r.stopped_kind } : null });
     out.set(r.user_id, list);
   }
   return out;

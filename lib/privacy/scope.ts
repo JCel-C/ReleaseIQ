@@ -35,6 +35,7 @@ export const SCOPED_TABLES: ScopedTable[] = [
   { table: "repository_methodology", where: REPOS },
   { table: "repository_manifests", where: REPOS },
   { table: "sync_runs", where: REPOS },
+  { table: "repository_sync_problems", where: REPOS },
   { table: "pull_requests", where: REPOS },
   { table: "commits", where: REPOS },
   { table: "releases", where: REPOS },
@@ -67,6 +68,7 @@ export const SCOPED_TABLES: ScopedTable[] = [
   { table: "audit_events", where: `user_id = ?` },
   // Sign-in state: deleted with the people, never exported.
   { table: "github_accounts", where: `user_id IN ${PEOPLE}`, internal: true },
+  { table: "github_token_renewals", where: `user_id IN ${PEOPLE}`, internal: true },
   { table: "sessions", where: `user_id IN ${PEOPLE}`, internal: true },
   { table: "session_state", where: `session_id IN (SELECT id FROM sessions WHERE user_id IN ${PEOPLE})`, internal: true },
   { table: "user_mfa", where: `user_id IN ${PEOPLE}`, internal: true },

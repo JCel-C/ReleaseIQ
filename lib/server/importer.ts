@@ -21,6 +21,8 @@ export interface ImportResult {
   commits: number;
   releases: number;
   error?: string;
+  /** What stopped a failed import, for callers that need the GitHub status. */
+  cause?: unknown;
   durationMs: number;
   /** Manifest files found on the default branch (dependency graph inputs). */
   manifests?: string[];
@@ -81,6 +83,6 @@ export async function importRepository(db: DatabaseSync, gh: GitHubClient, repo:
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     finishSyncRun(db, runId, repo.id, { status: "failed", ...counts, error: message });
-    return { runId, status: "failed", ...counts, error: message, durationMs: Date.now() - t0 };
+    return { runId, status: "failed", ...counts, error: message, cause: e, durationMs: Date.now() - t0 };
   }
 }

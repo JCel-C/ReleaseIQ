@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
-import { saveGithubToken, upsertUser } from "@/lib/db/queries";
+import { upsertUser } from "@/lib/db/queries";
 import { githubConfig } from "@/lib/server/config";
-import { encrypt } from "@/lib/server/crypto";
+import { saveLogin } from "@/lib/github/userToken";
 import { exchangeCodeForToken, GitHubClient } from "@/lib/server/github";
 import { STATE_COOKIE, startSession } from "@/lib/server/session";
 import { audit } from "@/lib/governance/audit";
@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
     const ghUser = await new GitHubClient(token.accessToken).user();
     const db = getDb();
     const user = upsertUser(db, ghUser);
-    saveGithubToken(db, user.id, encrypt(token.accessToken), token.tokenType, token.scopes);
+    saveLogin(db, user.id, token);
     // New here, not on anyone's team and no organisation yet: name it after logging in (self-service sign-up)
     const v = resolveViewer(db, user);
     const isNew = v.isOwner && !orgOf(db, user.id) && !db.prepare(`SELECT 1 FROM repositories WHERE user_id = ? LIMIT 1`).get(user.id);

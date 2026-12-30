@@ -195,7 +195,10 @@ export async function purgeOrganisation(db: DatabaseSync, deletionId: number, ac
   const warnings: string[] = [];
 
   // 1. Stop GitHub sending events for these repositories.
-  const gh = clientForUser(db, ownerId);
+  const gh = await clientForUser(db, ownerId).catch((e) => {
+    warnings.push(`GitHub login: ${e instanceof Error ? e.message : e}`);
+    return null;
+  });
   const repos = db.prepare(`SELECT r.id, r.full_name, w.hook_id FROM repositories r LEFT JOIN repository_webhooks w ON w.repository_id = r.id WHERE r.user_id = ?`).all(ownerId) as unknown as { id: number; full_name: string; hook_id: number | null }[];
   for (const r of repos) {
     if (!gh || !r.hook_id) continue; // repositories read through the GitHub App have no repository webhook

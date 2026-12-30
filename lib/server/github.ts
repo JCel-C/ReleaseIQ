@@ -194,17 +194,55 @@ export class GitHubClient {
   }
 }
 
+/** A person's login token. `expiresIn` and `refreshToken` come with GitHub App logins (docs/GITHUB_INTEGRATION.md). */
+export interface UserToken {
+  accessToken: string;
+  tokenType: string;
+  scopes: string;
+  /** Seconds the access token lasts (GitHub App logins: 8 hours). */
+  expiresIn?: number;
+  refreshToken?: string;
+  /** Seconds the refresh token lasts (6 months). */
+  refreshExpiresIn?: number;
+}
+
+type TokenResponse = { access_token?: string; token_type?: string; scope?: string; expires_in?: number; refresh_token?: string; refresh_token_expires_in?: number; error?: string; error_description?: string };
+
+const toUserToken = (d: TokenResponse): UserToken => ({
+  accessToken: d.access_token!,
+  tokenType: d.token_type ?? "bearer",
+  scopes: d.scope ?? "",
+  ...(d.expires_in ? { expiresIn: Number(d.expires_in) } : {}),
+  ...(d.refresh_token ? { refreshToken: d.refresh_token } : {}),
+  ...(d.refresh_token_expires_in ? { refreshExpiresIn: Number(d.refresh_token_expires_in) } : {}),
+});
+
+/** Swap a refresh token for a new pair. 401 = GitHub refused the refresh token, so the person has to log in again. */
+export async function renewUserToken(opts: { clientId: string; clientSecret: string; refreshToken: string }): Promise<UserToken> {
+  const res = await fetch("https://github.com/login/oauth/access_token", {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json", "User-Agent": "Release Steward" },
+    body: JSON.stringify({ client_id: opts.clientId, client_secret: opts.clientSecret, grant_type: "refresh_token", refresh_token: opts.refreshToken }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
+  });
+  const data = (await res.json().catch(() => ({}))) as TokenResponse;
+  if (res.ok && data.access_token) return toUserToken(data);
+  if (data.error === "bad_refresh_token") throw new GitHubError("GitHub refused the refresh token", 401);
+  throw new GitHubError(`Couldn't renew the GitHub login: ${data.error_description || data.error || `GitHub answered ${res.status}`}`, res.ok ? 502 : res.status === 401 ? 502 : res.status);
+}
+
 /** OAuth code → access token exchange. */
-export async function exchangeCodeForToken(opts: { clientId: string; clientSecret: string; code: string; redirectUri: string }) {
+export async function exchangeCodeForToken(opts: { clientId: string; clientSecret: string; code: string; redirectUri: string }): Promise<UserToken> {
   const res = await fetch("https://github.com/login/oauth/access_token", {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json", "User-Agent": "Release Steward" },
     body: JSON.stringify({ client_id: opts.clientId, client_secret: opts.clientSecret, code: opts.code, redirect_uri: opts.redirectUri }),
     cache: "no-store",
   });
-  const data = (await res.json()) as { access_token?: string; token_type?: string; scope?: string; error?: string; error_description?: string };
+  const data = (await res.json()) as TokenResponse;
   if (!res.ok || !data.access_token) {
     throw new GitHubError(data.error_description || data.error || `Token exchange failed (${res.status})`, res.status || 400);
   }
-  return { accessToken: data.access_token, tokenType: data.token_type ?? "bearer", scopes: data.scope ?? "" };
+  return toUserToken(data);
 }

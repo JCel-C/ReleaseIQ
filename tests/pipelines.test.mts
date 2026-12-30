@@ -325,7 +325,7 @@ test("a sync never fails because a CI tool does: the error is recorded on the co
 test("a new GitHub Actions result replaces the old one for the same run", async () => {
   ciStatus = "failure";
   db.prepare("DELETE FROM pipeline_runs WHERE provider = 'github'").run();
-  await pl.refreshPipelines(db, user.id, { github: { client: live.clientForUser(db, user.id)!, repoFullName: "contoso/payments" } });
+  await pl.refreshPipelines(db, user.id, { github: { client: (await live.clientForUser(db, user.id))!, repoFullName: "contoso/payments" } });
   const ci = pl.changePipelines(db, user.id, release()).runs.find((r) => r.pipeline === "CI")!;
   assert.equal(ci.status, "failed");
   assert.equal(ci.stages[1].status, "failed");

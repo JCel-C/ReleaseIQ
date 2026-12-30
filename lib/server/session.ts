@@ -1,11 +1,11 @@
 import { cookies } from "next/headers";
 import { isPublic } from "../live/publicUrl";
 import { getDb } from "../db";
-import { deleteSession, getGithubAccount, type UserRow } from "../db/queries";
+import { deleteSession, type UserRow } from "../db/queries";
 import { createLoginSession, sessionStatus, type LoginMethod, type SessionStatus } from "../auth/sessions";
 import { resolveViewer, type Viewer } from "../team";
-import { decrypt } from "./crypto";
-import { GitHubClient } from "./github";
+import { clientForUser } from "../github/app";
+import type { GitHubClient } from "./github";
 
 export const SESSION_COOKIE = "riq_session";
 export const STATE_COOKIE = "riq_oauth_state";
@@ -49,9 +49,8 @@ export async function endSession() {
 }
 
 /** GitHub client for the signed-in user, or null if they never connected GitHub. */
-export function githubFor(userId: number): GitHubClient | null {
-  const acct = getGithubAccount(getDb(), userId);
-  return acct ? new GitHubClient(decrypt(acct.access_token_enc)) : null;
+export function githubFor(userId: number): Promise<GitHubClient | null> {
+  return clientForUser(getDb(), userId);
 }
 
 export function oauthStateCookie(state: string, name = STATE_COOKIE) {
